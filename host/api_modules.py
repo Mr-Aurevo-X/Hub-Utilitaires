@@ -1,6 +1,7 @@
 """Hub-Utilitaires namespace APIs — Couche B H5 (UtilKit + MediaKit)."""
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -15,6 +16,7 @@ if str(_HOST) not in sys.path:
 if str(_MOD) not in sys.path:
     sys.path.insert(0, str(_MOD))
 
+from modules._suite_api import SuiteApiMixin  # noqa: E402
 from modules.focusblock import service as mod_focus  # noqa: E402
 from modules.passgen import service as mod_pass  # noqa: E402
 from modules.hotkeylist import service as mod_hotkeys  # noqa: E402
@@ -26,6 +28,17 @@ from modules.textlab import codec_lab as mod_codec  # noqa: E402
 from modules.textlab import json_fmt as mod_json  # noqa: E402
 from modules.textlab import regex_lab as mod_regex  # noqa: E402
 from modules.textlab import text_diff as mod_diff  # noqa: E402
+
+from modules.clipboard.host_api import ClipBoardHostApi  # noqa: E402
+from modules.linkkit.host_api import LinkKitHostApi  # noqa: E402
+from modules.tradx.host_api import TradXHostApi  # noqa: E402
+from modules.pdfkit.host_api import PdfKitHostApi  # noqa: E402
+from modules.ziptools.host_api import ZipToolsHostApi  # noqa: E402
+from modules.renamer.host_api import RenamerHostApi  # noqa: E402
+from modules.inboxsort.host_api import InboxSortHostApi  # noqa: E402
+from modules.capture.host_api import CaptureHostApi  # noqa: E402
+from modules.imgbatch.host_api import ImgBatchHostApi  # noqa: E402
+from modules.colorpicker.host_api import ColorPickerHostApi  # noqa: E402
 
 
 class _GateMixin:
@@ -47,26 +60,60 @@ class _GateMixin:
         return None
 
 
-class _LaunchOnlyApi:
-    """Thin fallback — status + fenêtre dédiée."""
+def _copy_text_clipboard(text: str) -> dict:
+    text = "" if text is None else str(text)
+    try:
+        import ctypes
 
-    def __init__(self, app_name: str, note: str = "") -> None:
-        self._app = app_name
-        self._note = note or "Ouvrir la fenêtre dédiée pour l'UI complète."
+        CF_UNICODETEXT = 13
+        GMEM_MOVEABLE = 0x0002
+        user32 = ctypes.windll.user32
+        kernel32 = ctypes.windll.kernel32
+        data = text.encode("utf-16-le") + b"\x00\x00"
+        if not user32.OpenClipboard(None):
+            raise OSError("OpenClipboard failed")
+        try:
+            user32.EmptyClipboard()
+            h_mem = kernel32.GlobalAlloc(GMEM_MOVEABLE, len(data))
+            if not h_mem:
+                raise OSError("GlobalAlloc failed")
+            ptr = kernel32.GlobalLock(h_mem)
+            if not ptr:
+                kernel32.GlobalFree(h_mem)
+                raise OSError("GlobalLock failed")
+            ctypes.memmove(ptr, data, len(data))
+            kernel32.GlobalUnlock(h_mem)
+            if not user32.SetClipboardData(CF_UNICODETEXT, h_mem):
+                kernel32.GlobalFree(h_mem)
+                raise OSError("SetClipboardData failed")
+            return {"ok": True}
+        finally:
+            user32.CloseClipboard()
+    except Exception:
+        try:
+            import tkinter
 
-    def status(self) -> dict:
-        return {"ok": True, "app": self._app, "inProcess": False, "note": self._note}
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app(self._app)
+            root = tkinter.Tk()
+            root.withdraw()
+            try:
+                root.clipboard_clear()
+                root.clipboard_append(text)
+                root.update()
+                return {"ok": True}
+            finally:
+                root.destroy()
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "error": str(exc)}
 
 
 # ── UtilKit nested APIs ──────────────────────────────────────────────────────
 
 
-class TextLabApi:
-    def status(self) -> dict:
-        return {"ok": True, "app": "TextLab", "inProcess": True}
+class TextLabApi(SuiteApiMixin):
+    APP_NAME = "TextLab"
+
+    def __init__(self) -> None:
+        self._window: Any = None
 
     def diff_texts(self, a: str, b: str, context: int = 3) -> dict:
         return mod_diff.diff_texts(a, b, context)
@@ -99,9 +146,11 @@ class TextLabApi:
         return launch_suite_app("TextLab")
 
 
-class PassGenApi:
-    def status(self) -> dict:
-        return {"ok": True, "app": "PassGen", "inProcess": True}
+class PassGenApi(SuiteApiMixin):
+    APP_NAME = "PassGen"
+
+    def __init__(self) -> None:
+        self._window: Any = None
 
     def generate(
         self,
@@ -142,13 +191,18 @@ class PassGenApi:
     def analyze(self, text: str = "") -> dict:
         return mod_pass.analyze(text)
 
+    def copy_text(self, text: str) -> dict:
+        return _copy_text_clipboard(text)
+
     def open_dedicated(self) -> dict:
         return launch_suite_app("PassGen")
 
 
-class HotkeyListApi:
-    def status(self) -> dict:
-        return {"ok": True, "app": "HotkeyList", "inProcess": True}
+class HotkeyListApi(SuiteApiMixin):
+    APP_NAME = "HotkeyList"
+
+    def __init__(self) -> None:
+        self._window: Any = None
 
     def list_hotkeys(self) -> dict:
         return mod_hotkeys.list_hotkeys()
@@ -157,8 +211,17 @@ class HotkeyListApi:
         return launch_suite_app("HotkeyList")
 
 
-class FocusBlockApi(_GateMixin):
+class FocusBlockApi(_GateMixin, SuiteApiMixin):
+    APP_NAME = "FocusBlock"
     ACTIONS = ("enable_block", "disable_block", "set_config")
+
+    def __init__(self, gate: ConfirmGate) -> None:
+        _GateMixin.__init__(self, gate)
+        self._window: Any = None
+
+    def prepare_hosts_action(self, action: str, payload: dict | None = None) -> dict:
+        """Alias attendu par l'UI FocusBlock embarquée."""
+        return self.prepare_action(action, payload)
 
     def status(self) -> dict:
         cfg = mod_focus.load_cfg()
@@ -249,17 +312,35 @@ class UtilKitApi:
 
     def __init__(self, gate: ConfirmGate) -> None:
         self.textlab = TextLabApi()
-        self.clipboard = _LaunchOnlyApi("ClipBoard", "Snippets / historique — fenêtre dédiée.")
-        self.linkkit = _LaunchOnlyApi("LinkKit", "LNK / junctions / symlinks — fenêtre dédiée.")
+        self.clipboard = ClipBoardHostApi()
+        self.linkkit = LinkKitHostApi()
         self.passgen = PassGenApi()
-        self.tradx = _LaunchOnlyApi("Trad-X", "Traduction OCR / URL — fenêtre dédiée.")
-        self.pdfkit = _LaunchOnlyApi("PdfKit", "Merge / split / compress PDF — fenêtre dédiée.")
-        self.ziptools = _LaunchOnlyApi("ZipTools", "Archives ZIP / 7z — fenêtre dédiée.")
-        self.renamer = _LaunchOnlyApi("Renamer", "Renommage batch — fenêtre dédiée.")
-        self.inboxsort = _LaunchOnlyApi("InboxSort", "Tri Downloads / Inbox — fenêtre dédiée.")
+        self.tradx = TradXHostApi()
+        self.pdfkit = PdfKitHostApi()
+        self.ziptools = ZipToolsHostApi()
+        self.renamer = RenamerHostApi()
+        self.inboxsort = InboxSortHostApi(gate)
         self.focusblock = FocusBlockApi(gate)
         self.hotkeylist = HotkeyListApi()
         self.apps = list(self.APPS)
+
+    def set_window(self, window: Any) -> None:
+        for name in (
+            "textlab",
+            "clipboard",
+            "linkkit",
+            "passgen",
+            "tradx",
+            "pdfkit",
+            "ziptools",
+            "renamer",
+            "inboxsort",
+            "focusblock",
+            "hotkeylist",
+        ):
+            child = getattr(self, name, None)
+            if child is not None and hasattr(child, "set_window"):
+                child.set_window(window)
 
     def list_apps(self) -> dict:
         return {"ok": True, "module": "utilkit", "apps": self.apps}
@@ -274,9 +355,11 @@ class UtilKitApi:
 # ── MediaKit nested APIs ─────────────────────────────────────────────────────
 
 
-class MonitorInfoApi:
-    def status(self) -> dict:
-        return {"ok": True, "app": "MonitorInfo", "inProcess": True}
+class MonitorInfoApi(SuiteApiMixin):
+    APP_NAME = "MonitorInfo"
+
+    def __init__(self) -> None:
+        self._window: Any = None
 
     def list_monitors(self) -> dict:
         return mod_monitors.list_monitors()
@@ -285,9 +368,11 @@ class MonitorInfoApi:
         return launch_suite_app("MonitorInfo")
 
 
-class AudioDeviceApi:
-    def status(self) -> dict:
-        return {"ok": True, "app": "AudioDevice", "inProcess": True}
+class AudioDeviceApi(SuiteApiMixin):
+    APP_NAME = "AudioDevice"
+
+    def __init__(self) -> None:
+        self._window: Any = None
 
     def list_devices(self) -> dict:
         return mod_audio.list_devices()
@@ -299,19 +384,41 @@ class AudioDeviceApi:
         return launch_suite_app("AudioDevice")
 
 
-class FontManagerApi:
-    def status(self) -> dict:
-        return {"ok": True, "app": "FontManager", "inProcess": True}
+class FontManagerApi(SuiteApiMixin):
+    APP_NAME = "FontManager"
+
+    def __init__(self) -> None:
+        self._window: Any = None
 
     def list_fonts(self, limit: int = 400) -> dict:
         return mod_fonts.list_fonts(limit)
+
+    def open_folder(self, path: str = "") -> dict:
+        target = str(path or "").strip()
+        if not target:
+            windir = os.environ.get("WINDIR", r"C:\Windows")
+            target = str(Path(windir) / "Fonts")
+        p = Path(target)
+        try:
+            folder = p if p.is_dir() else p.parent
+            if not folder.is_dir():
+                return {"ok": False, "error": "Dossier introuvable"}
+            os.startfile(str(folder))  # noqa: S606
+            return {"ok": True, "path": str(folder)}
+        except OSError as exc:
+            return {"ok": False, "error": str(exc)}
 
     def open_dedicated(self) -> dict:
         return launch_suite_app("FontManager")
 
 
-class WallpaperPickApi(_GateMixin):
+class WallpaperPickApi(_GateMixin, SuiteApiMixin):
+    APP_NAME = "WallpaperPick"
     ACTIONS = ("set_wallpaper",)
+
+    def __init__(self, gate: ConfirmGate) -> None:
+        _GateMixin.__init__(self, gate)
+        self._window: Any = None
 
     def status(self) -> dict:
         hist = mod_wall.get_history()
@@ -350,14 +457,28 @@ class MediaKitApi:
     ]
 
     def __init__(self, gate: ConfirmGate) -> None:
-        self.capture = _LaunchOnlyApi("Capture", "Capture écran / région — fenêtre dédiée.")
-        self.imgbatch = _LaunchOnlyApi("ImgBatch", "Batch images — fenêtre dédiée.")
-        self.colorpicker = _LaunchOnlyApi("ColorPicker", "Pipette écran — fenêtre dédiée.")
+        self.capture = CaptureHostApi()
+        self.imgbatch = ImgBatchHostApi()
+        self.colorpicker = ColorPickerHostApi()
         self.fontmanager = FontManagerApi()
         self.monitorinfo = MonitorInfoApi()
         self.audiodevice = AudioDeviceApi()
         self.wallpaperpick = WallpaperPickApi(gate)
         self.apps = list(self.APPS)
+
+    def set_window(self, window: Any) -> None:
+        for name in (
+            "capture",
+            "imgbatch",
+            "colorpicker",
+            "fontmanager",
+            "monitorinfo",
+            "audiodevice",
+            "wallpaperpick",
+        ):
+            child = getattr(self, name, None)
+            if child is not None and hasattr(child, "set_window"):
+                child.set_window(window)
 
     def list_apps(self) -> dict:
         return {"ok": True, "module": "mediakit", "apps": self.apps}

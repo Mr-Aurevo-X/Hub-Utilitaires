@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html class="hub-inframe" lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FocusBlock</title>
+  <link rel="stylesheet" href="vendor/pc-command-kit/tokens/kit.css" />
+  <link rel="stylesheet" href="vendor/pc-command-kit/components/embed.css" />
+  <link rel="stylesheet" href="vendor/pc-command-kit/components/standalone.css" />
+  <link rel="stylesheet" href="vendor/pc-command-kit/components/tool-chrome.css" />
+
+  <link rel="stylesheet" href="fonts/fonts.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="shell.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    (function () {
+      try {
+        if (/(?:^|[?&])embed=1(?:&|$)/.test(location.search || "")) {
+          document.documentElement.classList.add("pcd-embed");
+          document.addEventListener("DOMContentLoaded", function () {
+            if (document.body) document.body.classList.add("pcd-embed");
+          });
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body class="theme-pc-command">
+  <div class="bg" aria-hidden="true"></div>
+  <div class="shell">
+
+    <aside class="sidebar">
+      <div class="brand">
+        <img class="brand-mark" src="app-icon.svg" width="40" height="40" alt="" />
+        <div class="brand-text">
+          <h1>FocusBlock</h1>
+          <p data-i18n="tagline">pomodoro · blocage</p>
+        </div>
+      </div>
+      <span class="badge">LOCAL</span>
+
+      <div class="feature-desc">
+        <strong data-i18n="featTitle">Fonctions</strong>
+        <span data-i18n="featDesc">Minuteur Pomodoro + blocage soft des sites via le fichier hosts Windows.</span>
+      </div>
+
+      <div class="sidebar-status">
+        <div class="status-item">
+          <span class="status-dot" id="blockDot"></span>
+          <span id="blockStatusLabel" data-i18n="blockOff">Blocage désactivé</span>
+        </div>
+        <div class="status-item">
+          <span class="status-dot timer-dot" id="timerDot"></span>
+          <span id="timerStatusLabel" data-i18n="timerIdle">Minuteur inactif</span>
+        </div>
+      </div>
+
+      <p class="privacy-note" id="privacyNote">Mr-Aurevo-X ne collecte aucune donnée. Hosts modifié localement, config dans %LOCALAPPDATA%\Mr-Aurevo-X\FocusBlock\.</p>
+      <p class="copyright" data-i18n="copyright">© 2026 Mr-Aurevo-X · local · CGU dans L'Atelier PC Command</p>
+    </aside>
+
+    <div class="main">
+      <div class="content focus-layout">
+
+        <!-- Timer hero -->
+        <div class="timer-hero">
+          <div class="timer-mode-tabs">
+            <button type="button" class="mode-tab active" id="tabWork" data-mode="work" data-i18n="modeWork">Travail</button>
+            <button type="button" class="mode-tab" id="tabBreak" data-mode="break" data-i18n="modeBreak">Pause</button>
+          </div>
+
+          <div class="timer-clock">
+            <div class="timer-ring-wrap" aria-hidden="true">
+              <svg class="timer-ring" viewBox="0 0 120 120">
+                <circle class="ring-bg" cx="60" cy="60" r="52"/>
+                <circle class="ring-progress" id="ringProgress" cx="60" cy="60" r="52"/>
+              </svg>
+            </div>
+            <div class="timer-display" id="timerDisplay">25:00</div>
+          </div>
+
+          <div class="timer-durations">
+            <label class="field duration-field">
+              <span data-i18n="labelWork">Travail (min)</span>
+              <input type="number" id="inpWork" min="1" max="120" value="25" />
+            </label>
+            <label class="field duration-field">
+              <span data-i18n="labelBreak">Pause (min)</span>
+              <input type="number" id="inpBreak" min="1" max="60" value="5" />
+            </label>
+            <button type="button" class="btn" id="btnSaveConfig" data-i18n="btnSaveConfig">Enregistrer</button>
+          </div>
+
+          <div class="timer-controls">
+            <button type="button" class="btn accent timer-btn" id="btnStart" data-i18n="btnStart">Démarrer</button>
+            <button type="button" class="btn timer-btn" id="btnReset" data-i18n="btnReset">Réinitialiser</button>
+          </div>
+        </div>
+
+        <!-- Domains / block secondary -->
+        <div class="panel block-panel">
+          <h3 data-i18n="domainsTitle">Domaines à bloquer</h3>
+          <p class="field-hint" data-i18n="domainsHint">Un domaine par ligne (ex : youtube.com)</p>
+          <textarea id="domainsArea" rows="6" spellcheck="false" autocomplete="off" data-i18n-placeholder="phDomains" placeholder="youtube.com&#10;twitter.com&#10;reddit.com"></textarea>
+
+          <div class="btn-row">
+            <button type="button" class="btn accent" id="btnEnable" data-i18n="btnEnable">Activer le blocage</button>
+            <button type="button" class="btn danger" id="btnDisable" data-i18n="btnDisable">Désactiver</button>
+            <button type="button" class="btn ghost" id="btnFlushDns" data-i18n="btnFlushDns">Flush DNS</button>
+          </div>
+        </div>
+
+      </div>
+
+      <p class="status" id="status"></p>
+    </div>
+  </div>
+
+  <script src="suite-boot.js"></script>
+  <script src="vendor/pc-command-kit/components/tool-chrome.js"></script>
+    <script src="../hub-api-shim.js"></script>
+  <script>HubApiShim.install('utilkit.focusblock');</script>
+<script src="app.js"></script>
+</body>
+</html>

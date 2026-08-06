@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html class="hub-inframe" lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TextLab — L'Atelier PC Command</title>
+  <link rel="stylesheet" href="vendor/pc-command-kit/tokens/kit.css" />
+  <link rel="stylesheet" href="vendor/pc-command-kit/components/embed.css" />
+  <link rel="stylesheet" href="vendor/pc-command-kit/components/standalone.css" />
+  <link rel="stylesheet" href="vendor/pc-command-kit/components/tool-chrome.css" />
+  <link rel="stylesheet" href="fonts/fonts.css" />
+  <link rel="stylesheet" href="tokens.css" />
+  <link rel="stylesheet" href="shell.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    (function () {
+      try {
+        if (/(?:^|[?&])embed=1(?:&|$)/.test(location.search || "")) {
+          document.documentElement.classList.add("pcd-embed");
+          document.addEventListener("DOMContentLoaded", function () {
+            if (document.body) document.body.classList.add("pcd-embed");
+          });
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <img class="brand-mark" src="app-icon.svg" width="40" height="40" alt="" />
+        <div class="brand-text">
+          <h1>TextLab</h1>
+          <p data-i18n="tagline">Texte · lab</p>
+        </div>
+      </div>
+      <span class="badge">HUB</span>
+      <div class="feature-desc">
+        <strong data-i18n="featuresTitle">Fonctions</strong>
+        <span data-i18n="features">Diff, JSON, regex et codecs.</span>
+      </div>
+      <p class="privacy-note" data-i18n="privacy">Mr-Aurevo-X ne collecte aucune donnée. Outils locaux uniquement.</p>
+      <p class="copyright" data-i18n="copyright">© 2026 Mr-Aurevo-X · local · CGU dans Atelier</p>
+    </aside>
+    <div class="main hub-main">
+      <header class="page-header hub-header">
+        <h2 data-i18n="title">TextLab</h2>
+        <p data-i18n="subtitle">L'Atelier Windows — outils texte locaux</p>
+      </header>
+      <nav class="hub-tabs" id="hubTabs" role="tablist" aria-label="TextLab">
+        <button type="button" class="hub-tab active" role="tab" data-tab="diff" aria-selected="true" data-i18n="tabDiff">Diff</button>
+        <button type="button" class="hub-tab" role="tab" data-tab="json" aria-selected="false" data-i18n="tabJson">JSON</button>
+        <button type="button" class="hub-tab" role="tab" data-tab="regex" aria-selected="false" data-i18n="tabRegex">Regex</button>
+        <button type="button" class="hub-tab" role="tab" data-tab="codecs" aria-selected="false" data-i18n="tabCodecs">Codecs</button>
+      </nav>
+
+      <section class="hub-panel active" data-panel="diff" role="tabpanel">
+        <div class="content">
+          <div class="split-2">
+            <label class="field"><span data-i18n="aLabel">Texte A</span>
+              <textarea id="textA" class="out-area" style="min-height:160px"></textarea></label>
+            <label class="field"><span data-i18n="bLabel">Texte B</span>
+              <textarea id="textB" class="out-area" style="min-height:160px"></textarea></label>
+          </div>
+          <div class="row">
+            <button type="button" class="btn accent" id="btnDiff" data-i18n="btnDiff">Comparer</button>
+            <span class="muted" id="diffMeta">—</span>
+          </div>
+          <pre class="diff-out" id="diffOut"></pre>
+        </div>
+      </section>
+
+      <section class="hub-panel" data-panel="json" role="tabpanel" hidden>
+        <div class="content">
+          <label class="field"><span data-i18n="inputLabel">JSON</span>
+            <textarea id="jsonInput" class="out-area" style="min-height:180px"></textarea></label>
+          <div class="row">
+            <button type="button" class="btn accent" id="btnPretty" data-i18n="btnPretty">Pretty</button>
+            <button type="button" class="btn" id="btnMinify" data-i18n="btnMinify">Minify</button>
+            <button type="button" class="btn" id="btnValidate" data-i18n="btnValidate">Valider</button>
+          </div>
+          <pre class="result-box" id="jsonOut"></pre>
+        </div>
+      </section>
+
+      <section class="hub-panel" data-panel="regex" role="tabpanel" hidden>
+        <div class="content">
+          <div class="row">
+            <label class="field"><span data-i18n="patLabel">Pattern</span><input id="pattern" type="text" /></label>
+            <label class="field" style="flex:0 0 120px"><span data-i18n="flagsLabel">Flags</span>
+              <input id="flags" type="text" placeholder="ims" /></label>
+            <button type="button" class="btn accent" id="btnTest" data-i18n="btnTest">Tester</button>
+          </div>
+          <label class="field"><span data-i18n="textLabel">Texte</span>
+            <textarea id="regexText" class="out-area" style="min-height:120px"></textarea></label>
+          <p class="muted" id="regexMeta">—</p>
+          <div class="table-wrap" style="max-height:260px"><table><thead><tr>
+            <th>#</th><th data-i18n="thMatch">Match</th><th>Start</th><th>End</th>
+          </tr></thead><tbody id="regexBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="hub-panel" data-panel="codecs" role="tabpanel" hidden>
+        <div class="content">
+          <div class="panel">
+            <h3 data-i18n="base64Title">Base64</h3>
+            <textarea id="codecInput" class="out-area" style="min-height:100px"></textarea>
+            <div class="row" style="margin-top:10px">
+              <button type="button" class="btn accent" id="btnEnc" data-i18n="btnEnc">Encoder</button>
+              <button type="button" class="btn" id="btnDec" data-i18n="btnDec">Décoder</button>
+            </div>
+            <pre class="result-box" id="codecOut" style="margin-top:12px;min-height:72px"></pre>
+          </div>
+          <div class="panel">
+            <h3 data-i18n="uuidTitle">UUID</h3>
+            <div class="row">
+              <button type="button" class="btn" id="btnUuid4" data-i18n="btnUuid4">UUID v4</button>
+              <button type="button" class="btn" id="btnUuid1" data-i18n="btnUuid1">UUID v1</button>
+            </div>
+            <div class="key-box" id="uuidBox">—</div>
+          </div>
+        </div>
+      </section>
+
+      <p class="status" id="status"></p>
+    </div>
+  </div>
+  <script src="suite-boot.js"></script>
+    <script src="vendor/pc-command-kit/components/tool-chrome.js"></script>
+    <script src="../hub-api-shim.js"></script>
+  <script>HubApiShim.install('utilkit.textlab');</script>
+<script src="app.js"></script>
+</body>
+</html>

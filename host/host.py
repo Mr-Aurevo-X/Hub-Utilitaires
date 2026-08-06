@@ -1,4 +1,4 @@
-"""Hub-Utilitaires — host WebView2 (Vague H1 / Couche A)."""
+"""Hub-Utilitaires — host WebView2 (Vague H5 / Couche B)."""
 
 from __future__ import annotations
 
@@ -14,6 +14,8 @@ _HOST_DIR = Path(__file__).resolve().parent
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
+from api_modules import MediaKitApi, UtilKitApi  # noqa: E402
+from security import ConfirmGate  # noqa: E402
 from suite_launch import (  # noqa: E402
     launch_suite_app,
     resolve_suite_accent,
@@ -81,9 +83,18 @@ class DashboardApi:
     def get_kpis(self) -> dict:
         base = {"ok": True, "admin": is_admin(), "partial": False}
         try:
-            data = _ps_json("$ErrorActionPreference='SilentlyContinue'\n[pscustomobject]@{\n  utilCount = 11\n  mediaCount = 7\n} | ConvertTo-Json -Compress\n")
-            if isinstance(data, dict):
-                base.update(data)
+            base["utilCount"] = len(self._hub.utilkit.apps)
+            base["mediaCount"] = len(self._hub.mediakit.apps)
+            try:
+                fb = self._hub.utilkit.focusblock.status()
+                base["focusBlocked"] = bool(fb.get("blocked"))
+            except Exception:  # noqa: BLE001
+                base["focusBlocked"] = None
+            try:
+                mon = self._hub.mediakit.monitorinfo.list_monitors()
+                base["monitorCount"] = mon.get("count") if mon.get("ok") else None
+            except Exception:  # noqa: BLE001
+                base["monitorCount"] = None
         except Exception as exc:  # noqa: BLE001
             base["partial"] = True
             base["error"] = str(exc)
@@ -93,49 +104,32 @@ class DashboardApi:
         return {"ok": True, "modules": self._hub.module_catalog()}
 
 
-class LaunchModuleApi:
-    """Couche A — lance les apps Atelier/Lab siblings."""
-
-    def __init__(self, hub: "Api", module_id: str, apps: list[str]) -> None:
-        self._hub = hub
-        self.module_id = module_id
-        self.apps = list(apps)
-
-    def list_apps(self) -> dict:
-        return {"ok": True, "module": self.module_id, "apps": self.apps}
-
-    def open_app(self, name: str = "") -> dict:
-        name = (name or "").strip()
-        if name not in self.apps:
-            return {"ok": False, "error": f"App hors module {self.module_id}: {name}"}
-        return launch_suite_app(name)
-
-
 class Api(WindowChromeMixin):
     def __init__(self) -> None:
         self._window: Any = None
         self._maximized = False
+        self._confirm = ConfirmGate(ttl_seconds=90.0)
         self.dashboard = DashboardApi(self)
-        self.utilkit = LaunchModuleApi(self, "utilkit", ["TextLab", "ClipBoard", "LinkKit", "PassGen", "Trad-X", "PdfKit", "ZipTools", "Renamer", "InboxSort", "FocusBlock", "HotkeyList"])
-        self.mediakit = LaunchModuleApi(self, "mediakit", ["Capture", "ImgBatch", "ColorPicker", "FontManager", "MonitorInfo", "AudioDevice", "WallpaperPick"])
+        self.utilkit = UtilKitApi(self._confirm)
+        self.mediakit = MediaKitApi(self._confirm)
 
     def set_window(self, window: Any) -> None:
         WindowChromeMixin.set_window(self, window)
 
     def module_catalog(self) -> list[dict]:
         return [
-{
-    "id": "utilkit",
-    "label": "UtilKit",
-    "desc": "Text · Clip · Link · Pass · Trad · Pdf · Zip · Rename · Inbox · Focus · Hotkeys",
-    "apps": self.utilkit.apps,
-},
-{
-    "id": "mediakit",
-    "label": "MediaKit",
-    "desc": "Capture · Img · Color · Font · Monitor · Audio · Wallpaper",
-    "apps": self.mediakit.apps,
-},
+            {
+                "id": "utilkit",
+                "label": "UtilKit",
+                "desc": "Text · Clip · Link · Pass · Trad · Pdf · Zip · Rename · Inbox · Focus · Hotkeys",
+                "apps": self.utilkit.apps,
+            },
+            {
+                "id": "mediakit",
+                "label": "MediaKit",
+                "desc": "Capture · Img · Color · Font · Monitor · Audio · Wallpaper",
+                "apps": self.mediakit.apps,
+            },
         ]
 
     def get_suite_accent(self) -> dict:

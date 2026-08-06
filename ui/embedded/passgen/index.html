@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+
+<html class="hub-inframe" lang="fr">
+
+<head>
+
+  <meta charset="UTF-8" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>PassGen — L'Atelier PC Command</title>
+
+  <link rel="stylesheet" href="vendor/pc-command-kit/tokens/kit.css" />
+  <link rel="stylesheet" href="vendor/pc-command-kit/components/embed.css" />
+  <link rel="stylesheet" href="vendor/pc-command-kit/components/standalone.css" />
+  <link rel="stylesheet" href="vendor/pc-command-kit/components/tool-chrome.css" />
+  <link rel="stylesheet" href="fonts/fonts.css" />
+
+<link rel="stylesheet" href="tokens.css" />
+
+  <link rel="stylesheet" href="shell.css" />
+
+  <link rel="stylesheet" href="styles.css" />
+
+  <script>
+    (function () {
+      try {
+        if (/(?:^|[?&])embed=1(?:&|$)/.test(location.search || "")) {
+          document.documentElement.classList.add("pcd-embed");
+          document.addEventListener("DOMContentLoaded", function () {
+            if (document.body) document.body.classList.add("pcd-embed");
+          });
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+
+<body>
+
+  <div class="bg" aria-hidden="true"></div>
+
+  <div class="shell">
+
+    <aside class="sidebar">
+
+      <div class="brand">
+
+        <img class="brand-mark" src="app-icon.svg" width="40" height="40" alt="" />
+
+        <div class="brand-text">
+
+          <h1>PassGen</h1>
+
+          <p data-i18n="tagline">Mots de passe · phrases</p>
+
+        </div>
+
+      </div>
+
+      <span class="badge">LOCAL</span>
+
+      <div class="feature-desc" id="featureDesc">
+
+        <strong data-i18n="featuresTitle">Fonctions</strong>
+
+        <span data-i18n="features">Générateur crypto-fort : mots de passe, phrases, PIN, hex, pronounceable — 100 % local, rien n’est enregistré.</span>
+
+      </div>
+
+      <p class="privacy-note" id="privacyNote"
+
+        data-privacy-fr="Mr-Aurevo-X ne collecte aucune donnée. Génération locale via secrets cryptographiques. Aucun historique disque."
+
+        data-privacy-en="Mr-Aurevo-X does not collect your data. Local CSPRNG generation. No on-disk history.">
+
+        Mr-Aurevo-X ne collecte aucune donnée. Génération locale via secrets cryptographiques. Aucun historique disque.
+
+      </p>
+
+      <p class="copyright" data-i18n="copyright">© 2026 Mr-Aurevo-X · local · CGU dans Atelier</p>
+
+    </aside>
+
+
+
+    <div class="main">
+
+      <header class="page-header">
+
+        <h2 data-i18n="title">PassGen</h2>
+
+        <p id="meta" data-i18n="subtitle">Entropie · lots · phrases mémorisables</p>
+
+      </header>
+
+
+
+      <div class="mode-tabs" id="modeTabs" role="tablist"></div>
+
+
+
+      <div class="hero-out">
+
+        <div class="pw-display" id="pwDisplay" tabindex="0">—</div>
+
+        <div class="strength-row">
+
+          <div class="strength-bar"><span id="strengthFill"></span></div>
+
+          <div class="strength-meta">
+
+            <span id="strengthLabel">—</span>
+
+            <span id="entropyLabel">—</span>
+
+          </div>
+
+        </div>
+
+        <div class="toolbar">
+
+          <button type="button" class="btn accent" id="btnGenerate" data-i18n="btnGenerate">Générer</button>
+
+          <button type="button" class="btn" id="btnCopy" data-i18n="btnCopy">Copier</button>
+
+          <button type="button" class="btn" id="btnRegen" data-i18n="btnRegen">Encore</button>
+
+        </div>
+
+      </div>
+
+
+
+      <div class="panel controls" id="controls"></div>
+
+
+
+      <div class="panel batch" id="batchPanel" hidden>
+
+        <h3 data-i18n="batchTitle">Lot</h3>
+
+        <ul class="batch-list" id="batchList"></ul>
+
+      </div>
+
+
+
+      <p class="status" id="status"></p>
+
+    </div>
+
+  </div>
+
+  <script src="suite-boot.js"></script>
+
+    <script src="vendor/pc-command-kit/components/tool-chrome.js"></script>
+    <script src="../hub-api-shim.js"></script>
+  <script>HubApiShim.install('utilkit.passgen');</script>
+<script src="app.js"></script>
+
+</body>
+
+</html>
+

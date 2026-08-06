@@ -115,6 +115,8 @@ class Api(WindowChromeMixin):
 
     def set_window(self, window: Any) -> None:
         WindowChromeMixin.set_window(self, window)
+        self.utilkit.set_window(window)
+        self.mediakit.set_window(window)
 
     def module_catalog(self) -> list[dict]:
         return [

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+
+<html class="hub-inframe" lang="fr">
+
+<head>
+
+  <meta charset="UTF-8" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <title>HotkeyList — L'Atelier PC Command</title>
+
+  <link rel="stylesheet" href="vendor/pc-command-kit/tokens/kit.css" />
+  <link rel="stylesheet" href="vendor/pc-command-kit/components/embed.css" />
+  <link rel="stylesheet" href="vendor/pc-command-kit/components/standalone.css" />
+  <link rel="stylesheet" href="vendor/pc-command-kit/components/tool-chrome.css" />
+  <link rel="stylesheet" href="fonts/fonts.css" />
+
+<link rel="stylesheet" href="tokens.css" />
+
+  <link rel="stylesheet" href="shell.css" />
+
+  <link rel="stylesheet" href="styles.css" />
+
+  <link rel="stylesheet" href="progress.css" />
+
+  <style>
+
+    .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+
+    .field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 160px; }
+
+    .field span { font-size: 0.72rem; color: var(--muted); font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; }
+
+    .field input { border-radius: 10px; border: 1px solid var(--border); background: var(--bg1); color: var(--text); padding: 0 12px; font: inherit; height: 40px; }
+
+    .panel { padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: rgba(20, 20, 22, 0.7); }
+
+    .table-wrap { overflow: auto; max-height: 420px; border: 1px solid var(--border); border-radius: 12px; background: rgba(20, 20, 22, 0.7); margin-top: 12px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+
+    th { position: sticky; top: 0; background: var(--bg2); color: var(--accent); font-weight: 600; }
+
+    td.mono { font-family: "JetBrains Mono", monospace; font-size: 0.8rem; }
+
+    .badge-src { font-size: 0.7rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+
+    .status { margin-top: 10px; color: var(--muted); font-size: 0.8rem; }
+
+    .status.error { color: #ff6b7a; }
+
+    .muted { color: var(--muted); font-size: 0.82rem; line-height: 1.5; }
+
+  </style>
+
+  <script>
+    (function () {
+      try {
+        if (/(?:^|[?&])embed=1(?:&|$)/.test(location.search || "")) {
+          document.documentElement.classList.add("pcd-embed");
+          document.addEventListener("DOMContentLoaded", function () {
+            if (document.body) document.body.classList.add("pcd-embed");
+          });
+        }
+      } catch (e) {}
+    })();
+  </script>
+</head>
+
+<body>
+
+  <div class="bg" aria-hidden="true"></div>
+
+  <div class="shell">
+
+    <aside class="sidebar">
+
+      <div class="brand">
+
+        <img class="brand-mark" src="app-icon.svg" width="40" height="40" alt="" />
+
+        <div class="brand-text">
+
+          <h1>HotkeyList</h1>
+
+          <p data-i18n="tagline">Raccourcis globaux Windows</p>
+
+        </div>
+
+      </div>
+
+      <span class="badge">LOCAL</span>
+
+      <div class="feature-desc">
+
+        <strong data-i18n="featuresTitle">Fonctions</strong>
+
+        <span data-i18n="features">Table Win+ documentée + quelques clés registre détectables. Lecture seule.</span>
+
+      </div>
+
+      <p class="privacy-note" data-i18n="privacy">Mr-Aurevo-X ne collecte aucune donnée. Liste locale statique + registre.</p>
+
+      <p class="copyright" data-i18n="copyright">© 2026 Mr-Aurevo-X · local · CGU dans Atelier</p>
+
+    </aside>
+
+    <div class="main">
+
+      <header class="page-header">
+
+        <h2 data-i18n="title">Raccourcis</h2>
+
+        <p id="meta">—</p>
+
+      </header>
+
+      <div class="content">
+
+        <div class="panel">
+
+          <div class="row">
+
+            <button type="button" class="btn accent" id="btnRefresh" data-i18n="btnRefresh">Rafraîchir</button>
+
+            <label class="field grow"><span data-i18n="filterLabel">Filtrer</span>
+
+              <input type="search" id="filter" data-i18n-placeholder="filterPh" placeholder="Filtrer…" /></label>
+
+          </div>
+
+          <div class="table-wrap">
+
+            <table>
+
+              <thead>
+
+                <tr>
+
+                  <th data-i18n="thCombo">Combinaison</th>
+
+                  <th data-i18n="thAction">Action</th>
+
+                  <th data-i18n="thSource">Source</th>
+
+                </tr>
+
+              </thead>
+
+              <tbody id="tbody"></tbody>
+
+            </table>
+
+          </div>
+
+          <p class="muted" id="limitNote" style="margin-top:12px"></p>
+
+        </div>
+
+      </div>
+
+      <div class="progress-row" id="progressRow" hidden>
+
+        <span id="progressLabel" class="progress-label"></span>
+
+        <div class="progress" id="progress"><i id="progressBar"></i></div>
+
+      </div>
+
+      <p class="status" id="status"></p>
+
+    </div>
+
+  </div>
+
+  <script src="suite-boot.js"></script>
+
+  <script src="suite-progress.js"></script>
+
+    <script src="vendor/pc-command-kit/components/tool-chrome.js"></script>
+    <script src="../hub-api-shim.js"></script>
+  <script>HubApiShim.install('utilkit.hotkeylist');</script>
+<script src="app.js"></script>
+
+</body>
+
+</html>
+

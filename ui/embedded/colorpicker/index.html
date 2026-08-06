@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html class="hub-inframe" lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ColorPicker — L'Atelier PC Command</title>
+  <link rel="stylesheet" href="vendor/pc-command-kit/tokens/kit.css" />
+  <link rel="stylesheet" href="vendor/pc-command-kit/components/embed.css" />
+  <link rel="stylesheet" href="vendor/pc-command-kit/components/standalone.css" />
+  <link rel="stylesheet" href="vendor/pc-command-kit/components/tool-chrome.css" />
+  <link rel="stylesheet" href="styles.css" />
+  <script>
+    (function () {
+      try {
+        if (/(?:^|[?&])embed=1(?:&|$)/.test(location.search || "")) {
+          document.documentElement.classList.add("pcd-embed");
+          document.addEventListener("DOMContentLoaded", function () {
+            if (document.body) document.body.classList.add("pcd-embed");
+          });
+        }
+      } catch (_) {}
+    })();
+  </script>
+</head>
+<body>
+  <div class="bg" aria-hidden="true"></div>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">C</div>
+        <div class="brand-text">
+          <h1>ColorPicker</h1>
+          <p data-i18n="tagline">Pipette image / écran</p>
+        </div>
+      </div>
+      <span class="badge">LOCAL</span>
+      <p class="feature" data-i18n="features">Prélevez une couleur à l’écran. L’historique reste local.</p>
+      <button type="button" class="btn accent" id="btnPick" data-i18n="pick">Pipette écran</button>
+      <div class="swatch-wrap">
+        <div class="swatch" id="swatch"></div>
+        <div class="values">
+          <div><span>HEX</span><code id="hex">—</code></div>
+          <div><span>RGB</span><code id="rgb">—</code></div>
+        </div>
+      </div>
+      <button type="button" class="btn" id="btnCopy" data-i18n="copy" disabled>Copier HEX</button>
+      <p class="status" id="status"></p>
+      <p class="copyright" data-i18n="copyright">© 2026 Mr-Aurevo-X · local · CGU dans Atelier</p>
+    </aside>
+    <main class="main">
+      <header class="page-header">
+        <h2 data-i18n="title">Couleur</h2>
+        <p data-i18n="meta">Cliquez « Pipette écran », puis un pixel. Échap pour annuler.</p>
+      </header>
+      <ul class="history" id="history"></ul>
+    </main>
+  </div>
+    <script src="vendor/pc-command-kit/components/tool-chrome.js"></script>
+    <script src="../hub-api-shim.js"></script>
+  <script>HubApiShim.install('mediakit.colorpicker');</script>
+<script src="app.js"></script>
+</body>
+</html>

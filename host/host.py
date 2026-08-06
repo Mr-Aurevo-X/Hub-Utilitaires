@@ -23,7 +23,7 @@ from suite_launch import (  # noqa: E402
 )
 from window_chrome import WindowChromeMixin, create_tool_window  # noqa: E402
 
-HUB_TITLE = "L'Atelier PC — Utilitaires"
+HUB_TITLE = "L'Atelier PC Command — Utilitaires"
 DEFAULT_WIDTH = 1120
 DEFAULT_HEIGHT = 740
 

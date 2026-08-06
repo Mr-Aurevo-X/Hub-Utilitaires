@@ -2,9 +2,9 @@
  * Hub-Utilitaires shell — Dashboard boot + lazy modules + sidebar collapsible.
  */
 const TITLES = {
-  dashboard: "L'Atelier PC — Utilitaires",
-  utilkit: "L'Atelier PC — Utilitaires [UtilKit]",
-  mediakit: "L'Atelier PC — Utilitaires [MediaKit]",
+  dashboard: "L'Atelier PC Command — Utilitaires",
+  utilkit: "L'Atelier PC Command — Utilitaires [UtilKit]",
+  mediakit: "L'Atelier PC Command — Utilitaires [MediaKit]",
 };
 
 const cache = Object.create(null);

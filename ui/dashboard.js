@@ -81,8 +81,8 @@ export async function mount(root) {
     grid.innerHTML = `
       <div class="hub-kpi"><span class="label">UtilKit apps</span><span class="value">${esc(fmt(kpis.utilCount))}</span></div>
       <div class="hub-kpi"><span class="label">MediaKit apps</span><span class="value">${esc(fmt(kpis.mediaCount))}</span></div>
+      <div class="hub-kpi"><span class="label">Moniteurs</span><span class="value">${esc(fmt(kpis.monitorCount))}</span></div>
       <div class="hub-kpi"><span class="label">Admin</span><span class="value">${kpis.admin ? "Oui" : "Non"}</span></div>
-      <div class="hub-kpi"><span class="label">Hub</span><span class="value">OK</span></div>
     `;
     if (kpis.partial && kpis.error) {
       status.textContent = "KPIs partiels : " + kpis.error;

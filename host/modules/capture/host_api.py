@@ -1,17 +1,8 @@
 """Capture host API — adapted for Hub-Utilitaires in-process embed."""
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-from typing import Any
-
-_HOST_DIR = Path(__file__).resolve().parents[2]
-if str(_HOST_DIR) not in sys.path:
-    sys.path.insert(0, str(_HOST_DIR))
-
-from modules._suite_api import SuiteApiMixin  # noqa: E402
-from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
-
+import base64
+import io
 import json
 import os
 import shutil
@@ -23,14 +14,17 @@ from typing import Any
 
 import webview
 
-_HOST_DIR = Path(__file__).resolve().parent
+_HOST_DIR = Path(__file__).resolve().parents[2]  # host/
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
-from modules.capture import annotate as mod_annotate  # noqa: E402
+_CAPTURE_DIR = Path(__file__).resolve().parent  # host/modules/capture/
+if str(_CAPTURE_DIR) not in sys.path:
+    sys.path.insert(0, str(_CAPTURE_DIR))
 
-# Published under ui/ so in-hub iframe can load via same-origin HTTP (not 6MB js_api).
-_LAST_CAPTURE_NAME = "_last_capture.png"
+from modules._suite_api import SuiteApiMixin  # noqa: E402
+from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
+from modules.capture import annotate as mod_annotate  # noqa: E402
 
 DEFAULT_ACCENT = "#e03545"
 ENV_ACCENT = "MRAUREVOX_ACCENT"
@@ -220,46 +214,32 @@ class CaptureHostApi(SuiteApiMixin):
         return [sys.executable]
 
     def _publish_capture(self, src: Path) -> dict:
-        """
-        Copy capture into ui/_last_capture.png for same-origin iframe load.
-        Avoids multi-MB data_url through pywebview module_invoke (often fails silently).
-        """
-        try:
-            from PIL import Image
+        """Build the in-hub result: always includes a thumbnail data_url for immediate display."""
+        from PIL import Image
 
+        width = height = None
+        data_url: str | None = None
+        try:
             img = Image.open(src)
             width, height = img.size
-        except Exception:
-            width = height = None
-        dest = ui_dir() / "embedded" / "capture" / _LAST_CAPTURE_NAME
-        if not dest.parent.is_dir():
-            # Fallback: hub root ui/ (standalone-style)
-            dest = ui_dir() / _LAST_CAPTURE_NAME
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(src, dest)
-        except OSError as exc:
-            return {"ok": False, "error": f"Publication UI impossible: {exc}"}
+            # Generate a thumbnail for in-hub preview (max 900×700).
+            # This avoids file:// URL caching issues and keeps the data small enough for pywebview IPC.
+            thumb = img.copy()
+            thumb.thumbnail((900, 700), Image.LANCZOS)
+            buf = io.BytesIO()
+            thumb.save(buf, format="PNG", optimize=True)
+            data_url = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+        except Exception as exc:
+            return {"ok": False, "error": f"Lecture capture impossible: {exc}"}
+
         self._last_capture = src
-        # Keep data_url only for tiny images (standalone / small region); hub uses url.
-        data_url = None
-        try:
-            size = src.stat().st_size
-            if size <= 350_000:
-                data_url = mod_annotate.png_to_data_url(src)
-        except OSError:
-            data_url = None
-        out: dict[str, Any] = {
+        return {
             "ok": True,
             "path": str(src),
-            "url": f"{_LAST_CAPTURE_NAME}?t={int(time.time() * 1000)}",
+            "data_url": data_url,
             "width": width,
             "height": height,
         }
-        if data_url:
-            out["data_url"] = data_url
-        return out
 
     def _run_grab_helper(self, mode: str) -> dict:
         """Spawn short-lived Tk grab outside the hub WebView2 process."""

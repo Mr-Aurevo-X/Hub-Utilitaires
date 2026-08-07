@@ -16,66 +16,317 @@ const SEGMENTS = [
 
 // ─── segment renderers ────────────────────────────────────────────────────────
 
-async function renderCapture(body, setStatus) {
+async function renderCapture(body, setStatus, askConfirm) {
   body.innerHTML = `
     <div class="panel" style="margin-bottom:8px;">
-      <div class="toolbar-row" style="margin-bottom:10px;">
-        <button class="btn accent" id="capFull">📷 Capture plein écran</button>
-        <button class="btn" id="capRegion">✂ Capture région</button>
-        <button class="btn ghost" id="capCopyClip" disabled style="margin-left:auto;">📋 Copier</button>
+      <p class="meta" style="margin-bottom:8px;">Capturez une zone ou l'écran, annotez, copiez ou enregistrez.</p>
+      <div class="toolbar-row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px;">
+        <button class="btn accent" id="capRegion">✂ Zone</button>
+        <button class="btn" id="capFull">📷 Écran entier</button>
+        <span style="width:1px;height:22px;background:var(--border);margin:0 2px;"></span>
+        <button type="button" class="btn tool is-active" data-tool="rect" title="Rectangle">Rect</button>
+        <button type="button" class="btn tool" data-tool="pen" title="Trait libre">Trait</button>
+        <button type="button" class="btn tool" data-tool="arrow" title="Flèche">Flèche</button>
+        <button type="button" class="btn tool" data-tool="blur" title="Masque privacy">Privacy</button>
+        <label style="display:flex;align-items:center;gap:6px;font-size:0.84rem;margin-left:4px;">
+          Épaisseur
+          <input type="range" id="capStroke" min="1" max="24" value="4" style="width:90px;"/>
+          <span id="capStrokeVal" class="meta">4</span>
+        </label>
+        <button class="btn ghost" id="capUndo">↩ Annuler</button>
+        <button class="btn ghost" id="capClearAnn">Effacer</button>
+        <button class="btn" id="capCopy" style="margin-left:auto;">📋 Copier</button>
+        <button class="btn accent" id="capSave">💾 Enregistrer</button>
       </div>
-      <div id="capPreview" style="min-height:120px;display:flex;align-items:center;justify-content:center;background:var(--bg0);border-radius:12px;border:1px solid var(--border);overflow:hidden;">
-        <span style="color:var(--muted);font-size:0.84rem;">Aucune capture</span>
+      <div id="capStage" style="position:relative;min-height:160px;display:flex;align-items:center;justify-content:center;background:var(--bg0);border-radius:12px;border:1px solid var(--border);overflow:auto;">
+        <canvas id="capCanvas" width="1" height="1" style="display:none;max-width:100%;cursor:crosshair;touch-action:none;"></canvas>
+        <span id="capEmpty" style="color:var(--muted);font-size:0.84rem;">Aucune capture — choisissez Zone ou Écran entier.</span>
       </div>
       <div id="capMeta" class="meta" style="margin-top:6px;"></div>
+    </div>
+    <div class="panel">
+      <div class="toolbar-row" style="flex-wrap:wrap;gap:8px;align-items:center;">
+        <span style="font-size:0.88rem;font-weight:600;">Pipette couleur</span>
+        <span id="capColorPath" class="meta" style="flex:1;"></span>
+        <button class="btn" id="capOpenColor">🎯 Ouvrir ColorPicker</button>
+      </div>
     </div>`;
 
-  let lastCapturePath = null;
-  const previewEl = body.querySelector("#capPreview");
+  const canvas = body.querySelector("#capCanvas");
+  const ctx = canvas.getContext("2d");
+  const emptyEl = body.querySelector("#capEmpty");
   const metaEl = body.querySelector("#capMeta");
-  const copyBtn = body.querySelector("#capCopyClip");
+  const strokeEl = body.querySelector("#capStroke");
+  const strokeVal = body.querySelector("#capStrokeVal");
+  const toolBtns = Array.from(body.querySelectorAll("[data-tool]"));
+  const RED = "#e03545";
+  const BLUR = "#000000";
 
-  function showCapture(res) {
-    if (!res?.ok) { setStatus("Erreur: "+(res?.error||"?"), "error"); return; }
-    if (res.cancelled) { setStatus("Annulé"); return; }
-    lastCapturePath = res.path || null;
-    copyBtn.disabled = !lastCapturePath;
-    const url = res.data_url || (res.url ? res.url : null);
-    if (url) {
-      previewEl.innerHTML = `<img src="${esc(url)}" style="max-width:100%;max-height:280px;object-fit:contain;" alt="Capture"/>`;
-    } else {
-      previewEl.innerHTML = `<span style="color:var(--ok,#3dd68c);font-size:0.88rem;">✓ Capture enregistrée</span>`;
-    }
-    metaEl.textContent = [
-      res.width && res.height ? `${res.width}×${res.height}` : "",
-      res.path ? res.path.split(/[/\\]/).pop() : "",
-    ].filter(Boolean).join(" · ");
-    setStatus("");
+  let tool = "rect";
+  let baseImage = null;
+  let shapes = [];
+  let draft = null;
+  let drawing = false;
+  let lineWidth = 4;
+
+  function currentWidth() {
+    return Math.max(1, Math.min(48, Number(strokeEl.value) || lineWidth));
   }
+
+  function setTool(name) {
+    tool = name;
+    toolBtns.forEach((btn) => btn.classList.toggle("is-active", btn.dataset.tool === name));
+  }
+
+  function canvasPoint(ev) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return {
+      x: (ev.clientX - rect.left) * scaleX,
+      y: (ev.clientY - rect.top) * scaleY,
+    };
+  }
+
+  function drawShape(c, s) {
+    if (!s) return;
+    const lw = Math.max(1, Number(s.lineWidth) || lineWidth);
+    c.save();
+    if (s.type === "rect") {
+      c.strokeStyle = RED;
+      c.lineWidth = lw;
+      c.strokeRect(s.x, s.y, s.w, s.h);
+    } else if (s.type === "blur") {
+      c.fillStyle = BLUR;
+      c.fillRect(s.x, s.y, s.w, s.h);
+    } else if (s.type === "pen") {
+      c.strokeStyle = RED;
+      c.lineWidth = lw;
+      c.lineCap = "round";
+      c.lineJoin = "round";
+      c.beginPath();
+      (s.points || []).forEach((p, i) => {
+        if (i === 0) c.moveTo(p.x, p.y);
+        else c.lineTo(p.x, p.y);
+      });
+      c.stroke();
+    } else if (s.type === "arrow") {
+      c.strokeStyle = RED;
+      c.fillStyle = RED;
+      c.lineWidth = lw;
+      c.lineCap = "round";
+      c.beginPath();
+      c.moveTo(s.x1, s.y1);
+      c.lineTo(s.x2, s.y2);
+      c.stroke();
+      const angle = Math.atan2(s.y2 - s.y1, s.x2 - s.x1);
+      const head = Math.max(10, lw * 4.5);
+      c.beginPath();
+      c.moveTo(s.x2, s.y2);
+      c.lineTo(s.x2 - head * Math.cos(angle - 0.4), s.y2 - head * Math.sin(angle - 0.4));
+      c.lineTo(s.x2 - head * Math.cos(angle + 0.4), s.y2 - head * Math.sin(angle + 0.4));
+      c.closePath();
+      c.fill();
+    }
+    c.restore();
+  }
+
+  function redraw() {
+    if (!baseImage) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(baseImage, 0, 0);
+    shapes.forEach((s) => drawShape(ctx, s));
+    if (draft) drawShape(ctx, draft);
+  }
+
+  function loadImage(dataUrl) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error("Aucune image"));
+      img.src = dataUrl;
+    });
+  }
+
+  async function applyCapture(res) {
+    if (!res?.ok) {
+      if (res?.cancelled) { setStatus("Capture annulée"); return; }
+      setStatus("Erreur: " + (res?.error || "?"), "error");
+      return;
+    }
+    const src = res.data_url || res.url;
+    if (!src) { setStatus("Aucune image", "error"); return; }
+    const img = await loadImage(src);
+    baseImage = img;
+    canvas.width = img.naturalWidth || img.width;
+    canvas.height = img.naturalHeight || img.height;
+    shapes = [];
+    draft = null;
+    canvas.style.display = "block";
+    emptyEl.style.display = "none";
+    redraw();
+    metaEl.textContent = `${canvas.width} × ${canvas.height} px` +
+      (res.path ? ` · ${String(res.path).split(/[/\\]/).pop()}` : "");
+    setStatus("Capture prête — annotez puis copiez / enregistrez", "ok");
+  }
+
+  function exportDataUrl() {
+    if (!baseImage) return null;
+    redraw();
+    return canvas.toDataURL("image/png");
+  }
+
+  toolBtns.forEach((btn) => btn.addEventListener("click", () => setTool(btn.dataset.tool)));
+  strokeEl.addEventListener("input", () => {
+    lineWidth = currentWidth();
+    strokeVal.textContent = String(lineWidth);
+  });
 
   body.querySelector("#capFull").addEventListener("click", async () => {
     const api = apiNs("mediakit.capture");
     if (!api) { setStatus("API indisponible", "error"); return; }
-    setStatus("Capture plein écran…");
-    try { showCapture(await api.capture_screen()); } catch (e) { setStatus(String(e), "error"); }
+    setStatus("Capture…");
+    try { await applyCapture(await api.capture_screen()); }
+    catch (e) { setStatus(String(e), "error"); }
   });
 
   body.querySelector("#capRegion").addEventListener("click", async () => {
     const api = apiNs("mediakit.capture");
     if (!api) { setStatus("API indisponible", "error"); return; }
-    setStatus("Sélectionnez une région…");
-    try { showCapture(await api.capture_region()); } catch (e) { setStatus(String(e), "error"); }
+    setStatus("Sélectionnez une zone à l'écran…");
+    try { await applyCapture(await api.capture_region()); }
+    catch (e) { setStatus(String(e), "error"); }
   });
 
-  copyBtn.addEventListener("click", async () => {
+  body.querySelector("#capUndo").addEventListener("click", () => {
+    shapes.pop();
+    redraw();
+    setStatus(shapes.length ? "Dernière annotation annulée" : "Rien à annuler", "ok");
+  });
+
+  body.querySelector("#capClearAnn").addEventListener("click", async () => {
+    if (shapes.length) {
+      const ok = askConfirm
+        ? await askConfirm("Effacer toutes les annotations ?", "Confirmer")
+        : window.confirm("Effacer toutes les annotations ?");
+      if (!ok) return;
+    }
+    shapes = [];
+    draft = null;
+    redraw();
+    setStatus("Annotations effacées", "ok");
+  });
+
+  body.querySelector("#capCopy").addEventListener("click", async () => {
     const api = apiNs("mediakit.capture");
-    if (!api || !lastCapturePath) return;
-    setStatus("Copie dans le presse-papiers…");
+    const dataUrl = exportDataUrl();
+    if (!api || !dataUrl) { setStatus("Aucune image", "error"); return; }
+    setStatus("Copie…");
     try {
-      const res = await api.copy_to_clipboard(lastCapturePath);
-      setStatus(res?.ok ? "Image copiée ✓" : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+      let res;
+      if (api.copy_image) res = await api.copy_image(dataUrl);
+      else {
+        const saved = await api.save_png(dataUrl);
+        if (!saved?.ok) { setStatus(saved?.error || "Échec", "error"); return; }
+        res = await api.copy_to_clipboard(saved.path);
+      }
+      setStatus(res?.ok ? "Image copiée dans le presse-papiers" : (res?.error || "Échec"), res?.ok ? "ok" : "error");
     } catch (e) { setStatus(String(e), "error"); }
   });
+
+  body.querySelector("#capSave").addEventListener("click", async () => {
+    const api = apiNs("mediakit.capture");
+    const dataUrl = exportDataUrl();
+    if (!api?.save_annotated || !dataUrl) { setStatus("Aucune image", "error"); return; }
+    setStatus("Enregistrement…");
+    try {
+      const res = await api.save_annotated(dataUrl);
+      if (res?.cancelled) { setStatus("Enregistrement annulé"); return; }
+      setStatus(res?.ok ? ("Enregistré : " + res.path) : (res?.error || "Échec"), res?.ok ? "ok" : "error");
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+
+  canvas.addEventListener("pointerdown", (ev) => {
+    if (!baseImage) return;
+    drawing = true;
+    const p = canvasPoint(ev);
+    const lw = currentWidth();
+    lineWidth = lw;
+    if (tool === "pen") draft = { type: "pen", points: [p], lineWidth: lw };
+    else if (tool === "arrow") draft = { type: "arrow", x1: p.x, y1: p.y, x2: p.x, y2: p.y, lineWidth: lw };
+    else {
+      draft = {
+        type: tool === "blur" ? "blur" : "rect",
+        x: p.x, y: p.y, w: 0, h: 0, ox: p.x, oy: p.y, lineWidth: lw,
+      };
+    }
+    try { canvas.setPointerCapture(ev.pointerId); } catch (_) {}
+    redraw();
+  });
+
+  canvas.addEventListener("pointermove", (ev) => {
+    if (!drawing || !draft) return;
+    const p = canvasPoint(ev);
+    if (draft.type === "pen") draft.points.push(p);
+    else if (draft.type === "arrow") { draft.x2 = p.x; draft.y2 = p.y; }
+    else {
+      draft.x = Math.min(draft.ox, p.x);
+      draft.y = Math.min(draft.oy, p.y);
+      draft.w = Math.abs(p.x - draft.ox);
+      draft.h = Math.abs(p.y - draft.oy);
+    }
+    redraw();
+  });
+
+  function onPointerUp(ev) {
+    if (!drawing) return;
+    drawing = false;
+    try { canvas.releasePointerCapture(ev.pointerId); } catch (_) {}
+    if (draft) {
+      if (draft.type === "pen" && (draft.points || []).length < 2) draft = null;
+      else if ((draft.type === "rect" || draft.type === "blur") && Math.abs(draft.w) < 2 && Math.abs(draft.h) < 2) draft = null;
+      else if (draft.type === "arrow" && Math.hypot(draft.x2 - draft.x1, draft.y2 - draft.y1) < 4) draft = null;
+      else { shapes.push(draft); draft = null; }
+    }
+    redraw();
+  }
+  canvas.addEventListener("pointerup", onPointerUp);
+  canvas.addEventListener("pointercancel", onPointerUp);
+
+  async function refreshColorTab() {
+    const api = apiNs("mediakit.capture");
+    const pathEl = body.querySelector("#capColorPath");
+    const btn = body.querySelector("#capOpenColor");
+    if (!api?.colorpicker_available) {
+      pathEl.textContent = "ColorPicker introuvable";
+      btn.disabled = true;
+      return;
+    }
+    try {
+      const res = await api.colorpicker_available();
+      const available = !!(res && res.available);
+      pathEl.textContent = available ? (res.path || "ColorPicker disponible") : "ColorPicker introuvable dans L'Atelier";
+      btn.disabled = !available;
+    } catch (_) {
+      pathEl.textContent = "ColorPicker introuvable";
+      btn.disabled = true;
+    }
+  }
+
+  body.querySelector("#capOpenColor").addEventListener("click", async () => {
+    const api = apiNs("mediakit.capture");
+    if (!api) { setStatus("API indisponible", "error"); return; }
+    const fn = api.open_colorpicker || api.open_suite_app;
+    if (!fn) return;
+    const res = await fn.call(api, "ColorPicker");
+    setStatus(res?.ok ? "ColorPicker lancé" : (res?.error || "Échec"), res?.ok ? "ok" : "error");
+  });
+
+  strokeVal.textContent = String(currentWidth());
+  await refreshColorTab();
 }
 
 async function renderImgBatch(body, setStatus) {
@@ -418,7 +669,7 @@ async function renderWallpaperPick(body, setStatus) {
 // ─── main mount ──────────────────────────────────────────────────────────────
 
 export async function mount(root) {
-  const { body, setStatus, setSegment } = mountModuleShell(root, {
+  const { body, setStatus, setSegment, askConfirm } = mountModuleShell(root, {
     title: "MediaKit",
     subtitle: "Capture · ImgBatch · ColorPicker · FontManager · MonitorInfo · AudioDevice · WallpaperPick",
     segments: SEGMENTS,
@@ -426,7 +677,7 @@ export async function mount(root) {
     onSegment: async (id, b) => {
       b.innerHTML = "";
       setStatus("");
-      if (id === "capture")       await renderCapture(b, setStatus);
+      if (id === "capture")       await renderCapture(b, setStatus, askConfirm);
       else if (id === "imgbatch")      await renderImgBatch(b, setStatus);
       else if (id === "colorpicker")   await renderColorPicker(b, setStatus);
       else if (id === "fontmanager")   await renderFontManager(b, setStatus);

@@ -1,24 +1,31 @@
-﻿# Hub-Utilitaires — L'Atelier PC Command
+# Hub-Utilitaires — L'Atelier PC Command
 
-Hub catégorie **Utilitaires** (Vague **H5 / Couche B**).
+Hub catégorie — Couche B + H7 native + flatten `host.py` / `backend/`.
 
-- Dashboard d'accueil (KPIs lecture seule, zéro mutator)
-- Sidebar : Accueil / UtilKit / MediaKit
-- Level-2 : segments apps (lazy UI)
-- Namespaces : `pywebview.api.utilkit.*` · `pywebview.api.mediakit.*`
-- ConfirmGate : FocusBlock (hosts) · WallpaperPick (set wallpaper)
-- `open_app` / `open_dedicated` pour fenêtres Atelier siblings
+## Modules
 
-## UtilKit
-
-TextLab · ClipBoard · LinkKit · PassGen · Trad-X · PdfKit · ZipTools · Renamer · InboxSort · FocusBlock · HotkeyList
-
-## MediaKit
-
-Capture · ImgBatch · ColorPicker · FontManager · MonitorInfo · AudioDevice · WallpaperPick
+| Module | Rôle |
+|--------|------|
+| UtilKit | TextLab · ClipBoard · LinkKit · PassGen · … |
+| MediaKit | Capture · ImgBatch · ColorPicker · … |
 
 ## Lancer
 
 ```bat
 Lancer.cmd
 ```
+
+Nécessite Python + `pywebview` (+ deps hub). Admin hérité du launcher ; UAC aussi dans `main()`.
+
+## Structure
+
+```text
+host.py                 # entry + UAC + webview
+backend/
+  bridge.py             # Api + namespaces
+  security.py / window_chrome.py / suite_launch.py
+  tools/                # logique métier
+ui/                     # pas de ui/embedded/
+```
+
+Titres HWND : `L'Atelier PC Command — Utilitaires` / `[Module|Segment]`.

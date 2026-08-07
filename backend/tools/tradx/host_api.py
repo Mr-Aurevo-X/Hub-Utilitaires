@@ -9,16 +9,16 @@ _HOST_DIR = Path(__file__).resolve().parents[2]
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
-from modules._suite_api import SuiteApiMixin  # noqa: E402
+from tools._suite_api import SuiteApiMixin  # noqa: E402
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
 
 
-from modules.tradx import image_translate as mod_image  # noqa: E402
-from modules.tradx import screen_capture as mod_screen  # noqa: E402
-from modules.tradx import settings as mod_settings  # noqa: E402
-from modules.tradx import text_translate as mod_text  # noqa: E402
-from modules.tradx import translate_engine as mod_engine  # noqa: E402
-from modules.tradx import url_translate as mod_url  # noqa: E402
+from tools.tradx import image_translate as mod_image  # noqa: E402
+from tools.tradx import screen_capture as mod_screen  # noqa: E402
+from tools.tradx import settings as mod_settings  # noqa: E402
+from tools.tradx import text_translate as mod_text  # noqa: E402
+from tools.tradx import translate_engine as mod_engine  # noqa: E402
+from tools.tradx import url_translate as mod_url  # noqa: E402
 
 
 class TradXHostApi(SuiteApiMixin):

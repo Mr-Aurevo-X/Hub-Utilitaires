@@ -1,5 +1,13 @@
-"""Hub-Utilitaires namespace APIs — Couche B H5 (UtilKit + MediaKit)."""
+"""Hub-Utilitaires namespace APIs — flatten bridge (host.py + backend/)."""
 from __future__ import annotations
+
+from pathlib import Path
+import sys
+
+_BACKEND = Path(__file__).resolve().parent
+if str(_BACKEND) not in sys.path:
+    sys.path.insert(0, str(_BACKEND))
+
 
 import os
 import sys
@@ -16,29 +24,29 @@ if str(_HOST) not in sys.path:
 if str(_MOD) not in sys.path:
     sys.path.insert(0, str(_MOD))
 
-from modules._suite_api import SuiteApiMixin  # noqa: E402
-from modules.focusblock import service as mod_focus  # noqa: E402
-from modules.passgen import service as mod_pass  # noqa: E402
-from modules.hotkeylist import service as mod_hotkeys  # noqa: E402
-from modules.monitorinfo import service as mod_monitors  # noqa: E402
-from modules.audiodevice import service as mod_audio  # noqa: E402
-from modules.wallpaper import service as mod_wall  # noqa: E402
-from modules.fontmanager import service as mod_fonts  # noqa: E402
-from modules.textlab import codec_lab as mod_codec  # noqa: E402
-from modules.textlab import json_fmt as mod_json  # noqa: E402
-from modules.textlab import regex_lab as mod_regex  # noqa: E402
-from modules.textlab import text_diff as mod_diff  # noqa: E402
+from tools._suite_api import SuiteApiMixin  # noqa: E402
+from tools.focusblock import service as mod_focus  # noqa: E402
+from tools.passgen import service as mod_pass  # noqa: E402
+from tools.hotkeylist import service as mod_hotkeys  # noqa: E402
+from tools.monitorinfo import service as mod_monitors  # noqa: E402
+from tools.audiodevice import service as mod_audio  # noqa: E402
+from tools.wallpaper import service as mod_wall  # noqa: E402
+from tools.fontmanager import service as mod_fonts  # noqa: E402
+from tools.textlab import codec_lab as mod_codec  # noqa: E402
+from tools.textlab import json_fmt as mod_json  # noqa: E402
+from tools.textlab import regex_lab as mod_regex  # noqa: E402
+from tools.textlab import text_diff as mod_diff  # noqa: E402
 
-from modules.clipboard.host_api import ClipBoardHostApi  # noqa: E402
-from modules.linkkit.host_api import LinkKitHostApi  # noqa: E402
-from modules.tradx.host_api import TradXHostApi  # noqa: E402
-from modules.pdfkit.host_api import PdfKitHostApi  # noqa: E402
-from modules.ziptools.host_api import ZipToolsHostApi  # noqa: E402
-from modules.renamer.host_api import RenamerHostApi  # noqa: E402
-from modules.inboxsort.host_api import InboxSortHostApi  # noqa: E402
-from modules.capture.host_api import CaptureHostApi  # noqa: E402
-from modules.imgbatch.host_api import ImgBatchHostApi  # noqa: E402
-from modules.colorpicker.host_api import ColorPickerHostApi  # noqa: E402
+from tools.clipboard.host_api import ClipBoardHostApi  # noqa: E402
+from tools.linkkit.host_api import LinkKitHostApi  # noqa: E402
+from tools.tradx.host_api import TradXHostApi  # noqa: E402
+from tools.pdfkit.host_api import PdfKitHostApi  # noqa: E402
+from tools.ziptools.host_api import ZipToolsHostApi  # noqa: E402
+from tools.renamer.host_api import RenamerHostApi  # noqa: E402
+from tools.inboxsort.host_api import InboxSortHostApi  # noqa: E402
+from tools.capture.host_api import CaptureHostApi  # noqa: E402
+from tools.imgbatch.host_api import ImgBatchHostApi  # noqa: E402
+from tools.colorpicker.host_api import ColorPickerHostApi  # noqa: E402
 
 
 class _GateMixin:
@@ -488,3 +496,123 @@ class MediaKitApi:
         if name not in self.apps:
             return {"ok": False, "error": f"App hors module mediakit: {name}"}
         return launch_suite_app(name)
+
+
+HUB_TITLE = "L'Atelier PC Command — Utilitaires"
+from window_chrome import WindowChromeMixin  # noqa: E402
+
+def is_admin() -> bool:
+    try:
+        return bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except Exception:
+        return False
+
+def _ps_json(script: str, timeout: int = 20) -> Any:
+    cmd = [
+        "powershell",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        script,
+    ]
+    flags = subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0
+    proc = subprocess.run(cmd, capture_output=True, timeout=timeout, creationflags=flags, text=True)
+    out = (proc.stdout or "").strip()
+    if not out:
+        return None
+    import json as _json
+
+    try:
+        return _json.loads(out)
+    except _json.JSONDecodeError:
+        return {"raw": out, "returncode": proc.returncode}
+
+class DashboardApi:
+    """Lecture seule — aucun mutator."""
+
+    def __init__(self, hub: "Api") -> None:
+        self._hub = hub
+
+    def get_kpis(self) -> dict:
+        base = {"ok": True, "admin": is_admin(), "partial": False}
+        try:
+            base["utilCount"] = len(self._hub.utilkit.apps)
+            base["mediaCount"] = len(self._hub.mediakit.apps)
+            try:
+                fb = self._hub.utilkit.focusblock.status()
+                base["focusBlocked"] = bool(fb.get("blocked"))
+            except Exception:  # noqa: BLE001
+                base["focusBlocked"] = None
+            try:
+                mon = self._hub.mediakit.monitorinfo.list_monitors()
+                base["monitorCount"] = mon.get("count") if mon.get("ok") else None
+            except Exception:  # noqa: BLE001
+                base["monitorCount"] = None
+        except Exception as exc:  # noqa: BLE001
+            base["partial"] = True
+            base["error"] = str(exc)
+        return base
+
+    def list_modules(self) -> dict:
+        return {"ok": True, "modules": self._hub.module_catalog()}
+
+
+class Api(WindowChromeMixin):
+    def __init__(self) -> None:
+        self._window: Any = None
+        self._maximized = False
+        self._confirm = ConfirmGate(ttl_seconds=90.0)
+        self.dashboard = DashboardApi(self)
+        self.utilkit = UtilKitApi(self._confirm)
+        self.mediakit = MediaKitApi(self._confirm)
+
+    def set_window(self, window: Any) -> None:
+        WindowChromeMixin.set_window(self, window)
+        self.utilkit.set_window(window)
+        self.mediakit.set_window(window)
+
+    def module_catalog(self) -> list[dict]:
+        return [
+            {
+                "id": "utilkit",
+                "label": "UtilKit",
+                "desc": "Text · Clip · Link · Pass · Trad · Pdf · Zip · Rename · Inbox · Focus · Hotkeys",
+                "apps": self.utilkit.apps,
+            },
+            {
+                "id": "mediakit",
+                "label": "MediaKit",
+                "desc": "Capture · Img · Color · Font · Monitor · Audio · Wallpaper",
+                "apps": self.mediakit.apps,
+            },
+        ]
+
+    def get_suite_accent(self) -> dict:
+        return {"ok": True, "accent": resolve_suite_accent()}
+
+    def get_suite_settings(self) -> dict:
+        return {
+            "ok": True,
+            "accent": resolve_suite_accent(),
+            "language": resolve_suite_language(),
+        }
+
+    def get_suite_language(self) -> dict:
+        return {"ok": True, "language": resolve_suite_language()}
+
+    def is_admin(self) -> dict:
+        return {"ok": True, "admin": is_admin()}
+
+    def set_window_title(self, title: str = "") -> dict:
+        title = (title or "").strip() or HUB_TITLE
+        try:
+            if self._window is not None:
+                self._window.set_title(title)
+            return {"ok": True, "title": title}
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "error": str(exc)}
+
+    def open_suite_app(self, name: str) -> dict:
+        return launch_suite_app(name)
+

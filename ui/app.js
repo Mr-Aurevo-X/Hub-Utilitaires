@@ -1,10 +1,12 @@
 /**
  * Hub-Utilitaires shell — Dashboard boot + lazy modules + sidebar collapsible.
  */
+const HUB_NAME = "PC Command | Utilities";
+
 const TITLES = {
-  dashboard: "L'Atelier PC Command — Utilitaires",
-  utilkit: "L'Atelier PC Command — Utilitaires [UtilKit]",
-  mediakit: "L'Atelier PC Command — Utilitaires [MediaKit]",
+  dashboard: HUB_NAME,
+  utilkit: `${HUB_NAME} [UtilKit]`,
+  mediakit: `${HUB_NAME} [MediaKit]`,
 };
 
 const cache = Object.create(null);
@@ -108,8 +110,8 @@ function setSegmentTitle(segmentLabel) {
   const viewId = document.getElementById("hubView")?.dataset?.view || "dashboard";
   const moduleLabel = viewId === "utilkit" ? "UtilKit" : viewId === "mediakit" ? "MediaKit" : viewId;
   const title = segmentLabel
-    ? `L'Atelier PC Command — Utilitaires [${moduleLabel} › ${segmentLabel}]`
-    : `L'Atelier PC Command — Utilitaires [${moduleLabel}]`;
+    ? `${HUB_NAME} [${moduleLabel} › ${segmentLabel}]`
+    : `${HUB_NAME} [${moduleLabel}]`;
   document.title = title;
   const a = apiRoot();
   try {

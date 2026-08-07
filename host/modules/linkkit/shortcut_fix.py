@@ -37,6 +37,20 @@ def _ps_json(script: str, timeout: int = 60) -> Any:
         return {"raw": out, "stderr": err, "returncode": proc.returncode}
 
 
+def _normalize_row(row: Any) -> dict:
+    """Normalize PowerShell PascalCase keys to lowercase for JS consumers."""
+    if not isinstance(row, dict):
+        return {}
+    raw_path = row.get("Path") or row.get("path") or ""
+    name = raw_path.replace("\\", "/").rstrip("/").split("/")[-1] if raw_path else ""
+    return {
+        "path": raw_path,
+        "name": name,
+        "target": row.get("Target") or row.get("target") or "",
+        "root": row.get("Root") or row.get("root") or "",
+    }
+
+
 def scan_broken() -> dict:
     try:
         script = r"""
@@ -73,9 +87,9 @@ $rows | ConvertTo-Json -Compress -Depth 3
         if data is None:
             rows: list = []
         elif isinstance(data, dict):
-            rows = [data]
+            rows = [_normalize_row(data)]
         else:
-            rows = list(data)
+            rows = [_normalize_row(r) for r in data]
         return {"ok": True, "shortcuts": rows, "count": len(rows)}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}

@@ -191,7 +191,10 @@ async function renderPassGen(body, setStatus) {
         <label style="display:flex;align-items:center;gap:4px;font-size:0.84rem;">Nb <input id="pgCount" type="number" min="1" max="20" value="3" style="width:48px;"/></label>
         <button class="btn accent" id="pgGen">⚡ Générer</button>
       </div>
-      <div class="check-list" id="pgOpts" style="margin-bottom:10px;">
+      <div id="pgOpts" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;font-size:0.84rem;">
+        <label><input type="checkbox" id="pgLower" checked/> a–z</label>
+        <label><input type="checkbox" id="pgUpper" checked/> A–Z</label>
+        <label><input type="checkbox" id="pgDigits" checked/> 0–9</label>
         <label><input type="checkbox" id="pgSymb" checked/> Symboles</label>
         <label><input type="checkbox" id="pgAmbi" checked/> Exclure ambigus</label>
       </div>
@@ -199,31 +202,56 @@ async function renderPassGen(body, setStatus) {
     </div>
     <div class="panel">
       <div class="toolbar-row" style="margin-bottom:6px;">
-        <input id="pgAnalyze" type="text" placeholder="Analyser un texte…" style="flex:1;"/>
+        <input id="pgAnalyze" type="text" placeholder="Analyser un mot de passe…" style="flex:1;"/>
         <button class="btn" id="pgAnalyzeBtn">Analyser</button>
       </div>
       <div id="pgAnalyzeResult" class="meta"></div>
     </div>`;
 
+  const modeEl = body.querySelector("#pgMode");
+  const optsEl = body.querySelector("#pgOpts");
+
+  // Show charset options only for password mode
+  function updateOptsVisibility() {
+    optsEl.style.display = modeEl.value === "password" ? "" : "none";
+  }
+  modeEl.addEventListener("change", updateOptsVisibility);
+
+  const STRENGTH_FR = { weak: "Faible", fair: "Moyen", strong: "Fort", very_strong: "Très fort", ludicrous: "Extrême" };
+  const STRENGTH_COLOR = { weak: "var(--err,#e03545)", fair: "var(--warn,#f5a623)", strong: "var(--ok,#3dd68c)", very_strong: "var(--ok,#3dd68c)", ludicrous: "var(--ok,#3dd68c)" };
+
   body.querySelector("#pgGen").addEventListener("click", async () => {
     const api = apiNs("utilkit.passgen");
     if (!api) { setStatus("API indisponible", "error"); return; }
-    const mode = body.querySelector("#pgMode").value;
+    const mode = modeEl.value;
     const length = parseInt(body.querySelector("#pgLen").value) || 20;
     const count = parseInt(body.querySelector("#pgCount").value) || 3;
-    const symbols = body.querySelector("#pgSymb").checked;
+    // charset options only apply to password mode; other modes ignore them
+    const lower = mode === "password" ? body.querySelector("#pgLower").checked : true;
+    const upper = mode === "password" ? body.querySelector("#pgUpper").checked : true;
+    const digits = mode === "password" ? body.querySelector("#pgDigits").checked : true;
+    const symbols = mode === "password" ? body.querySelector("#pgSymb").checked : false;
     const excludeAmbiguous = body.querySelector("#pgAmbi").checked;
+    if (mode === "password" && !lower && !upper && !digits && !symbols) {
+      setStatus("Sélectionnez au moins un jeu de caractères", "error"); return;
+    }
     setStatus("…");
     try {
-      const res = await api.generate(mode, length, count, true, true, true, symbols, excludeAmbiguous, true);
+      const res = await api.generate(mode, length, count, lower, upper, digits, symbols, excludeAmbiguous, true);
+      if (!res?.ok) { setStatus("Erreur: " + (res?.error || "?"), "error"); return; }
       const items = res?.items || (res?.password ? [res] : []);
       const container = body.querySelector("#pgResults");
-      container.innerHTML = items.map(it => `
-        <div style="display:flex;align-items:center;gap:8px;background:var(--bg0);border-radius:8px;border:1px solid var(--border);padding:6px 10px;">
-          <code style="flex:1;font-family:var(--mono,monospace);font-size:0.88rem;word-break:break-all;">${esc(it.password||"")}</code>
-          <span class="meta" style="white-space:nowrap;">${esc(it.strength||"")} ${it.entropyBits ? `(${it.entropyBits}b)` : ""}</span>
-          <button class="action-btn" data-pw="${esc(it.password||"")}">📋</button>
-        </div>`).join("");
+      container.innerHTML = items.map(it => {
+        const s = it.strength || "";
+        const sLabel = STRENGTH_FR[s] || s;
+        const sColor = STRENGTH_COLOR[s] || "var(--muted)";
+        return `
+          <div style="display:flex;align-items:center;gap:8px;background:var(--bg0);border-radius:8px;border:1px solid var(--border);padding:6px 10px;">
+            <code style="flex:1;font-family:var(--mono,monospace);font-size:0.88rem;word-break:break-all;">${esc(it.password||"")}</code>
+            <span class="meta" style="white-space:nowrap;color:${sColor};">${esc(sLabel)}${it.entropyBits ? ` (${it.entropyBits}b)` : ""}</span>
+            <button class="action-btn" data-pw="${esc(it.password||"")}">📋</button>
+          </div>`;
+      }).join("");
       container.querySelectorAll("[data-pw]").forEach(btn => {
         btn.addEventListener("click", async () => {
           const a = apiNs("utilkit.passgen");
@@ -241,8 +269,10 @@ async function renderPassGen(body, setStatus) {
     if (!api || !text) return;
     try {
       const res = await api.analyze(text);
+      const s = res?.strength || "";
+      const sLabel = STRENGTH_FR[s] || s;
       body.querySelector("#pgAnalyzeResult").textContent =
-        res?.ok ? `Force : ${res.strength} · ${res.entropyBits}b · longueur ${res.length} · charset ~${res.charsetSize}` : (res?.error || "?");
+        res?.ok ? `Force : ${sLabel} · ${res.entropyBits}b · longueur ${res.length} · charset ~${res.charsetSize}` : (res?.error || "?");
     } catch (e) { setStatus(String(e), "error"); }
   });
 }
@@ -493,7 +523,8 @@ async function renderTradX(body, setStatus) {
     setStatus("Traduction…");
     try {
       const res = await api.translate_text(text, srcEl.value, dstEl.value);
-      resultEl.textContent = res?.ok ? (res.result || res.translated || "") : ("Erreur: " + (res?.error||"?"));
+      // API returns { ok, text, source, target, engine } — also handle legacy keys
+      resultEl.textContent = res?.ok ? (res.text || res.result || res.translated || "") : ("Erreur: " + (res?.error||"?"));
       setStatus(res?.ok ? "" : "Erreur", res?.ok ? "" : "error");
     } catch (e) { setStatus(String(e), "error"); }
   });
@@ -740,35 +771,53 @@ async function renderRenamer(body, setStatus) {
 
   body.querySelector("#rnPreview").addEventListener("click", async () => {
     const api = apiNs("utilkit.renamer");
-    if (!api?.preview_renames) { setStatus("API indisponible", "error"); return; }
+    // Python method is preview_rename (singular)
+    if (!api?.preview_rename) { setStatus("API indisponible", "error"); return; }
     if (!folderPath) { setStatus("Choisissez un dossier", "error"); return; }
     setStatus("Aperçu…");
     const opts = getOptions();
     try {
-      const res = await api.preview_renames(folderPath, opts.mode, opts.pattern, opts.replacement, opts.prefix, opts.suffix);
-      previewItems = res?.items || res?.renames || [];
+      const res = await api.preview_rename(folderPath, opts.mode, opts.pattern, opts.replacement, opts.prefix, opts.suffix);
+      // API returns { ok, ops: [{src, dst, oldName, newName, changed, skip, reason}], applicable, count }
+      previewItems = res?.ops || res?.items || res?.renames || [];
+      const applicable = res?.applicable ?? previewItems.filter(r => r.changed && !r.skip).length;
       const tableEl = body.querySelector("#rnPreviewTable");
-      if (!previewItems.length) { tableEl.innerHTML = '<p class="empty-state">Aucun fichier à renommer</p>'; setStatus(""); return; }
-      tableEl.innerHTML = `<table class="data"><thead><tr><th>Avant</th><th>→</th><th>Après</th></tr></thead><tbody>
-        ${previewItems.slice(0,50).map(r => `<tr>
-          <td class="meta">${esc(r.src||(r.old||""))}</td>
-          <td style="color:var(--muted);">→</td>
-          <td class="meta" style="color:var(--ok,#3dd68c);">${esc(r.dst||(r.new||""))}</td>
-        </tr>`).join("")}
+      if (!previewItems.length) { tableEl.innerHTML = '<p class="empty-state">Aucun fichier trouvé dans ce dossier</p>'; setStatus(""); return; }
+      if (applicable === 0) {
+        tableEl.innerHTML = '<p class="empty-state">Aucun fichier à renommer avec ces paramètres</p>';
+        body.querySelector("#rnApply").disabled = true;
+        setStatus("Aucun changement");
+        return;
+      }
+      tableEl.innerHTML = `<table class="data"><thead><tr><th>Avant</th><th style="width:20px;text-align:center;"></th><th>Après</th><th>Note</th></tr></thead><tbody>
+        ${previewItems.slice(0, 60).map(r => {
+          const skip = r.skip || !r.changed;
+          const oldN = esc(r.oldName || (r.src || "").split(/[/\\]/).pop() || "");
+          const newN = esc(r.newName || (r.dst || "").split(/[/\\]/).pop() || "");
+          return `<tr style="${skip ? "opacity:0.45;" : ""}">
+            <td class="meta">${oldN}</td>
+            <td style="color:var(--muted);text-align:center;">→</td>
+            <td class="meta" style="color:${skip ? "var(--muted)" : "var(--ok,#3dd68c)"};">${newN}</td>
+            <td class="meta">${esc(r.reason || "")}</td>
+          </tr>`;
+        }).join("")}
       </tbody></table>`;
-      body.querySelector("#rnApply").disabled = false;
-      setStatus(`${previewItems.length} fichier(s) à renommer`);
+      body.querySelector("#rnApply").disabled = applicable === 0;
+      setStatus(`${applicable} fichier(s) à renommer${previewItems.length > applicable ? ` (${previewItems.length - applicable} inchangé(s))` : ""}`);
     } catch (e) { setStatus(String(e), "error"); }
   });
 
   body.querySelector("#rnApply").addEventListener("click", async () => {
     const api = apiNs("utilkit.renamer");
-    if (!api?.rename_files || !previewItems.length) return;
-    if (!window.confirm(`Renommer ${previewItems.length} fichier(s) ? Cette action est irréversible.`)) return;
+    // Python method is apply_rename
+    if (!api?.apply_rename || !previewItems.length) return;
+    const toRename = previewItems.filter(r => r.changed && !r.skip);
+    if (!toRename.length) return;
+    if (!window.confirm(`Renommer ${toRename.length} fichier(s) ? Cette action est irréversible.`)) return;
     setStatus("Renommage…");
     try {
-      const res = await api.rename_files(previewItems);
-      setStatus(res?.ok ? `${res.renamed || previewItems.length} fichier(s) renommé(s)` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+      const res = await api.apply_rename(toRename);
+      setStatus(res?.ok ? `${res.renamed || toRename.length} fichier(s) renommé(s)` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
       body.querySelector("#rnApply").disabled = true;
       body.querySelector("#rnPreviewTable").innerHTML = "";
       previewItems = [];

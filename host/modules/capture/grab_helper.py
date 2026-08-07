@@ -16,7 +16,7 @@ _HOST_DIR = Path(__file__).resolve().parent
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
-from modules import annotate as mod_annotate  # noqa: E402
+import annotate as mod_annotate  # noqa: E402
 
 
 def _emit(payload: dict) -> int:

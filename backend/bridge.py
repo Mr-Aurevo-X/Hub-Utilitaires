@@ -21,12 +21,7 @@ from typing import Any
 from security import ConfirmGate, sanitize_domains
 from suite_launch import launch_suite_app
 
-_HOST = Path(__file__).resolve().parent
-_MOD = _HOST / "modules"
-if str(_HOST) not in sys.path:
-    sys.path.insert(0, str(_HOST))
-if str(_MOD) not in sys.path:
-    sys.path.insert(0, str(_MOD))
+# _BACKEND already on sys.path (tools.* imports). No legacy modules/ path.
 
 from tools._suite_api import SuiteApiMixin  # noqa: E402
 from tools.focusblock import service as mod_focus  # noqa: E402

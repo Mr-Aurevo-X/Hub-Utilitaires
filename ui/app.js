@@ -10,6 +10,7 @@ const TITLES = {
 };
 
 const cache = Object.create(null);
+let currentDash = null;
 
 function apiRoot() {
   return window.pywebview && window.pywebview.api;

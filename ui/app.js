@@ -1,7 +1,7 @@
 /**
  * Hub-Utilitaires shell — Dashboard boot + lazy modules + sidebar collapsible.
  */
-const HUB_NAME = "PC Command | Utilities";
+const HUB_NAME = "L'Atelier PC Command — Utilitaires";
 
 const TITLES = {
   dashboard: HUB_NAME,

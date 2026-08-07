@@ -9,12 +9,12 @@ _HOST_DIR = Path(__file__).resolve().parents[2]
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
-from modules._suite_api import SuiteApiMixin  # noqa: E402
+from tools._suite_api import SuiteApiMixin  # noqa: E402
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
 
 
-from modules.linkkit import link_maker as mod_link_maker  # noqa: E402
-from modules.linkkit import shortcut_fix as mod_shortcut_fix  # noqa: E402
+from tools.linkkit import link_maker as mod_link_maker  # noqa: E402
+from tools.linkkit import shortcut_fix as mod_shortcut_fix  # noqa: E402
 
 
 class LinkKitHostApi(SuiteApiMixin):

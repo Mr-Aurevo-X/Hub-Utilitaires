@@ -14,17 +14,17 @@ from typing import Any
 
 import webview
 
-_HOST_DIR = Path(__file__).resolve().parents[2]  # host/
+_HOST_DIR = Path(__file__).resolve().parents[2]  # backend/
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
-_CAPTURE_DIR = Path(__file__).resolve().parent  # host/modules/capture/
+_CAPTURE_DIR = Path(__file__).resolve().parent  # backend/tools/capture/
 if str(_CAPTURE_DIR) not in sys.path:
     sys.path.insert(0, str(_CAPTURE_DIR))
 
-from modules._suite_api import SuiteApiMixin  # noqa: E402
+from tools._suite_api import SuiteApiMixin  # noqa: E402
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
-from modules.capture import annotate as mod_annotate  # noqa: E402
+from tools.capture import annotate as mod_annotate  # noqa: E402
 
 DEFAULT_ACCENT = "#e03545"
 ENV_ACCENT = "MRAUREVOX_ACCENT"
@@ -34,7 +34,7 @@ ENV_LANG = "MRAUREVOX_LANG"
 def app_dir() -> Path:
     if getattr(sys, "frozen", False):
         return Path(sys.executable).resolve().parent
-    # host_api lives at host/modules/capture/ → hub root is parents[3]
+    # host_api lives at backend/tools/capture/ → hub root is parents[3]
     return Path(__file__).resolve().parents[3]
 
 

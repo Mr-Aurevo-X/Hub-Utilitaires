@@ -9,7 +9,7 @@ _HOST_DIR = Path(__file__).resolve().parents[2]
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
-from modules._suite_api import SuiteApiMixin  # noqa: E402
+from tools._suite_api import SuiteApiMixin  # noqa: E402
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
 
 
@@ -21,8 +21,8 @@ try:
 except ImportError:  # pragma: no cover
     webview = None  # type: ignore
 
-from modules.inboxsort import engine  # noqa: E402
-from modules.inboxsort import store  # noqa: E402
+from tools.inboxsort import engine  # noqa: E402
+from tools.inboxsort import store  # noqa: E402
 
 
 class InboxSortHostApi(SuiteApiMixin):

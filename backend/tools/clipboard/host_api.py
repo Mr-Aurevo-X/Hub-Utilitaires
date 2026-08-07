@@ -9,7 +9,7 @@ _HOST_DIR = Path(__file__).resolve().parents[2]
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
-from modules._suite_api import SuiteApiMixin  # noqa: E402
+from tools._suite_api import SuiteApiMixin  # noqa: E402
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
 
 import hashlib
@@ -23,7 +23,7 @@ from typing import Any
 
 import webview
 
-from modules.clipboard.live_expand import get_expander, load_live_enabled  # noqa: E402
+from tools.clipboard.live_expand import get_expander, load_live_enabled  # noqa: E402
 DEFAULT_ACCENT = "#e03545"
 ENV_ACCENT = "MRAUREVOX_ACCENT"
 ENV_LANG = "MRAUREVOX_LANG"

@@ -23,9 +23,10 @@ export async function mount(root) {
   root.innerHTML = `
     <header class="hub-page-header">
       <h1>Utilitaires</h1>
-      <p>Dashboard lecture seule · UtilKit + MediaKit</p>
+      <p>Dashboard lecture seule · UtilKit (11 outils) + MediaKit (7 outils)</p>
     </header>
     <div class="hub-kpi-grid" id="kpiGrid" aria-busy="true">
+      <div class="hub-skel kpi"></div>
       <div class="hub-skel kpi"></div>
       <div class="hub-skel kpi"></div>
       <div class="hub-skel kpi"></div>
@@ -47,8 +48,16 @@ export async function mount(root) {
 
   if (!modules.length) {
     modules = [
-      { id: "utilkit", label: "UtilKit", desc: "Text · Clip · Link · Pass · Trad · Pdf · Zip · Rename · Inbox · Focus · Hotkeys" },
-      { id: "mediakit", label: "MediaKit", desc: "Capture · Img · Color · Font · Monitor · Audio · Wallpaper" }
+      {
+        id: "utilkit",
+        label: "UtilKit",
+        desc: "TextLab · ClipBoard · PassGen · HotkeyList · FocusBlock · LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort",
+      },
+      {
+        id: "mediakit",
+        label: "MediaKit",
+        desc: "Capture · ImgBatch · ColorPicker · FontManager · MonitorInfo · AudioDevice · WallpaperPick",
+      },
     ];
   }
 
@@ -78,11 +87,19 @@ export async function mount(root) {
       kpis = await a.dashboard.get_kpis();
     }
     grid.setAttribute("aria-busy", "false");
+
+    const focusStatus = kpis.focusBlocked === true
+      ? '<span style="color:var(--ok,#3dd68c);">🔒 Actif</span>'
+      : kpis.focusBlocked === false
+        ? '<span style="color:var(--muted);">⬜ Inactif</span>'
+        : '—';
+
     grid.innerHTML = `
-      <div class="hub-kpi"><span class="label">UtilKit apps</span><span class="value">${esc(fmt(kpis.utilCount))}</span></div>
-      <div class="hub-kpi"><span class="label">MediaKit apps</span><span class="value">${esc(fmt(kpis.mediaCount))}</span></div>
-      <div class="hub-kpi"><span class="label">Moniteurs</span><span class="value">${esc(fmt(kpis.monitorCount))}</span></div>
-      <div class="hub-kpi"><span class="label">Admin</span><span class="value">${kpis.admin ? "Oui" : "Non"}</span></div>
+      <div class="hub-kpi"><span class="label">UtilKit — outils</span><span class="value">${esc(fmt(kpis.utilCount))}</span></div>
+      <div class="hub-kpi"><span class="label">MediaKit — outils</span><span class="value">${esc(fmt(kpis.mediaCount))}</span></div>
+      <div class="hub-kpi"><span class="label">Écrans</span><span class="value">${esc(fmt(kpis.monitorCount))}</span></div>
+      <div class="hub-kpi"><span class="label">FocusBlock</span><span class="value">${focusStatus}</span></div>
+      <div class="hub-kpi"><span class="label">Admin</span><span class="value">${kpis.admin ? '<span style="color:var(--ok,#3dd68c);">Oui</span>' : 'Non'}</span></div>
     `;
     if (kpis.partial && kpis.error) {
       status.textContent = "KPIs partiels : " + kpis.error;

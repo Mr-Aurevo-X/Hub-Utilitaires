@@ -104,4 +104,20 @@ if (document.readyState === "loading") {
   boot();
 }
 
+function setSegmentTitle(segmentLabel) {
+  const viewId = document.getElementById("hubView")?.dataset?.view || "dashboard";
+  const moduleLabel = viewId === "utilkit" ? "UtilKit" : viewId === "mediakit" ? "MediaKit" : viewId;
+  const title = segmentLabel
+    ? `L'Atelier PC Command — Utilitaires [${moduleLabel} › ${segmentLabel}]`
+    : `L'Atelier PC Command — Utilitaires [${moduleLabel}]`;
+  document.title = title;
+  const a = apiRoot();
+  try {
+    if (a && typeof a.set_window_title === "function") {
+      a.set_window_title(title);
+    }
+  } catch (_) {}
+}
+
 window.HubShell = { showView };
+window.HubUtilitaires = { showView, setSegmentTitle };

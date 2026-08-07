@@ -1,65 +1,902 @@
-import { mountEmbeddedApp } from "./_hub_util.js";
+/**
+ * UtilKit — native DOM in-hub module (H7, no iframe).
+ * Segments: TextLab · ClipBoard · PassGen · HotkeyList · FocusBlock
+ *           LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort
+ */
+import { mountModuleShell, waitNs, esc, apiNs } from "./_in_hub.js";
 
-const APPS = [
-  { id: "textlab", ns: "utilkit.textlab", title: "TextLab", subtitle: "Atelier texte" },
-  { id: "clipboard", ns: "utilkit.clipboard", title: "ClipBoard", subtitle: "Presse-papiers" },
-  { id: "linkkit", ns: "utilkit.linkkit", title: "LinkKit", subtitle: "Liens & raccourcis" },
-  { id: "passgen", ns: "utilkit.passgen", title: "PassGen", subtitle: "Mots de passe" },
-  { id: "pdfkit", ns: "utilkit.pdfkit", title: "PdfKit", subtitle: "PDF" },
-  { id: "ziptools", ns: "utilkit.ziptools", title: "ZipTools", subtitle: "Archives" },
-  { id: "renamer", ns: "utilkit.renamer", title: "Renamer", subtitle: "Renommage batch" },
-  { id: "inboxsort", ns: "utilkit.inboxsort", title: "InboxSort", subtitle: "Tri inbox" },
-  { id: "focusblock", ns: "utilkit.focusblock", title: "FocusBlock", subtitle: "Blocage focus" },
-  { id: "hotkeylist", ns: "utilkit.hotkeylist", title: "HotkeyList", subtitle: "Raccourcis clavier" },
+const SEGMENTS = [
+  { id: "textlab",   label: "TextLab" },
+  { id: "clipboard", label: "ClipBoard" },
+  { id: "passgen",   label: "PassGen" },
+  { id: "hotkeylist",label: "HotkeyList" },
+  { id: "focusblock",label: "FocusBlock" },
+  { id: "linkkit",   label: "LinkKit" },
+  { id: "tradx",     label: "Trad-X" },
+  { id: "pdfkit",    label: "PdfKit" },
+  { id: "ziptools",  label: "ZipTools" },
+  { id: "renamer",   label: "Renamer" },
+  { id: "inboxsort", label: "InboxSort" },
 ];
 
-export async function mount(root) {
-  let current = APPS[0].id;
-  const shell = document.createElement("div");
-  shell.className = "hub-embed-shell";
-  shell.innerHTML = `
-    <header class="hub-embed-head">
-      <div>
-        <h1 class="hub-embed-title">UtilKit</h1>
-        <p class="hub-embed-sub">Outils utilitaires — interface d'origine in-hub</p>
+// ─── segment renderers ────────────────────────────────────────────────────────
+
+async function renderTextLab(body, setStatus) {
+  body.innerHTML = `
+    <div class="panel">
+      <div class="toolbar-row" style="margin-bottom:10px;">
+        <select id="tlMode" style="width:140px;">
+          <option value="json">JSON format</option>
+          <option value="b64enc">Base64 encode</option>
+          <option value="b64dec">Base64 decode</option>
+          <option value="uuid">Nouveau UUID</option>
+          <option value="regex">Test regex</option>
+          <option value="diff">Diff textes</option>
+        </select>
+        <button class="btn accent" id="tlRun">Exécuter</button>
+        <button class="btn ghost" id="tlCopy" style="margin-left:auto;">📋 Copier</button>
       </div>
-    </header>
-    <div class="hub-seg" role="tablist" id="ukSeg"></div>
-    <div id="ukMount" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>`;
-  root.innerHTML = "";
-  root.appendChild(shell);
-  const seg = shell.querySelector("#ukSeg");
-  const mountEl = shell.querySelector("#ukMount");
+      <div id="tlInputArea">
+        <textarea id="tlInput" style="width:100%;height:90px;resize:vertical;background:var(--bg1);border:1px solid var(--border);border-radius:8px;padding:8px;color:var(--text);font:inherit;font-size:0.84rem;"></textarea>
+        <div id="tlExtra" style="margin-top:6px;display:none;">
+          <input id="tlInput2" type="text" placeholder="(texte B — pour diff)" style="width:100%;"/>
+        </div>
+        <div id="tlRegexRow" style="margin-top:6px;display:none;" class="toolbar-row">
+          <input id="tlPattern" type="text" placeholder="Pattern regex" style="flex:1;"/>
+          <input id="tlFlags" type="text" placeholder="flags (gim…)" style="width:80px;"/>
+        </div>
+      </div>
+      <div id="tlResult" class="meta" style="margin-top:10px;min-height:48px;white-space:pre-wrap;font-family:var(--mono,monospace);background:var(--bg0);padding:8px;border-radius:8px;border:1px solid var(--border);max-height:180px;overflow:auto;"></div>
+    </div>`;
 
-  function renderSeg() {
-    seg.innerHTML = APPS.map(
-      (a) =>
-        `<button type="button" class="hub-seg-btn${a.id === current ? " is-active" : ""}" data-id="${a.id}">${a.title}</button>`
-    ).join("");
-  }
+  const modeEl = body.querySelector("#tlMode");
+  const inputEl = body.querySelector("#tlInput");
+  const input2El = body.querySelector("#tlInput2");
+  const extraEl = body.querySelector("#tlExtra");
+  const patternEl = body.querySelector("#tlPattern");
+  const flagsEl = body.querySelector("#tlFlags");
+  const regexRowEl = body.querySelector("#tlRegexRow");
+  const resultEl = body.querySelector("#tlResult");
+  const runBtn = body.querySelector("#tlRun");
+  const copyBtn = body.querySelector("#tlCopy");
 
-  async function show(id) {
-    current = id;
-    renderSeg();
-    const app = APPS.find((a) => a.id === id) || APPS[0];
-    mountEl.innerHTML = "";
-    await mountEmbeddedApp(mountEl, {
-      ns: app.ns,
-      src: `./embedded/${app.id}/index.html`,
-      title: app.title,
-      subtitle: app.subtitle,
-      segments: null,
-    });
-    // remove nested double header: keep only iframe wrap
-    const head = mountEl.querySelector(".hub-embed-head");
-    if (head) head.remove();
-  }
-
-  seg.addEventListener("click", (ev) => {
-    const btn = ev.target.closest("[data-id]");
-    if (!btn) return;
-    show(btn.getAttribute("data-id"));
+  modeEl.addEventListener("change", () => {
+    const m = modeEl.value;
+    extraEl.style.display = m === "diff" ? "" : "none";
+    regexRowEl.style.display = m === "regex" ? "" : "none";
+    inputEl.placeholder = m === "regex" ? "Texte à tester" : m === "diff" ? "Texte A" : "Texte d'entrée";
   });
 
-  await show(current);
+  runBtn.addEventListener("click", async () => {
+    const api = apiNs("utilkit.textlab");
+    if (!api) { setStatus("API textlab indisponible", "error"); return; }
+    const m = modeEl.value;
+    const text = inputEl.value;
+    setStatus("…");
+    let res;
+    try {
+      if (m === "json") {
+        res = await api.format_json(text, "pretty", 2);
+        resultEl.textContent = res?.ok ? res.result || res.text || text : ("Erreur: " + (res?.error || "?"));
+      } else if (m === "b64enc") {
+        res = await api.b64_encode(text);
+        resultEl.textContent = res?.ok ? res.result || res.encoded || "" : ("Erreur: " + (res?.error || "?"));
+      } else if (m === "b64dec") {
+        res = await api.b64_decode(text);
+        resultEl.textContent = res?.ok ? res.result || res.decoded || "" : ("Erreur: " + (res?.error || "?"));
+      } else if (m === "uuid") {
+        res = await api.new_uuid(4);
+        resultEl.textContent = res?.ok ? res.uuid || res.result || "" : ("Erreur: " + (res?.error || "?"));
+      } else if (m === "regex") {
+        res = await api.test_regex(patternEl.value, text, flagsEl.value);
+        if (res?.ok) {
+          const matches = res.matches || res.result || [];
+          resultEl.textContent = matches.length ? `${matches.length} correspondance(s):\n` + matches.map(m => JSON.stringify(m)).join("\n") : "Aucune correspondance";
+        } else resultEl.textContent = "Erreur: " + (res?.error || "?");
+      } else if (m === "diff") {
+        res = await api.diff_texts(text, input2El.value, 3);
+        resultEl.textContent = res?.ok ? (res.diff || res.result || "(identiques)") : ("Erreur: " + (res?.error || "?"));
+      }
+      setStatus(res?.ok ? "" : "Erreur", res?.ok ? "" : "error");
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+
+  copyBtn.addEventListener("click", () => {
+    const t = resultEl.textContent;
+    if (t) navigator.clipboard?.writeText(t).catch(() => {});
+    setStatus("Copié", "ok");
+    setTimeout(() => setStatus(""), 1500);
+  });
+}
+
+async function renderClipBoard(body, setStatus) {
+  body.innerHTML = `
+    <div class="panel" style="margin-bottom:8px;">
+      <div class="toolbar-row" style="margin-bottom:8px;">
+        <button class="btn accent" id="cbPoll">🔄 Actualiser</button>
+        <button class="btn ghost" id="cbClear" style="margin-left:auto;">🗑 Vider l'historique</button>
+      </div>
+      <div id="cbList" class="table-wrap" style="max-height:220px;overflow:auto;"></div>
+    </div>
+    <div class="panel">
+      <div class="toolbar-row">
+        <input id="cbText" type="text" placeholder="Texte à copier…" style="flex:1;"/>
+        <button class="btn accent" id="cbCopyBtn">📋 Copier</button>
+      </div>
+    </div>`;
+
+  const listEl = body.querySelector("#cbList");
+  const pollBtn = body.querySelector("#cbPoll");
+  const clearBtn = body.querySelector("#cbClear");
+  const textEl = body.querySelector("#cbText");
+  const copyBtn = body.querySelector("#cbCopyBtn");
+
+  async function loadHistory() {
+    const api = apiNs("utilkit.clipboard");
+    if (!api) { listEl.innerHTML = '<p class="empty-state">API indisponible</p>'; return; }
+    setStatus("…");
+    try {
+      const res = await api.get_history();
+      const items = (res?.items || []).slice(0, 50);
+      if (!items.length) { listEl.innerHTML = '<p class="empty-state">Historique vide</p>'; setStatus(""); return; }
+      listEl.innerHTML = `<table class="data"><thead><tr><th style="width:24px;"></th><th>Texte</th><th>Date</th></tr></thead><tbody>
+        ${items.map(it => `<tr>
+          <td>${it.pinned ? "📌" : ""}</td>
+          <td class="wrap" style="max-width:340px;cursor:pointer;" data-copy="${esc(it.text || "")}">${esc((it.text||"").slice(0,120))}${(it.text||"").length>120?"…":""}</td>
+          <td class="meta">${esc((it.ts||"").slice(0,19))}</td>
+        </tr>`).join("")}
+      </tbody></table>`;
+      listEl.querySelectorAll("[data-copy]").forEach(td => {
+        td.addEventListener("click", async () => {
+          const api2 = apiNs("utilkit.clipboard");
+          if (api2) await api2.copy_text(td.getAttribute("data-copy"));
+          setStatus("Copié !", "ok"); setTimeout(() => setStatus(""), 1500);
+        });
+      });
+      setStatus("");
+    } catch (e) { setStatus(String(e), "error"); }
+  }
+
+  pollBtn.addEventListener("click", loadHistory);
+  clearBtn.addEventListener("click", async () => {
+    const api = apiNs("utilkit.clipboard");
+    if (!api) return;
+    await api.clear_history();
+    await loadHistory();
+    setStatus("Historique vidé", "ok"); setTimeout(() => setStatus(""), 2000);
+  });
+  copyBtn.addEventListener("click", async () => {
+    const api = apiNs("utilkit.clipboard");
+    const t = textEl.value.trim();
+    if (!t || !api) return;
+    await api.copy_text(t);
+    setStatus("Copié !", "ok"); textEl.value = ""; setTimeout(() => setStatus(""), 1500);
+  });
+
+  await loadHistory();
+}
+
+async function renderPassGen(body, setStatus) {
+  body.innerHTML = `
+    <div class="panel" style="margin-bottom:8px;">
+      <div class="toolbar-row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <select id="pgMode">
+          <option value="password">Mot de passe</option>
+          <option value="passphrase">Phrase de passe</option>
+          <option value="pin">PIN</option>
+          <option value="hex">Hex</option>
+          <option value="pronounceable">Prononçable</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.84rem;">Longueur <input id="pgLen" type="number" min="4" max="128" value="20" style="width:62px;"/></label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.84rem;">Nb <input id="pgCount" type="number" min="1" max="20" value="3" style="width:48px;"/></label>
+        <button class="btn accent" id="pgGen">⚡ Générer</button>
+      </div>
+      <div class="check-list" id="pgOpts" style="margin-bottom:10px;">
+        <label><input type="checkbox" id="pgSymb" checked/> Symboles</label>
+        <label><input type="checkbox" id="pgAmbi" checked/> Exclure ambigus</label>
+      </div>
+      <div id="pgResults" style="display:flex;flex-direction:column;gap:6px;min-height:32px;"></div>
+    </div>
+    <div class="panel">
+      <div class="toolbar-row" style="margin-bottom:6px;">
+        <input id="pgAnalyze" type="text" placeholder="Analyser un texte…" style="flex:1;"/>
+        <button class="btn" id="pgAnalyzeBtn">Analyser</button>
+      </div>
+      <div id="pgAnalyzeResult" class="meta"></div>
+    </div>`;
+
+  body.querySelector("#pgGen").addEventListener("click", async () => {
+    const api = apiNs("utilkit.passgen");
+    if (!api) { setStatus("API indisponible", "error"); return; }
+    const mode = body.querySelector("#pgMode").value;
+    const length = parseInt(body.querySelector("#pgLen").value) || 20;
+    const count = parseInt(body.querySelector("#pgCount").value) || 3;
+    const symbols = body.querySelector("#pgSymb").checked;
+    const excludeAmbiguous = body.querySelector("#pgAmbi").checked;
+    setStatus("…");
+    try {
+      const res = await api.generate(mode, length, count, true, true, true, symbols, excludeAmbiguous, true);
+      const items = res?.items || (res?.password ? [res] : []);
+      const container = body.querySelector("#pgResults");
+      container.innerHTML = items.map(it => `
+        <div style="display:flex;align-items:center;gap:8px;background:var(--bg0);border-radius:8px;border:1px solid var(--border);padding:6px 10px;">
+          <code style="flex:1;font-family:var(--mono,monospace);font-size:0.88rem;word-break:break-all;">${esc(it.password||"")}</code>
+          <span class="meta" style="white-space:nowrap;">${esc(it.strength||"")} ${it.entropyBits ? `(${it.entropyBits}b)` : ""}</span>
+          <button class="action-btn" data-pw="${esc(it.password||"")}">📋</button>
+        </div>`).join("");
+      container.querySelectorAll("[data-pw]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const a = apiNs("utilkit.passgen");
+          if (a) await a.copy_text(btn.getAttribute("data-pw"));
+          setStatus("Copié !", "ok"); setTimeout(() => setStatus(""), 1500);
+        });
+      });
+      setStatus("");
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+
+  body.querySelector("#pgAnalyzeBtn").addEventListener("click", async () => {
+    const api = apiNs("utilkit.passgen");
+    const text = body.querySelector("#pgAnalyze").value;
+    if (!api || !text) return;
+    try {
+      const res = await api.analyze(text);
+      body.querySelector("#pgAnalyzeResult").textContent =
+        res?.ok ? `Force : ${res.strength} · ${res.entropyBits}b · longueur ${res.length} · charset ~${res.charsetSize}` : (res?.error || "?");
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+}
+
+async function renderHotkeyList(body, setStatus) {
+  body.innerHTML = `
+    <div class="panel flex-fill">
+      <div class="toolbar-row" style="padding:10px 14px 8px;border-bottom:1px solid var(--border);">
+        <input id="hkSearch" type="search" placeholder="Filtrer…" style="flex:1;max-width:260px;"/>
+        <button class="btn ghost" id="hkRefresh" style="margin-left:auto;">🔄</button>
+      </div>
+      <div class="table-wrap" id="hkTable"></div>
+    </div>`;
+
+  let allRows = [];
+
+  async function load() {
+    const api = apiNs("utilkit.hotkeylist");
+    if (!api) { setStatus("API indisponible", "error"); return; }
+    setStatus("…");
+    try {
+      const res = await api.list_hotkeys();
+      allRows = res?.hotkeys || [];
+      render(body.querySelector("#hkSearch").value);
+      setStatus(res?.ok ? "" : (res?.error || "Erreur"), res?.ok ? "" : "error");
+    } catch (e) { setStatus(String(e), "error"); }
+  }
+
+  function render(filter) {
+    const q = (filter || "").toLowerCase();
+    const rows = q ? allRows.filter(r => (r.combo+r.action+r.actionFr).toLowerCase().includes(q)) : allRows;
+    const tableEl = body.querySelector("#hkTable");
+    if (!rows.length) { tableEl.innerHTML = '<p class="empty-state">Aucun raccourci</p>'; return; }
+    tableEl.innerHTML = `<table class="data"><thead><tr><th>Raccourci</th><th>Action</th><th>Source</th></tr></thead><tbody>
+      ${rows.map(r => `<tr>
+        <td><code style="font-family:var(--mono,monospace);font-size:0.8rem;">${esc(r.combo||"")}</code></td>
+        <td>${esc(r.actionFr || r.action || "")}</td>
+        <td class="meta">${esc(r.source||"")}</td>
+      </tr>`).join("")}
+    </tbody></table>`;
+  }
+
+  body.querySelector("#hkSearch").addEventListener("input", (e) => render(e.target.value));
+  body.querySelector("#hkRefresh").addEventListener("click", load);
+  await load();
+}
+
+async function renderFocusBlock(body, setStatus) {
+  body.innerHTML = `
+    <div class="card-grid" style="margin-bottom:10px;" id="fbCards">
+      <div class="card hub-skel" style="height:80px;"></div>
+      <div class="card hub-skel" style="height:80px;"></div>
+    </div>
+    <div class="panel" style="margin-bottom:8px;">
+      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">Configuration</div>
+      <div class="toolbar-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.84rem;">Travail (min) <input id="fbWork" type="number" min="1" max="180" value="25" style="width:62px;"/></label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.84rem;">Pause (min) <input id="fbBreak" type="number" min="1" max="60" value="5" style="width:62px;"/></label>
+        <button class="btn accent" id="fbSaveCfg">Enregistrer</button>
+      </div>
+      <div style="font-size:0.82rem;margin-bottom:6px;color:var(--muted);">Domaines bloqués (1 par ligne)</div>
+      <textarea id="fbDomains" style="width:100%;height:80px;resize:vertical;background:var(--bg1);border:1px solid var(--border);border-radius:8px;padding:8px;color:var(--text);font:inherit;font-size:0.82rem;font-family:var(--mono,monospace);" placeholder="exemple.com&#10;facebook.com&#10;youtube.com"></textarea>
+    </div>
+    <div class="toolbar-row">
+      <button class="btn accent" id="fbEnable">▶ Activer le blocage</button>
+      <button class="btn danger" id="fbDisable">■ Désactiver le blocage</button>
+    </div>`;
+
+  async function loadStatus() {
+    const api = apiNs("utilkit.focusblock");
+    if (!api) return;
+    try {
+      const res = await api.status();
+      const cfg = await api.get_config();
+      const isBlocked = res?.blocked;
+      body.querySelector("#fbCards").innerHTML = `
+        <div class="card">
+          <span class="label">Statut</span>
+          <span class="value" style="color:${isBlocked ? "var(--ok,#3dd68c)" : "var(--muted)"}">${isBlocked ? "🔒 Actif" : "⬜ Inactif"}</span>
+        </div>
+        <div class="card">
+          <span class="label">Domaines</span>
+          <span class="value">${esc(String(res?.domainCount ?? "—"))}</span>
+        </div>`;
+      if (cfg?.ok && cfg.config) {
+        const c = cfg.config;
+        body.querySelector("#fbWork").value = c.workMin ?? 25;
+        body.querySelector("#fbBreak").value = c.breakMin ?? 5;
+        body.querySelector("#fbDomains").value = (c.domains || []).join("\n");
+      }
+    } catch (_) {}
+  }
+
+  async function guardedAction(action, fn) {
+    const api = apiNs("utilkit.focusblock");
+    if (!api) { setStatus("API indisponible", "error"); return; }
+    const prep = await api.prepare_action(action, {});
+    if (!prep?.ok || !prep.token) { setStatus("Confirmation refusée", "error"); return; }
+    setStatus("…");
+    try {
+      const res = await fn(prep.token);
+      setStatus(res?.ok ? "OK" : ("Erreur: " + (res?.error||"?")), res?.ok ? "ok" : "error");
+      await loadStatus();
+    } catch (e) { setStatus(String(e), "error"); }
+  }
+
+  body.querySelector("#fbSaveCfg").addEventListener("click", async () => {
+    const api = apiNs("utilkit.focusblock");
+    if (!api) return;
+    const domains = body.querySelector("#fbDomains").value.split("\n").map(s => s.trim()).filter(Boolean);
+    const prep = await api.prepare_action("set_config", {});
+    if (!prep?.ok || !prep.token) { setStatus("Confirmation refusée", "error"); return; }
+    setStatus("…");
+    try {
+      const res = await api.set_config(
+        parseInt(body.querySelector("#fbWork").value)||25,
+        parseInt(body.querySelector("#fbBreak").value)||5,
+        domains,
+        prep.token
+      );
+      setStatus(res?.ok ? "Configuration enregistrée" : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+      setTimeout(() => setStatus(""), 2500);
+      await loadStatus();
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+
+  body.querySelector("#fbEnable").addEventListener("click", () =>
+    guardedAction("enable_block", (token) => apiNs("utilkit.focusblock").enable_block(token)));
+  body.querySelector("#fbDisable").addEventListener("click", () =>
+    guardedAction("disable_block", (token) => apiNs("utilkit.focusblock").disable_block(token)));
+
+  await loadStatus();
+}
+
+async function renderLinkKit(body, setStatus) {
+  body.innerHTML = `
+    <div class="panel" style="margin-bottom:8px;">
+      <div class="toolbar-row" style="margin-bottom:8px;">
+        <button class="btn accent" id="lkScan">🔍 Scanner les raccourcis brisés</button>
+        <span id="lkCount" class="meta" style="margin-left:10px;"></span>
+      </div>
+      <div class="table-wrap" id="lkTable" style="max-height:180px;overflow:auto;"></div>
+    </div>
+    <div class="panel">
+      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">Créer un raccourci .lnk</div>
+      <div style="display:grid;gap:6px;">
+        <input id="lkTarget" type="text" placeholder="Cible (chemin exe/dossier)"/>
+        <input id="lkDest" type="text" placeholder="Chemin de destination (.lnk)"/>
+        <input id="lkArgs" type="text" placeholder="Arguments (optionnel)"/>
+        <button class="btn accent" id="lkCreate">Créer le raccourci</button>
+      </div>
+    </div>`;
+
+  const tableEl = body.querySelector("#lkTable");
+  let brokenList = [];
+
+  body.querySelector("#lkScan").addEventListener("click", async () => {
+    const api = apiNs("utilkit.linkkit");
+    if (!api) { setStatus("API indisponible", "error"); return; }
+    setStatus("Scan en cours…");
+    try {
+      const res = await api.scan_broken();
+      brokenList = res?.broken || res?.shortcuts || [];
+      const count = brokenList.length;
+      body.querySelector("#lkCount").textContent = `${count} brisé(s)`;
+      if (!count) { tableEl.innerHTML = '<p class="empty-state">Aucun raccourci brisé</p>'; setStatus("Propre ✓", "ok"); return; }
+      tableEl.innerHTML = `<table class="data"><thead><tr><th>Raccourci</th><th>Cible manquante</th><th></th></tr></thead><tbody>
+        ${brokenList.map(s => `<tr>
+          <td class="wrap">${esc((s.name||s.path||"").slice(0,60))}</td>
+          <td class="meta wrap">${esc((s.target||s.targetPath||"").slice(0,60))}</td>
+          <td><button class="action-btn danger" data-path="${esc(s.path||s.lnk||"")}">🗑 Supprimer</button></td>
+        </tr>`).join("")}
+      </tbody></table>`;
+      tableEl.querySelectorAll("[data-path]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const a = apiNs("utilkit.linkkit");
+          if (!a) return;
+          const p = btn.getAttribute("data-path");
+          if (!window.confirm(`Supprimer le raccourci :\n${p} ?`)) return;
+          setStatus("Suppression…");
+          const r = await a.delete_shortcut(p);
+          setStatus(r?.ok ? "Supprimé" : ("Erreur: "+(r?.error||"?")), r?.ok ? "ok" : "error");
+          btn.closest("tr").remove();
+        });
+      });
+      setStatus("");
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+
+  body.querySelector("#lkCreate").addEventListener("click", async () => {
+    const api = apiNs("utilkit.linkkit");
+    if (!api) return;
+    const target = body.querySelector("#lkTarget").value.trim();
+    const dest = body.querySelector("#lkDest").value.trim();
+    const args = body.querySelector("#lkArgs").value.trim();
+    if (!target || !dest) { setStatus("Cible et destination requis", "error"); return; }
+    setStatus("Création…");
+    try {
+      const res = await api.create_lnk(dest, target, args, "");
+      setStatus(res?.ok ? "Raccourci créé ✓" : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+      if (res?.ok) { body.querySelector("#lkTarget").value = ""; body.querySelector("#lkDest").value = ""; }
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+}
+
+async function renderTradX(body, setStatus) {
+  body.innerHTML = `
+    <div class="panel">
+      <div class="toolbar-row" style="margin-bottom:8px;">
+        <select id="txSrc" style="width:120px;"><option value="auto">Auto</option></select>
+        <span style="color:var(--muted);">→</span>
+        <select id="txDst" style="width:120px;"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option></select>
+        <button class="btn accent" id="txTranslate" style="margin-left:auto;">Traduire</button>
+      </div>
+      <textarea id="txInput" style="width:100%;height:80px;resize:vertical;background:var(--bg1);border:1px solid var(--border);border-radius:8px;padding:8px;color:var(--text);font:inherit;font-size:0.85rem;" placeholder="Texte à traduire…"></textarea>
+      <div style="margin-top:10px;font-size:0.72rem;color:var(--muted);margin-bottom:4px;">Résultat</div>
+      <div id="txResult" style="background:var(--bg0);border:1px solid var(--border);border-radius:8px;padding:10px;min-height:60px;font-size:0.88rem;white-space:pre-wrap;"></div>
+      <div class="toolbar-row" style="margin-top:6px;">
+        <button class="btn ghost" id="txCopy">📋 Copier le résultat</button>
+      </div>
+    </div>`;
+
+  const srcEl = body.querySelector("#txSrc");
+  const dstEl = body.querySelector("#txDst");
+  const inputEl = body.querySelector("#txInput");
+  const resultEl = body.querySelector("#txResult");
+
+  async function loadLangs() {
+    const api = apiNs("utilkit.tradx");
+    if (!api) return;
+    try {
+      const res = await api.list_languages();
+      const langs = res?.languages || res?.all || [];
+      if (langs.length) {
+        const opts = langs.map(l => `<option value="${esc(l.code||l.id||l)}">${esc(l.name||l.label||l)}</option>`).join("");
+        srcEl.innerHTML = '<option value="auto">Auto</option>' + opts;
+        dstEl.innerHTML = opts;
+        dstEl.value = "fr";
+      }
+    } catch (_) {}
+  }
+
+  body.querySelector("#txTranslate").addEventListener("click", async () => {
+    const api = apiNs("utilkit.tradx");
+    if (!api) { setStatus("API indisponible", "error"); return; }
+    const text = inputEl.value.trim();
+    if (!text) return;
+    setStatus("Traduction…");
+    try {
+      const res = await api.translate_text(text, srcEl.value, dstEl.value);
+      resultEl.textContent = res?.ok ? (res.result || res.translated || "") : ("Erreur: " + (res?.error||"?"));
+      setStatus(res?.ok ? "" : "Erreur", res?.ok ? "" : "error");
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+
+  body.querySelector("#txCopy").addEventListener("click", () => {
+    const t = resultEl.textContent;
+    if (t) navigator.clipboard?.writeText(t).catch(() => {});
+    setStatus("Copié", "ok"); setTimeout(() => setStatus(""), 1500);
+  });
+
+  await loadLangs();
+}
+
+async function renderPdfKit(body, setStatus) {
+  body.innerHTML = `
+    <div class="panel" style="margin-bottom:8px;">
+      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">Fusionner des PDFs</div>
+      <div class="toolbar-row" style="flex-wrap:wrap;gap:6px;">
+        <button class="btn" id="pdfPickFiles">📂 Sélectionner PDFs</button>
+        <span id="pdfFileCount" class="meta">0 fichier(s)</span>
+        <button class="btn" id="pdfPickSave" style="margin-left:auto;">💾 Destination…</button>
+        <button class="btn accent" id="pdfMerge">⚡ Fusionner</button>
+      </div>
+      <div id="pdfFileList" class="meta" style="margin-top:6px;font-family:var(--mono,monospace);white-space:pre-wrap;max-height:80px;overflow:auto;"></div>
+    </div>
+    <div class="panel" style="margin-bottom:8px;">
+      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">Diviser / Compresser un PDF</div>
+      <div class="toolbar-row" style="flex-wrap:wrap;gap:6px;">
+        <button class="btn" id="pdfPickSrc">📄 Choisir PDF</button>
+        <span id="pdfSrcName" class="meta">—</span>
+        <button class="btn" id="pdfPickDest">📁 Dossier sortie</button>
+        <span id="pdfDestName" class="meta">—</span>
+        <button class="btn accent" id="pdfSplit">✂ Diviser</button>
+        <button class="btn" id="pdfCompress">🗜 Compresser</button>
+      </div>
+    </div>`;
+
+  let selectedPaths = [];
+  let savePath = "";
+  let srcPath = "";
+  let destFolder = "";
+
+  body.querySelector("#pdfPickFiles").addEventListener("click", async () => {
+    const api = apiNs("utilkit.pdfkit");
+    if (!api) return;
+    const r = await api.pick_files();
+    if (r?.ok && r.paths?.length) {
+      selectedPaths = r.paths;
+      body.querySelector("#pdfFileCount").textContent = `${selectedPaths.length} fichier(s)`;
+      body.querySelector("#pdfFileList").textContent = selectedPaths.map(p => p.split(/[/\\]/).pop()).join("\n");
+    }
+  });
+  body.querySelector("#pdfPickSave").addEventListener("click", async () => {
+    const api = apiNs("utilkit.pdfkit");
+    if (!api) return;
+    const r = await api.pick_save("merged.pdf");
+    if (r?.ok && r.path) { savePath = r.path; }
+  });
+  body.querySelector("#pdfMerge").addEventListener("click", async () => {
+    const api = apiNs("utilkit.pdfkit");
+    if (!api || !selectedPaths.length || !savePath) { setStatus("Sélectionnez les PDFs et la destination", "error"); return; }
+    setStatus("Fusion…");
+    try {
+      const res = await api.merge_pdfs(selectedPaths, savePath);
+      setStatus(res?.ok ? `Fusionné → ${(savePath).split(/[/\\]/).pop()}` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+  body.querySelector("#pdfPickSrc").addEventListener("click", async () => {
+    const api = apiNs("utilkit.pdfkit");
+    if (!api) return;
+    const r = await api.pick_files();
+    if (r?.ok && r.paths?.[0]) { srcPath = r.paths[0]; body.querySelector("#pdfSrcName").textContent = srcPath.split(/[/\\]/).pop(); }
+  });
+  body.querySelector("#pdfPickDest").addEventListener("click", async () => {
+    const api = apiNs("utilkit.pdfkit");
+    if (!api) return;
+    const r = await api.pick_folder();
+    if (r?.ok && r.path) { destFolder = r.path; body.querySelector("#pdfDestName").textContent = destFolder.split(/[/\\]/).pop(); }
+  });
+  body.querySelector("#pdfSplit").addEventListener("click", async () => {
+    const api = apiNs("utilkit.pdfkit");
+    if (!api || !srcPath || !destFolder) { setStatus("Choisissez PDF source et dossier", "error"); return; }
+    setStatus("Division…");
+    try {
+      const res = await api.split_pdf(srcPath, destFolder);
+      setStatus(res?.ok ? `${res.count} page(s) extraite(s)` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+  body.querySelector("#pdfCompress").addEventListener("click", async () => {
+    const api = apiNs("utilkit.pdfkit");
+    if (!api || !srcPath || !destFolder) { setStatus("Choisissez PDF source et dossier", "error"); return; }
+    const outPath = destFolder + "\\" + srcPath.split(/[/\\]/).pop().replace(/\.pdf$/i, "_compressed.pdf");
+    setStatus("Compression…");
+    try {
+      const res = await api.compress_pdf(srcPath, outPath);
+      if (res?.ok) {
+        const ratio = res.srcSize && res.dstSize ? Math.round((1 - res.dstSize/res.srcSize)*100) : 0;
+        setStatus(`Compressé (${ratio}% de gain)`, "ok");
+      } else setStatus("Erreur: "+(res?.error||"?"), "error");
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+}
+
+async function renderZipTools(body, setStatus) {
+  body.innerHTML = `
+    <div class="panel" style="margin-bottom:8px;">
+      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">Créer une archive</div>
+      <div class="toolbar-row" style="flex-wrap:wrap;gap:6px;">
+        <button class="btn" id="ztPickFolder">📁 Dossier source</button>
+        <span id="ztFolderName" class="meta">—</span>
+        <button class="btn" id="ztPickSave" style="margin-left:auto;">💾 Destination…</button>
+        <span id="ztArchiveName" class="meta">—</span>
+        <button class="btn accent" id="ztCreate">🗜 Créer</button>
+      </div>
+      <div id="zt7zInfo" class="meta" style="margin-top:6px;"></div>
+    </div>
+    <div class="panel">
+      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">Extraire une archive</div>
+      <div class="toolbar-row" style="flex-wrap:wrap;gap:6px;">
+        <button class="btn" id="ztPickArchive">📦 Choisir archive</button>
+        <span id="ztExtArchiveName" class="meta">—</span>
+        <button class="btn" id="ztPickExtDest" style="margin-left:auto;">📁 Dossier destination</button>
+        <span id="ztExtDestName" class="meta">—</span>
+        <button class="btn accent" id="ztExtract">📤 Extraire</button>
+      </div>
+    </div>`;
+
+  let folderPath = "", archivePath = "", extArchivePath = "", extDestPath = "";
+
+  async function check7z() {
+    const api = apiNs("utilkit.ziptools");
+    if (!api) return;
+    const r = await api.seven_zip_available().catch(() => null);
+    body.querySelector("#zt7zInfo").textContent = r?.available ? "" : "ℹ 7-Zip non trouvé — seul .zip est disponible sans lui";
+  }
+
+  body.querySelector("#ztPickFolder").addEventListener("click", async () => {
+    const api = apiNs("utilkit.ziptools");
+    if (!api) return;
+    const r = await api.pick_folder();
+    if (r?.ok && r.path) { folderPath = r.path; body.querySelector("#ztFolderName").textContent = folderPath.split(/[/\\]/).pop(); }
+  });
+  body.querySelector("#ztPickSave").addEventListener("click", async () => {
+    const api = apiNs("utilkit.ziptools");
+    if (!api) return;
+    const r = await api.pick_save_archive("archive.zip");
+    if (r?.ok && r.path) { archivePath = r.path; body.querySelector("#ztArchiveName").textContent = archivePath.split(/[/\\]/).pop(); }
+  });
+  body.querySelector("#ztCreate").addEventListener("click", async () => {
+    const api = apiNs("utilkit.ziptools");
+    if (!api || !folderPath || !archivePath) { setStatus("Sélectionnez dossier et destination", "error"); return; }
+    setStatus("Création…");
+    try {
+      const res = await api.create_archive(archivePath, folderPath);
+      setStatus(res?.ok ? `Archive créée (${res.bytes ? Math.round(res.bytes/1024)+"KB" : ""})` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+  body.querySelector("#ztPickArchive").addEventListener("click", async () => {
+    const api = apiNs("utilkit.ziptools");
+    if (!api) return;
+    const r = await api.pick_file("extract");
+    if (r?.ok && r.path) { extArchivePath = r.path; body.querySelector("#ztExtArchiveName").textContent = extArchivePath.split(/[/\\]/).pop(); }
+  });
+  body.querySelector("#ztPickExtDest").addEventListener("click", async () => {
+    const api = apiNs("utilkit.ziptools");
+    if (!api) return;
+    const r = await api.pick_folder();
+    if (r?.ok && r.path) { extDestPath = r.path; body.querySelector("#ztExtDestName").textContent = extDestPath.split(/[/\\]/).pop(); }
+  });
+  body.querySelector("#ztExtract").addEventListener("click", async () => {
+    const api = apiNs("utilkit.ziptools");
+    if (!api || !extArchivePath || !extDestPath) { setStatus("Sélectionnez archive et dossier de destination", "error"); return; }
+    setStatus("Extraction…");
+    try {
+      const res = await api.extract_archive(extArchivePath, extDestPath);
+      setStatus(res?.ok ? `Extrait vers ${extDestPath.split(/[/\\]/).pop()}` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+
+  await check7z();
+}
+
+async function renderRenamer(body, setStatus) {
+  body.innerHTML = `
+    <div class="panel" style="margin-bottom:8px;">
+      <div class="toolbar-row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <select id="rnMode">
+          <option value="prefix_suffix">Préfixe / Suffixe</option>
+          <option value="replace">Rechercher / Remplacer</option>
+          <option value="regex">Regex</option>
+          <option value="date_prefix">Préfixe date</option>
+          <option value="numbering">Numérotation</option>
+        </select>
+        <button class="btn" id="rnPickFolder">📁 Dossier</button>
+        <span id="rnFolderName" class="meta">—</span>
+        <button class="btn accent" id="rnPreview">👁 Aperçu</button>
+        <button class="btn danger" id="rnApply" disabled>✏ Renommer</button>
+      </div>
+      <div id="rnOptions" class="toolbar-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+        <input id="rnPrefix" type="text" placeholder="Préfixe" style="width:100px;"/>
+        <input id="rnSuffix" type="text" placeholder="Suffixe" style="width:100px;"/>
+      </div>
+      <div class="table-wrap" id="rnPreviewTable" style="max-height:200px;overflow:auto;"></div>
+    </div>`;
+
+  let folderPath = "";
+  let previewItems = [];
+
+  const modeEl = body.querySelector("#rnMode");
+  const optionsEl = body.querySelector("#rnOptions");
+
+  function updateOptions() {
+    const m = modeEl.value;
+    if (m === "prefix_suffix") {
+      optionsEl.innerHTML = `<input id="rnPrefix" type="text" placeholder="Préfixe" style="width:120px;"/><input id="rnSuffix" type="text" placeholder="Suffixe" style="width:120px;"/>`;
+    } else if (m === "replace" || m === "regex") {
+      optionsEl.innerHTML = `<input id="rnPattern" type="text" placeholder="${m === "regex" ? "Pattern regex" : "Chercher"}" style="flex:1;min-width:120px;"/><input id="rnReplace" type="text" placeholder="Remplacer par" style="flex:1;min-width:120px;"/>`;
+    } else if (m === "numbering") {
+      optionsEl.innerHTML = `<input id="rnTemplate" type="text" placeholder="Template ex: photo_{n:03d}.jpg" style="flex:1;min-width:200px;"/>`;
+    } else {
+      optionsEl.innerHTML = `<span class="meta">Aucun paramètre supplémentaire</span>`;
+    }
+  }
+
+  modeEl.addEventListener("change", updateOptions);
+
+  function getOptions() {
+    const m = modeEl.value;
+    return {
+      mode: m,
+      prefix: body.querySelector("#rnPrefix")?.value || "",
+      suffix: body.querySelector("#rnSuffix")?.value || "",
+      pattern: body.querySelector("#rnPattern")?.value || body.querySelector("#rnTemplate")?.value || "",
+      replacement: body.querySelector("#rnReplace")?.value || "",
+    };
+  }
+
+  body.querySelector("#rnPickFolder").addEventListener("click", async () => {
+    const api = apiNs("utilkit.renamer");
+    if (!api?.pick_folder) { setStatus("API indisponible", "error"); return; }
+    const r = await api.pick_folder();
+    if (r?.ok && r.path) { folderPath = r.path; body.querySelector("#rnFolderName").textContent = folderPath.split(/[/\\]/).pop(); }
+  });
+
+  body.querySelector("#rnPreview").addEventListener("click", async () => {
+    const api = apiNs("utilkit.renamer");
+    if (!api?.preview_renames) { setStatus("API indisponible", "error"); return; }
+    if (!folderPath) { setStatus("Choisissez un dossier", "error"); return; }
+    setStatus("Aperçu…");
+    const opts = getOptions();
+    try {
+      const res = await api.preview_renames(folderPath, opts.mode, opts.pattern, opts.replacement, opts.prefix, opts.suffix);
+      previewItems = res?.items || res?.renames || [];
+      const tableEl = body.querySelector("#rnPreviewTable");
+      if (!previewItems.length) { tableEl.innerHTML = '<p class="empty-state">Aucun fichier à renommer</p>'; setStatus(""); return; }
+      tableEl.innerHTML = `<table class="data"><thead><tr><th>Avant</th><th>→</th><th>Après</th></tr></thead><tbody>
+        ${previewItems.slice(0,50).map(r => `<tr>
+          <td class="meta">${esc(r.src||(r.old||""))}</td>
+          <td style="color:var(--muted);">→</td>
+          <td class="meta" style="color:var(--ok,#3dd68c);">${esc(r.dst||(r.new||""))}</td>
+        </tr>`).join("")}
+      </tbody></table>`;
+      body.querySelector("#rnApply").disabled = false;
+      setStatus(`${previewItems.length} fichier(s) à renommer`);
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+
+  body.querySelector("#rnApply").addEventListener("click", async () => {
+    const api = apiNs("utilkit.renamer");
+    if (!api?.rename_files || !previewItems.length) return;
+    if (!window.confirm(`Renommer ${previewItems.length} fichier(s) ? Cette action est irréversible.`)) return;
+    setStatus("Renommage…");
+    try {
+      const res = await api.rename_files(previewItems);
+      setStatus(res?.ok ? `${res.renamed || previewItems.length} fichier(s) renommé(s)` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+      body.querySelector("#rnApply").disabled = true;
+      body.querySelector("#rnPreviewTable").innerHTML = "";
+      previewItems = [];
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+}
+
+async function renderInboxSort(body, setStatus) {
+  body.innerHTML = `
+    <div class="card-grid" style="margin-bottom:10px;" id="ibCards">
+      <div class="card hub-skel" style="height:72px;"></div>
+      <div class="card hub-skel" style="height:72px;"></div>
+    </div>
+    <div class="panel" style="margin-bottom:8px;">
+      <div class="toolbar-row" style="flex-wrap:wrap;gap:8px;">
+        <button class="btn" id="ibPickFolder">📁 Dossier inbox</button>
+        <span id="ibFolderName" class="meta">—</span>
+        <button class="btn accent" id="ibPreview" style="margin-left:auto;">👁 Aperçu</button>
+        <button class="btn danger" id="ibSort" disabled>📂 Trier</button>
+        <button class="btn ghost" id="ibUndo" disabled>↩ Annuler</button>
+      </div>
+    </div>
+    <div class="panel flex-fill" style="min-height:80px;">
+      <div class="table-wrap" id="ibTable"></div>
+    </div>`;
+
+  let folderPath = "";
+  let previewItems = [];
+
+  async function loadStatus() {
+    const api = apiNs("utilkit.inboxsort");
+    if (!api) return;
+    try {
+      const boot = await api.get_boot();
+      const cfg = await api.get_config();
+      const rules = (cfg?.config?.rules || []).length;
+      const canUndo = boot?.canUndo;
+      body.querySelector("#ibCards").innerHTML = `
+        <div class="card"><span class="label">Règles configurées</span><span class="value">${esc(String(rules))}</span></div>
+        <div class="card"><span class="label">Annulation dispo</span><span class="value">${canUndo ? "Oui" : "Non"}</span></div>`;
+      body.querySelector("#ibUndo").disabled = !canUndo;
+    } catch (_) {}
+  }
+
+  body.querySelector("#ibPickFolder").addEventListener("click", async () => {
+    const api = apiNs("utilkit.inboxsort");
+    if (!api?.pick_folder) { setStatus("API indisponible", "error"); return; }
+    const r = await api.pick_folder();
+    if (r?.ok && r.path) { folderPath = r.path; body.querySelector("#ibFolderName").textContent = folderPath.split(/[/\\]/).pop(); }
+  });
+
+  body.querySelector("#ibPreview").addEventListener("click", async () => {
+    const api = apiNs("utilkit.inboxsort");
+    if (!api?.preview_sort) { setStatus("API indisponible", "error"); return; }
+    if (!folderPath) { setStatus("Choisissez un dossier inbox", "error"); return; }
+    setStatus("Aperçu du tri…");
+    try {
+      const res = await api.preview_sort(folderPath);
+      previewItems = res?.items || res?.moves || [];
+      const tableEl = body.querySelector("#ibTable");
+      if (!previewItems.length) { tableEl.innerHTML = '<p class="empty-state">Aucun fichier à trier</p>'; setStatus(""); return; }
+      tableEl.innerHTML = `<table class="data"><thead><tr><th>Fichier</th><th>→ Dossier</th><th>Règle</th></tr></thead><tbody>
+        ${previewItems.slice(0,60).map(m => `<tr>
+          <td class="meta">${esc((m.src||m.name||"").split(/[/\\]/).pop())}</td>
+          <td class="meta" style="color:var(--ok,#3dd68c);">${esc((m.dst||m.dest||m.folder||"").split(/[/\\]/).pop())}</td>
+          <td class="meta">${esc(m.rule||m.matched_rule||"")}</td>
+        </tr>`).join("")}
+      </tbody></table>`;
+      body.querySelector("#ibSort").disabled = false;
+      setStatus(`${previewItems.length} fichier(s) à déplacer`);
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+
+  body.querySelector("#ibSort").addEventListener("click", async () => {
+    const api = apiNs("utilkit.inboxsort");
+    if (!api?.sort_inbox || !previewItems.length) return;
+    if (!window.confirm(`Déplacer ${previewItems.length} fichier(s) ? Un snapshot d'annulation sera créé.`)) return;
+    setStatus("Tri en cours…");
+    try {
+      const res = await api.sort_inbox(folderPath);
+      setStatus(res?.ok ? `${res.moved || previewItems.length} fichier(s) triés` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+      body.querySelector("#ibSort").disabled = true;
+      body.querySelector("#ibTable").innerHTML = "";
+      previewItems = [];
+      await loadStatus();
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+
+  body.querySelector("#ibUndo").addEventListener("click", async () => {
+    const api = apiNs("utilkit.inboxsort");
+    if (!api?.undo_last_sort) return;
+    if (!window.confirm("Annuler le dernier tri ?")) return;
+    setStatus("Annulation…");
+    try {
+      const res = await api.undo_last_sort();
+      setStatus(res?.ok ? "Tri annulé" : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+      await loadStatus();
+    } catch (e) { setStatus(String(e), "error"); }
+  });
+
+  await loadStatus();
+}
+
+// ─── main mount ──────────────────────────────────────────────────────────────
+
+export async function mount(root) {
+  const { body, setStatus, setSegment } = mountModuleShell(root, {
+    title: "UtilKit",
+    subtitle: "TextLab · ClipBoard · PassGen · HotkeyList · FocusBlock · LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort",
+    segments: SEGMENTS,
+    fill: false,
+    onSegment: async (id, b) => {
+      b.innerHTML = "";
+      setStatus("");
+      if (id === "textlab")   await renderTextLab(b, setStatus);
+      else if (id === "clipboard") await renderClipBoard(b, setStatus);
+      else if (id === "passgen")   await renderPassGen(b, setStatus);
+      else if (id === "hotkeylist")await renderHotkeyList(b, setStatus);
+      else if (id === "focusblock")await renderFocusBlock(b, setStatus);
+      else if (id === "linkkit")   await renderLinkKit(b, setStatus);
+      else if (id === "tradx")     await renderTradX(b, setStatus);
+      else if (id === "pdfkit")    await renderPdfKit(b, setStatus);
+      else if (id === "ziptools")  await renderZipTools(b, setStatus);
+      else if (id === "renamer")   await renderRenamer(b, setStatus);
+      else if (id === "inboxsort") await renderInboxSort(b, setStatus);
+    },
+  });
+
+  await waitNs("utilkit.textlab", null, 8000);
+  await setSegment("textlab", { silent: false });
 }

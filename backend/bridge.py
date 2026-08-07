@@ -502,7 +502,7 @@ class MediaKitApi:
         return launch_suite_app(name)
 
 
-HUB_TITLE = "L'Atelier PC Command — Utilitaires"
+HUB_TITLE = "PC Command | Utilities"
 from window_chrome import WindowChromeMixin  # noqa: E402
 
 def is_admin() -> bool:

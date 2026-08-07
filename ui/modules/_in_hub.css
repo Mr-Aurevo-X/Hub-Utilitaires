@@ -363,3 +363,10 @@
   background: var(--accent);
   transition: width 0.2s ease;
 }
+
+/* Capture annotate tools */
+.hub-inhub .btn.tool.is-active {
+  background: var(--accent-dim, rgba(224, 53, 69, 0.2));
+  border-color: var(--accent, #e03545);
+  color: var(--text);
+}

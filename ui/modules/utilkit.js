@@ -109,71 +109,290 @@ async function renderTextLab(body, setStatus) {
   });
 }
 
-async function renderClipBoard(body, setStatus) {
+let _cbPollTimer = null;
+
+function _stopClipBoardPoll() {
+  if (_cbPollTimer) {
+    clearInterval(_cbPollTimer);
+    _cbPollTimer = null;
+  }
+}
+
+async function renderClipBoard(body, setStatus, askConfirm) {
+  _stopClipBoardPoll();
   body.innerHTML = `
-    <div class="panel" style="margin-bottom:8px;">
-      <div class="toolbar-row" style="margin-bottom:8px;">
-        <button class="btn accent" id="cbPoll">🔄 Actualiser</button>
-        <button class="btn ghost" id="cbClear" style="margin-left:auto;">🗑 Vider l'historique</button>
-      </div>
-      <div id="cbList" class="table-wrap" style="max-height:220px;overflow:auto;"></div>
+    <div class="toolbar-row" style="margin-bottom:10px;gap:6px;">
+      <button type="button" class="btn accent hub-seg-btn is-active" data-cb-tab="history">Historique</button>
+      <button type="button" class="btn hub-seg-btn" data-cb-tab="snippets">Snippets</button>
     </div>
-    <div class="panel">
-      <div class="toolbar-row">
-        <input id="cbText" type="text" placeholder="Texte à copier…" style="flex:1;"/>
-        <button class="btn accent" id="cbCopyBtn">📋 Copier</button>
+
+    <div id="cbPanelHistory">
+      <div class="panel" style="margin-bottom:8px;">
+        <div class="toolbar-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <button class="btn accent" id="cbRefresh">🔄 Actualiser</button>
+          <input id="cbFilter" type="search" placeholder="Filtrer…" style="flex:1;min-width:140px;"/>
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.84rem;margin-left:auto;">
+            <input type="checkbox" id="cbClearOnExit"/> Effacer à la sortie
+          </label>
+          <button class="btn ghost" id="cbClear">🗑 Effacer</button>
+        </div>
+        <p class="meta" style="margin-bottom:6px;">Presse-papiers actuel : <span id="cbCurrent">—</span></p>
+        <div id="cbList" class="table-wrap" style="max-height:240px;overflow:auto;"></div>
+        <p class="meta" id="cbMeta" style="margin-top:6px;"></p>
+      </div>
+      <div class="panel">
+        <div class="toolbar-row">
+          <input id="cbText" type="text" placeholder="Texte à copier…" style="flex:1;"/>
+          <button class="btn accent" id="cbCopyBtn">📋 Copier</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="cbPanelSnippets" hidden>
+      <div class="panel" style="margin-bottom:8px;">
+        <div class="toolbar-row" style="margin-bottom:8px;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:0.84rem;">
+            <input type="checkbox" id="cbLiveExpand"/> Expansion live
+          </label>
+          <span class="meta" style="margin-left:8px;">Trigger + Space / Enter / Tab</span>
+        </div>
+        <div class="toolbar-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <input id="cbSnipTrigger" type="text" placeholder="ex: /sig" style="width:120px;"/>
+          <input id="cbSnipBody" type="text" placeholder="Texte expansé…" style="flex:1;min-width:160px;"/>
+          <button class="btn accent" id="cbSnipSave">Enregistrer snip</button>
+        </div>
+        <div id="cbSnipList" class="table-wrap" style="max-height:240px;overflow:auto;"></div>
       </div>
     </div>`;
 
   const listEl = body.querySelector("#cbList");
-  const pollBtn = body.querySelector("#cbPoll");
-  const clearBtn = body.querySelector("#cbClear");
-  const textEl = body.querySelector("#cbText");
-  const copyBtn = body.querySelector("#cbCopyBtn");
+  const snipListEl = body.querySelector("#cbSnipList");
+  const currentEl = body.querySelector("#cbCurrent");
+  const metaEl = body.querySelector("#cbMeta");
+  const filterEl = body.querySelector("#cbFilter");
+  const clearOnExitEl = body.querySelector("#cbClearOnExit");
+  const liveEl = body.querySelector("#cbLiveExpand");
+  const panelHist = body.querySelector("#cbPanelHistory");
+  const panelSnip = body.querySelector("#cbPanelSnippets");
+  let items = [];
 
-  async function loadHistory() {
-    const api = apiNs("utilkit.clipboard");
-    if (!api) { listEl.innerHTML = '<p class="empty-state">API indisponible</p>'; return; }
-    setStatus("…");
-    try {
-      const res = await api.get_history();
-      const items = (res?.items || []).slice(0, 50);
-      if (!items.length) { listEl.innerHTML = '<p class="empty-state">Historique vide</p>'; setStatus(""); return; }
-      listEl.innerHTML = `<table class="data"><thead><tr><th style="width:24px;"></th><th>Texte</th><th>Date</th></tr></thead><tbody>
-        ${items.map(it => `<tr>
-          <td>${it.pinned ? "📌" : ""}</td>
-          <td class="wrap" style="max-width:340px;cursor:pointer;" data-copy="${esc(it.text || "")}">${esc((it.text||"").slice(0,120))}${(it.text||"").length>120?"…":""}</td>
-          <td class="meta">${esc((it.ts||"").slice(0,19))}</td>
-        </tr>`).join("")}
-      </tbody></table>`;
-      listEl.querySelectorAll("[data-copy]").forEach(td => {
-        td.addEventListener("click", async () => {
-          const api2 = apiNs("utilkit.clipboard");
-          if (api2) await api2.copy_text(td.getAttribute("data-copy"));
-          setStatus("Copié !", "ok"); setTimeout(() => setStatus(""), 1500);
-        });
-      });
-      setStatus("");
-    } catch (e) { setStatus(String(e), "error"); }
+  function showTab(tab) {
+    const isHist = tab === "history";
+    panelHist.hidden = !isHist;
+    panelSnip.hidden = isHist;
+    body.querySelectorAll("[data-cb-tab]").forEach((btn) => {
+      const on = btn.getAttribute("data-cb-tab") === tab;
+      btn.classList.toggle("is-active", on);
+      btn.classList.toggle("accent", on);
+    });
   }
 
-  pollBtn.addEventListener("click", loadHistory);
-  clearBtn.addEventListener("click", async () => {
-    const api = apiNs("utilkit.clipboard");
-    if (!api) return;
-    await api.clear_history();
-    await loadHistory();
-    setStatus("Historique vidé", "ok"); setTimeout(() => setStatus(""), 2000);
-  });
-  copyBtn.addEventListener("click", async () => {
-    const api = apiNs("utilkit.clipboard");
-    const t = textEl.value.trim();
-    if (!t || !api) return;
-    await api.copy_text(t);
-    setStatus("Copié !", "ok"); textEl.value = ""; setTimeout(() => setStatus(""), 1500);
+  body.querySelectorAll("[data-cb-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => showTab(btn.getAttribute("data-cb-tab")));
   });
 
-  await loadHistory();
+  function preview(text) {
+    const s = String(text || "");
+    return s.length <= 160 ? s : s.slice(0, 160) + "…";
+  }
+
+  function filtered() {
+    const q = (filterEl.value || "").trim().toLowerCase();
+    if (!q) return items;
+    return items.filter((it) => String(it.text || "").toLowerCase().includes(q));
+  }
+
+  function renderHistory() {
+    const list = filtered();
+    if (!list.length) {
+      listEl.innerHTML = `<p class="empty-state">${items.length ? "Aucun résultat pour ce filtre." : "Aucun historique — copiez du texte pour commencer."}</p>`;
+    } else {
+      listEl.innerHTML = `<table class="data"><thead><tr><th style="width:36px;"></th><th>Texte</th><th style="width:140px;">Date</th></tr></thead><tbody>
+        ${list.map((it) => `<tr data-id="${esc(it.id || "")}" class="${it.pinned ? "pinned" : ""}">
+          <td><button type="button" class="btn ghost" data-pin="${esc(it.id || "")}" title="Épingler / désépingler" style="padding:2px 8px;">${it.pinned ? "★" : "☆"}</button></td>
+          <td class="wrap" style="max-width:360px;cursor:pointer;" data-copy="${esc(it.text || "")}">${esc(preview(it.text))}</td>
+          <td class="meta">${esc((it.ts || "").slice(0, 19))}</td>
+        </tr>`).join("")}
+      </tbody></table>`;
+      listEl.querySelectorAll("[data-copy]").forEach((td) => {
+        td.addEventListener("click", async () => {
+          const api = apiNs("utilkit.clipboard");
+          if (!api) return;
+          const res = await api.copy_text(td.getAttribute("data-copy"));
+          if (res?.ok) {
+            currentEl.textContent = td.getAttribute("data-copy") || "—";
+            setStatus("Copié dans le presse-papiers", "ok");
+          } else setStatus(res?.error || "Échec copie", "error");
+        });
+      });
+      listEl.querySelectorAll("[data-pin]").forEach((btn) => {
+        btn.addEventListener("click", async (ev) => {
+          ev.stopPropagation();
+          const api = apiNs("utilkit.clipboard");
+          const id = btn.getAttribute("data-pin");
+          const it = items.find((x) => x.id === id);
+          if (!api || !it) return;
+          const res = await api.pin_item(id, !it.pinned);
+          if (res?.ok) {
+            setStatus(it.pinned ? "Désépinglé" : "Épinglé", "ok");
+            const hist = await api.get_history();
+            if (hist?.ok) items = hist.items || [];
+            renderHistory();
+          } else setStatus(res?.error || "Échec pin", "error");
+        });
+      });
+    }
+    metaEl.textContent = `${list.length} / ${items.length} entrée${items.length === 1 ? "" : "s"} · max 100`;
+  }
+
+  async function refreshSnippets() {
+    const api = apiNs("utilkit.clipboard");
+    if (!api?.list_snippets) {
+      snipListEl.innerHTML = '<p class="empty-state">API indisponible</p>';
+      return;
+    }
+    try {
+      const res = await api.list_snippets();
+      if (liveEl && res) liveEl.checked = !!res.liveEnabled;
+      const snips = res?.items || [];
+      if (!snips.length) {
+        snipListEl.innerHTML = '<p class="empty-state">Aucun snippet — ajoutez un trigger et un texte.</p>';
+        return;
+      }
+      snipListEl.innerHTML = `<table class="data"><thead><tr><th>Trigger</th><th>Texte</th><th style="width:48px;"></th></tr></thead><tbody>
+        ${snips.map((it) => `<tr>
+          <td><code>${esc(it.trigger || "")}</code></td>
+          <td class="wrap" style="max-width:320px;" title="${esc(it.body || "")}">${esc(String(it.body || "").slice(0, 80))}${String(it.body || "").length > 80 ? "…" : ""}</td>
+          <td><button type="button" class="btn ghost" data-del-snip="${esc(it.id || "")}" title="Supprimer">×</button></td>
+        </tr>`).join("")}
+      </tbody></table>`;
+      snipListEl.querySelectorAll("[data-del-snip]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const api2 = apiNs("utilkit.clipboard");
+          if (!api2?.delete_snippet) return;
+          const ok = askConfirm
+            ? await askConfirm("Supprimer ce snippet ?", "Confirmer")
+            : window.confirm("Supprimer ce snippet ?");
+          if (!ok) return;
+          await api2.delete_snippet(btn.getAttribute("data-del-snip"));
+          setStatus("Snip supprimé", "ok");
+          await refreshSnippets();
+        });
+      });
+    } catch (e) {
+      setStatus(String(e), "error");
+    }
+  }
+
+  async function tick() {
+    const api = apiNs("utilkit.clipboard");
+    if (!api) {
+      setStatus("API indisponible", "error");
+      return;
+    }
+    try {
+      if (api.poll_clipboard) {
+        const poll = await api.poll_clipboard();
+        if (poll?.ok) {
+          currentEl.textContent = poll.text || "—";
+          if (poll.changed) setStatus("Nouveau texte détecté", "ok");
+        }
+      }
+      const hist = await api.get_history();
+      if (hist?.ok) {
+        items = hist.items || [];
+        renderHistory();
+      }
+    } catch (e) {
+      setStatus(String(e), "error");
+    }
+  }
+
+  body.querySelector("#cbRefresh").addEventListener("click", () => tick());
+  filterEl.addEventListener("input", renderHistory);
+
+  clearOnExitEl.addEventListener("change", async () => {
+    const api = apiNs("utilkit.clipboard");
+    if (!api?.set_app_settings) return;
+    const res = await api.set_app_settings(!!clearOnExitEl.checked);
+    if (res?.ok) {
+      setStatus(clearOnExitEl.checked ? "Effacer à la sortie : oui" : "Effacer à la sortie : non", "ok");
+    }
+  });
+
+  body.querySelector("#cbClear").addEventListener("click", async () => {
+    const api = apiNs("utilkit.clipboard");
+    if (!api) return;
+    const ok = askConfirm
+      ? await askConfirm("Effacer l'historique local (les épinglés sont conservés) ?", "Confirmer")
+      : window.confirm("Effacer l'historique local (les épinglés sont conservés) ?");
+    if (!ok) return;
+    const res = await api.clear_history();
+    if (res?.ok) {
+      const hist = await api.get_history();
+      items = hist?.items || [];
+      renderHistory();
+      setStatus("Historique effacé", "ok");
+    } else setStatus(res?.error || "Échec", "error");
+  });
+
+  body.querySelector("#cbCopyBtn").addEventListener("click", async () => {
+    const api = apiNs("utilkit.clipboard");
+    const t = body.querySelector("#cbText").value.trim();
+    if (!t || !api) return;
+    const res = await api.copy_text(t);
+    if (res?.ok) {
+      body.querySelector("#cbText").value = "";
+      currentEl.textContent = t;
+      setStatus("Copié !", "ok");
+      await tick();
+    } else setStatus(res?.error || "Échec copie", "error");
+  });
+
+  liveEl.addEventListener("change", async () => {
+    const api = apiNs("utilkit.clipboard");
+    if (!api?.set_live_expand) {
+      setStatus("API indisponible", "error");
+      return;
+    }
+    await api.set_live_expand(!!liveEl.checked);
+    setStatus(liveEl.checked ? "Expansion live activée" : "Expansion live désactivée", "ok");
+  });
+
+  body.querySelector("#cbSnipSave").addEventListener("click", async () => {
+    const api = apiNs("utilkit.clipboard");
+    if (!api?.save_snippet) {
+      setStatus("API indisponible", "error");
+      return;
+    }
+    const trigger = body.querySelector("#cbSnipTrigger").value.trim();
+    const snipBody = body.querySelector("#cbSnipBody").value;
+    const r = await api.save_snippet(trigger, snipBody);
+    if (r?.ok) {
+      body.querySelector("#cbSnipTrigger").value = "";
+      body.querySelector("#cbSnipBody").value = "";
+      setStatus("Snip enregistré", "ok");
+      await refreshSnippets();
+    } else setStatus(r?.error || "Échec enregistrement snip", "error");
+  });
+
+  const api = apiNs("utilkit.clipboard");
+  if (api?.get_app_settings) {
+    try {
+      const s = await api.get_app_settings();
+      if (s?.ok) clearOnExitEl.checked = !!s.clearOnExit;
+    } catch (_) {}
+  }
+  if (api?.get_live_expand) {
+    try {
+      const le = await api.get_live_expand();
+      if (le?.ok) liveEl.checked = !!le.enabled;
+    } catch (_) {}
+  }
+
+  await tick();
+  await refreshSnippets();
+  _cbPollTimer = setInterval(tick, 1500);
 }
 
 async function renderPassGen(body, setStatus) {
@@ -924,16 +1143,17 @@ async function renderInboxSort(body, setStatus) {
 // ─── main mount ──────────────────────────────────────────────────────────────
 
 export async function mount(root) {
-  const { body, setStatus, setSegment } = mountModuleShell(root, {
+  const { body, setStatus, setSegment, askConfirm } = mountModuleShell(root, {
     title: "UtilKit",
     subtitle: "TextLab · ClipBoard · PassGen · HotkeyList · FocusBlock · LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort",
     segments: SEGMENTS,
     fill: false,
     onSegment: async (id, b) => {
+      _stopClipBoardPoll();
       b.innerHTML = "";
       setStatus("");
       if (id === "textlab")   await renderTextLab(b, setStatus);
-      else if (id === "clipboard") await renderClipBoard(b, setStatus);
+      else if (id === "clipboard") await renderClipBoard(b, setStatus, askConfirm);
       else if (id === "passgen")   await renderPassGen(b, setStatus);
       else if (id === "hotkeylist")await renderHotkeyList(b, setStatus);
       else if (id === "focusblock")await renderFocusBlock(b, setStatus);

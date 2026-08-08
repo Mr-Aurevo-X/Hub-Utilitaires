@@ -928,53 +928,100 @@ async function renderZipTools(body, setStatus) {
 }
 
 async function renderRenamer(body, setStatus) {
+  const MODES = [
+    { id: "replace", label: "Remplacer", hint: "Remplace un texte au milieu du nom (toutes occurrences)." },
+    { id: "prefix_suffix", label: "Préfixe / Suffixe", hint: "Ajoute un préfixe et/ou un suffixe (extension conservée)." },
+    { id: "regex", label: "Regex", hint: "Substitution regex Python (re.sub) sur le nom complet." },
+    { id: "date_prefix", label: "Préfixe date", hint: "Préfixe YYYY-MM-DD_ selon la date de modification." },
+    { id: "numbering", label: "Numérotation", hint: "Modèle avec {n} ou {n:03d}." },
+  ];
+
   body.innerHTML = `
-    <div class="panel" style="margin-bottom:8px;">
+    <div class="panel hub-inhub-scroll" style="margin-bottom:8px;">
+      <p class="meta" style="margin:0 0 10px">Lot · motif milieu · préfixe · regex · aperçu avant application</p>
       <div class="toolbar-row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-        <select id="rnMode">
-          <option value="prefix_suffix">Préfixe / Suffixe</option>
-          <option value="replace">Rechercher / Remplacer</option>
-          <option value="regex">Regex</option>
-          <option value="date_prefix">Préfixe date</option>
-          <option value="numbering">Numérotation</option>
-        </select>
-        <button class="btn" id="rnPickFolder">📁 Dossier</button>
+        <button type="button" class="btn" id="rnPickFolder">Dossier</button>
         <span id="rnFolderName" class="meta">—</span>
-        <button class="btn accent" id="rnPreview">👁 Aperçu</button>
-        <button class="btn danger" id="rnApply" disabled>✏ Renommer</button>
+        <button type="button" class="btn accent" id="rnPreview" style="margin-left:auto">Aperçu</button>
+        <button type="button" class="btn danger" id="rnApply" disabled>Renommer</button>
+        <button type="button" class="btn" id="rnUndo" title="Annuler le dernier lot">Annuler lot</button>
       </div>
-      <div id="rnOptions" class="toolbar-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-        <input id="rnPrefix" type="text" placeholder="Préfixe" style="width:100px;"/>
-        <input id="rnSuffix" type="text" placeholder="Suffixe" style="width:100px;"/>
+      <div class="toolbar-row" id="rnModeBar" style="flex-wrap:wrap;gap:6px;margin-bottom:10px;" role="tablist" aria-label="Mode Renamer">
+        ${MODES.map(
+          (m, i) =>
+            `<button type="button" class="btn rn-mode-btn${i === 0 ? " accent" : ""}" data-mode="${m.id}" aria-pressed="${i === 0 ? "true" : "false"}">${esc(
+              m.label
+            )}</button>`
+        ).join("")}
       </div>
-      <div class="table-wrap" id="rnPreviewTable" style="max-height:200px;overflow:auto;"></div>
+      <div id="rnOptions" class="toolbar-row" style="flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:6px;"></div>
+      <p class="meta" id="rnHint" style="margin:0 0 10px"></p>
+      <div class="table-wrap" id="rnPreviewTable" style="max-height:min(420px,50vh);overflow:auto;"></div>
     </div>`;
 
   let folderPath = "";
   let previewItems = [];
+  let mode = "replace";
 
-  const modeEl = body.querySelector("#rnMode");
   const optionsEl = body.querySelector("#rnOptions");
+  const hintEl = body.querySelector("#rnHint");
+  const modeBar = body.querySelector("#rnModeBar");
 
-  function updateOptions() {
-    const m = modeEl.value;
-    if (m === "prefix_suffix") {
-      optionsEl.innerHTML = `<input id="rnPrefix" type="text" placeholder="Préfixe" style="width:120px;"/><input id="rnSuffix" type="text" placeholder="Suffixe" style="width:120px;"/>`;
-    } else if (m === "replace" || m === "regex") {
-      optionsEl.innerHTML = `<input id="rnPattern" type="text" placeholder="${m === "regex" ? "Pattern regex" : "Chercher"}" style="flex:1;min-width:120px;"/><input id="rnReplace" type="text" placeholder="Remplacer par" style="flex:1;min-width:120px;"/>`;
-    } else if (m === "numbering") {
-      optionsEl.innerHTML = `<input id="rnTemplate" type="text" placeholder="Template ex: photo_{n:03d}.jpg" style="flex:1;min-width:200px;"/>`;
+  function setMode(next) {
+    mode = next;
+    modeBar.querySelectorAll(".rn-mode-btn").forEach((btn) => {
+      const on = btn.getAttribute("data-mode") === mode;
+      btn.classList.toggle("accent", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    const meta = MODES.find((m) => m.id === mode) || MODES[0];
+    hintEl.textContent = meta.hint;
+    if (mode === "prefix_suffix") {
+      optionsEl.innerHTML = `
+        <label class="meta" style="display:flex;flex-direction:column;gap:4px;min-width:140px;flex:1">
+          Préfixe
+          <input id="rnPrefix" type="text" placeholder="ex. NEW_" autocomplete="off" />
+        </label>
+        <label class="meta" style="display:flex;flex-direction:column;gap:4px;min-width:140px;flex:1">
+          Suffixe
+          <input id="rnSuffix" type="text" placeholder="ex. _v2" autocomplete="off" />
+        </label>`;
+    } else if (mode === "replace" || mode === "regex") {
+      optionsEl.innerHTML = `
+        <label class="meta" style="display:flex;flex-direction:column;gap:4px;min-width:160px;flex:1.2">
+          ${mode === "regex" ? "Motif regex" : "Chercher (texte au milieu)"}
+          <input id="rnPattern" type="text" placeholder="${
+            mode === "regex" ? "ex. Capture.*" : "ex. Capture d'écran"
+          }" autocomplete="off" />
+        </label>
+        <label class="meta" style="display:flex;flex-direction:column;gap:4px;min-width:160px;flex:1">
+          Remplacer par
+          <input id="rnReplace" type="text" placeholder="ex. Shot" autocomplete="off" />
+        </label>`;
+    } else if (mode === "numbering") {
+      optionsEl.innerHTML = `
+        <label class="meta" style="display:flex;flex-direction:column;gap:4px;min-width:220px;flex:1">
+          Modèle
+          <input id="rnTemplate" type="text" placeholder="photo_{n:03d}.jpg" autocomplete="off" />
+        </label>`;
     } else {
-      optionsEl.innerHTML = `<span class="meta">Aucun paramètre supplémentaire</span>`;
+      optionsEl.innerHTML = `<span class="meta">Aucun paramètre — aperçu pour voir le préfixe date.</span>`;
     }
   }
 
-  modeEl.addEventListener("change", updateOptions);
+  modeBar.addEventListener("click", (ev) => {
+    const btn = ev.target.closest(".rn-mode-btn");
+    if (!btn) return;
+    setMode(btn.getAttribute("data-mode") || "replace");
+    body.querySelector("#rnApply").disabled = true;
+    previewItems = [];
+    body.querySelector("#rnPreviewTable").innerHTML = "";
+  });
+  setMode("replace");
 
   function getOptions() {
-    const m = modeEl.value;
     return {
-      mode: m,
+      mode,
       prefix: body.querySelector("#rnPrefix")?.value || "",
       suffix: body.querySelector("#rnSuffix")?.value || "",
       pattern: body.querySelector("#rnPattern")?.value || body.querySelector("#rnTemplate")?.value || "",
@@ -982,66 +1029,157 @@ async function renderRenamer(body, setStatus) {
     };
   }
 
+  function highlightDiff(oldName, newName) {
+    if (!oldName || !newName || oldName === newName) return esc(newName || "");
+    // Simple: mark longest common prefix/suffix, color the middle change
+    let i = 0;
+    while (i < oldName.length && i < newName.length && oldName[i] === newName[i]) i++;
+    let j = 0;
+    while (
+      j < oldName.length - i &&
+      j < newName.length - i &&
+      oldName[oldName.length - 1 - j] === newName[newName.length - 1 - j]
+    ) {
+      j++;
+    }
+    const head = esc(newName.slice(0, i));
+    const mid = esc(newName.slice(i, newName.length - j));
+    const tail = esc(newName.slice(newName.length - j));
+    return `${head}<mark style="background:transparent;color:var(--ok,#3dd68c);font-weight:650">${mid}</mark>${tail}`;
+  }
+
   body.querySelector("#rnPickFolder").addEventListener("click", async () => {
     const api = apiNs("utilkit.renamer");
-    if (!api?.pick_folder) { setStatus("API indisponible", "error"); return; }
+    if (!api?.pick_folder) {
+      setStatus("API utilkit.renamer indisponible", "error");
+      return;
+    }
     const r = await api.pick_folder();
-    if (r?.ok && r.path) { folderPath = r.path; body.querySelector("#rnFolderName").textContent = folderPath.split(/[/\\]/).pop(); }
+    if (r?.ok && r.path) {
+      folderPath = r.path;
+      body.querySelector("#rnFolderName").textContent = folderPath.split(/[/\\]/).pop();
+      setStatus("Dossier : " + folderPath, "ok");
+    } else if (r && r.ok === false) {
+      setStatus(r.error || "Sélection annulée", "error");
+    }
   });
 
   body.querySelector("#rnPreview").addEventListener("click", async () => {
     const api = apiNs("utilkit.renamer");
-    // Python method is preview_rename (singular)
-    if (!api?.preview_rename) { setStatus("API indisponible", "error"); return; }
-    if (!folderPath) { setStatus("Choisissez un dossier", "error"); return; }
-    setStatus("Aperçu…");
+    if (!api?.preview_rename) {
+      setStatus("API preview_rename indisponible", "error");
+      return;
+    }
+    if (!folderPath) {
+      setStatus("Choisissez un dossier", "error");
+      return;
+    }
     const opts = getOptions();
+    if ((opts.mode === "replace" || opts.mode === "regex") && !opts.pattern.trim()) {
+      setStatus("Indiquez le texte / motif à chercher", "error");
+      return;
+    }
+    setStatus("Aperçu…");
     try {
-      const res = await api.preview_rename(folderPath, opts.mode, opts.pattern, opts.replacement, opts.prefix, opts.suffix);
-      // API returns { ok, ops: [{src, dst, oldName, newName, changed, skip, reason}], applicable, count }
+      const res = await api.preview_rename(
+        folderPath,
+        opts.mode,
+        opts.pattern,
+        opts.replacement,
+        opts.prefix,
+        opts.suffix
+      );
+      if (res && res.ok === false) {
+        setStatus(res.error || "Échec aperçu", "error");
+        return;
+      }
       previewItems = res?.ops || res?.items || res?.renames || [];
-      const applicable = res?.applicable ?? previewItems.filter(r => r.changed && !r.skip).length;
+      const applicable = res?.applicable ?? previewItems.filter((r) => r.changed && !r.skip).length;
       const tableEl = body.querySelector("#rnPreviewTable");
-      if (!previewItems.length) { tableEl.innerHTML = '<p class="empty-state">Aucun fichier trouvé dans ce dossier</p>'; setStatus(""); return; }
+      if (!previewItems.length) {
+        tableEl.innerHTML = '<p class="empty-state">Aucun fichier trouvé dans ce dossier</p>';
+        setStatus("Dossier vide", "error");
+        return;
+      }
       if (applicable === 0) {
-        tableEl.innerHTML = '<p class="empty-state">Aucun fichier à renommer avec ces paramètres</p>';
+        tableEl.innerHTML =
+          '<p class="empty-state">Aucun fichier à renommer — le motif n’apparaît peut‑être pas dans les noms.</p>';
         body.querySelector("#rnApply").disabled = true;
-        setStatus("Aucun changement");
+        setStatus("Aucun changement (vérifiez « Chercher »)", "error");
         return;
       }
       tableEl.innerHTML = `<table class="data"><thead><tr><th>Avant</th><th style="width:20px;text-align:center;"></th><th>Après</th><th>Note</th></tr></thead><tbody>
-        ${previewItems.slice(0, 60).map(r => {
-          const skip = r.skip || !r.changed;
-          const oldN = esc(r.oldName || (r.src || "").split(/[/\\]/).pop() || "");
-          const newN = esc(r.newName || (r.dst || "").split(/[/\\]/).pop() || "");
-          return `<tr style="${skip ? "opacity:0.45;" : ""}">
-            <td class="meta">${oldN}</td>
+        ${previewItems
+          .slice(0, 80)
+          .map((r) => {
+            const skip = r.skip || !r.changed;
+            const oldN = r.oldName || (r.src || "").split(/[/\\]/).pop() || "";
+            const newN = r.newName || (r.dst || "").split(/[/\\]/).pop() || "";
+            return `<tr style="${skip ? "opacity:0.45;" : ""}">
+            <td class="meta wrap">${esc(oldN)}</td>
             <td style="color:var(--muted);text-align:center;">→</td>
-            <td class="meta" style="color:${skip ? "var(--muted)" : "var(--ok,#3dd68c)"};">${newN}</td>
+            <td class="meta wrap">${skip ? esc(newN) : highlightDiff(oldN, newN)}</td>
             <td class="meta">${esc(r.reason || "")}</td>
           </tr>`;
-        }).join("")}
+          })
+          .join("")}
       </tbody></table>`;
       body.querySelector("#rnApply").disabled = applicable === 0;
-      setStatus(`${applicable} fichier(s) à renommer${previewItems.length > applicable ? ` (${previewItems.length - applicable} inchangé(s))` : ""}`);
-    } catch (e) { setStatus(String(e), "error"); }
+      setStatus(
+        `${applicable} fichier(s) à renommer${
+          previewItems.length > applicable ? ` (${previewItems.length - applicable} inchangé(s))` : ""
+        } · mode ${opts.mode}`,
+        "ok"
+      );
+    } catch (e) {
+      setStatus(String(e.message || e), "error");
+    }
   });
 
   body.querySelector("#rnApply").addEventListener("click", async () => {
     const api = apiNs("utilkit.renamer");
-    // Python method is apply_rename
     if (!api?.apply_rename || !previewItems.length) return;
-    const toRename = previewItems.filter(r => r.changed && !r.skip);
+    const toRename = previewItems.filter((r) => r.changed && !r.skip);
     if (!toRename.length) return;
-    if (!window.confirm(`Renommer ${toRename.length} fichier(s) ? Cette action est irréversible.`)) return;
+    const ok = window.confirm(
+      `Renommer ${toRename.length} fichier(s) ?\nVous pourrez annuler le dernier lot via « Annuler lot ».`
+    );
+    if (!ok) return;
     setStatus("Renommage…");
     try {
       const res = await api.apply_rename(toRename);
-      setStatus(res?.ok ? `${res.renamed || toRename.length} fichier(s) renommé(s)` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+      setStatus(
+        res?.ok
+          ? `${res.renamed || toRename.length} fichier(s) renommé(s)`
+          : "Erreur: " + (res?.error || "?"),
+        res?.ok ? "ok" : "error"
+      );
       body.querySelector("#rnApply").disabled = true;
-      body.querySelector("#rnPreviewTable").innerHTML = "";
-      previewItems = [];
-    } catch (e) { setStatus(String(e), "error"); }
+      if (res?.ok) {
+        body.querySelector("#rnPreviewTable").innerHTML = "";
+        previewItems = [];
+      }
+    } catch (e) {
+      setStatus(String(e.message || e), "error");
+    }
+  });
+
+  body.querySelector("#rnUndo").addEventListener("click", async () => {
+    const api = apiNs("utilkit.renamer");
+    if (!api?.undo_last_rename) {
+      setStatus("Annulation non disponible", "error");
+      return;
+    }
+    if (!window.confirm("Annuler le dernier lot de renommages ?")) return;
+    try {
+      const res = await api.undo_last_rename();
+      setStatus(
+        res?.ok ? `Annulé — ${res.count ?? res.restored ?? "?"} fichier(s)` : res?.error || "Échec",
+        res?.ok ? "ok" : "error"
+      );
+    } catch (e) {
+      setStatus(String(e.message || e), "error");
+    }
   });
 }
 

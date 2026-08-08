@@ -189,6 +189,7 @@ class RenamerHostApi(SuiteApiMixin):
         replacement: str = "",
         prefix: str = "",
         suffix: str = "",
+        start_index: int = 1,
     ) -> dict:
         try:
             mode_n = (mode or "").strip().lower()
@@ -201,6 +202,12 @@ class RenamerHostApi(SuiteApiMixin):
             replacement = replacement or ""
             prefix = prefix or ""
             suffix = suffix or ""
+            try:
+                start = int(start_index)
+            except (TypeError, ValueError):
+                start = 1
+            if start < 0:
+                start = 0
             if mode_n == "regex" and pattern:
                 try:
                     re.compile(pattern)
@@ -210,7 +217,7 @@ class RenamerHostApi(SuiteApiMixin):
             ops: list[dict[str, Any]] = []
             planned: set[str] = set()
             files = _list_files(root)
-            for i, src in enumerate(files, start=1):
+            for i, src in enumerate(files, start=start):
                 new_name = _new_name(
                     src, mode_n, pattern, replacement, prefix, suffix, index=i
                 )

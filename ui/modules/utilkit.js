@@ -929,16 +929,29 @@ async function renderZipTools(body, setStatus) {
 
 async function renderRenamer(body, setStatus) {
   const MODES = [
-    { id: "replace", label: "Remplacer", hint: "Remplace un texte au milieu du nom (toutes occurrences)." },
-    { id: "prefix_suffix", label: "Préfixe / Suffixe", hint: "Ajoute un préfixe et/ou un suffixe (extension conservée)." },
+    {
+      id: "batch",
+      label: "Lot entier",
+      hint: "Renomme TOUS les fichiers du dossier : Nom_001, Nom_002… (extension conservée). Aucun texte à chercher.",
+    },
+    {
+      id: "prefix_suffix",
+      label: "Préfixe / Suffixe",
+      hint: "Ajoute un préfixe et/ou un suffixe à tous les fichiers (extension conservée).",
+    },
+    {
+      id: "replace",
+      label: "Remplacer",
+      hint: "Remplace un texte au milieu du nom (uniquement les fichiers qui contiennent le motif).",
+    },
     { id: "regex", label: "Regex", hint: "Substitution regex Python (re.sub) sur le nom complet." },
-    { id: "date_prefix", label: "Préfixe date", hint: "Préfixe YYYY-MM-DD_ selon la date de modification." },
-    { id: "numbering", label: "Numérotation", hint: "Modèle avec {n} ou {n:03d}." },
+    { id: "date_prefix", label: "Préfixe date", hint: "Préfixe YYYY-MM-DD_ selon la date de modification (tout le lot)." },
+    { id: "numbering", label: "Modèle {n}", hint: "Modèle libre avec {n} ou {n:03d} pour tout le lot." },
   ];
 
   body.innerHTML = `
     <div class="panel hub-inhub-scroll" style="margin-bottom:8px;">
-      <p class="meta" style="margin:0 0 10px">Lot · motif milieu · préfixe · regex · aperçu avant application</p>
+      <p class="meta" style="margin:0 0 10px">Renommage par lot — tous les fichiers du dossier, ou remplacement ciblé</p>
       <div class="toolbar-row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <button type="button" class="btn" id="rnPickFolder">Dossier</button>
         <span id="rnFolderName" class="meta">—</span>
@@ -961,7 +974,7 @@ async function renderRenamer(body, setStatus) {
 
   let folderPath = "";
   let previewItems = [];
-  let mode = "replace";
+  let mode = "batch";
 
   const optionsEl = body.querySelector("#rnOptions");
   const hintEl = body.querySelector("#rnHint");
@@ -976,7 +989,25 @@ async function renderRenamer(body, setStatus) {
     });
     const meta = MODES.find((m) => m.id === mode) || MODES[0];
     hintEl.textContent = meta.hint;
-    if (mode === "prefix_suffix") {
+    if (mode === "batch") {
+      optionsEl.innerHTML = `
+        <label class="meta" style="display:flex;flex-direction:column;gap:4px;min-width:180px;flex:1.4">
+          Nom du lot
+          <input id="rnBatchBase" type="text" placeholder="ex. x3D ou Vacances" autocomplete="off" />
+        </label>
+        <label class="meta" style="display:flex;flex-direction:column;gap:4px;width:88px">
+          Chiffres
+          <input id="rnBatchPad" type="number" min="1" max="6" value="3" />
+        </label>
+        <label class="meta" style="display:flex;flex-direction:column;gap:4px;width:88px">
+          Début
+          <input id="rnBatchStart" type="number" min="0" max="999999" value="1" />
+        </label>
+        <label class="meta" style="display:flex;flex-direction:column;gap:4px;width:72px">
+          Séparateur
+          <input id="rnBatchSep" type="text" value="_" maxlength="8" />
+        </label>`;
+    } else if (mode === "prefix_suffix") {
       optionsEl.innerHTML = `
         <label class="meta" style="display:flex;flex-direction:column;gap:4px;min-width:140px;flex:1">
           Préfixe
@@ -1002,30 +1033,51 @@ async function renderRenamer(body, setStatus) {
       optionsEl.innerHTML = `
         <label class="meta" style="display:flex;flex-direction:column;gap:4px;min-width:220px;flex:1">
           Modèle
-          <input id="rnTemplate" type="text" placeholder="photo_{n:03d}.jpg" autocomplete="off" />
+          <input id="rnTemplate" type="text" placeholder="photo_{n:03d}" autocomplete="off" />
         </label>`;
     } else {
-      optionsEl.innerHTML = `<span class="meta">Aucun paramètre — aperçu pour voir le préfixe date.</span>`;
+      optionsEl.innerHTML = `<span class="meta">Aucun paramètre — aperçu pour voir le préfixe date sur tout le lot.</span>`;
     }
   }
 
   modeBar.addEventListener("click", (ev) => {
     const btn = ev.target.closest(".rn-mode-btn");
     if (!btn) return;
-    setMode(btn.getAttribute("data-mode") || "replace");
+    setMode(btn.getAttribute("data-mode") || "batch");
     body.querySelector("#rnApply").disabled = true;
     previewItems = [];
     body.querySelector("#rnPreviewTable").innerHTML = "";
   });
-  setMode("replace");
+  setMode("batch");
 
   function getOptions() {
+    if (mode === "batch") {
+      const base = (body.querySelector("#rnBatchBase")?.value || "").trim() || "file";
+      const pad = Math.max(1, Math.min(6, Number(body.querySelector("#rnBatchPad")?.value) || 3));
+      const start = Math.max(0, Number(body.querySelector("#rnBatchStart")?.value) || 1);
+      let sep = body.querySelector("#rnBatchSep")?.value;
+      if (sep == null) sep = "_";
+      // Backend numbering uses 1-based index in file order; shift via start offset in template by
+      // sending mode numbering + pattern; start≠1 handled by injecting {n} with offset in preview API call below.
+      return {
+        mode: "numbering",
+        uiMode: "batch",
+        prefix: "",
+        suffix: "",
+        pattern: `${base}${sep}{n:0${pad}d}`,
+        replacement: "",
+        batchStart: start,
+        batchPad: pad,
+      };
+    }
     return {
       mode,
+      uiMode: mode,
       prefix: body.querySelector("#rnPrefix")?.value || "",
       suffix: body.querySelector("#rnSuffix")?.value || "",
       pattern: body.querySelector("#rnPattern")?.value || body.querySelector("#rnTemplate")?.value || "",
       replacement: body.querySelector("#rnReplace")?.value || "",
+      batchStart: 1,
     };
   }
 
@@ -1075,8 +1127,12 @@ async function renderRenamer(body, setStatus) {
       return;
     }
     const opts = getOptions();
+    if (opts.uiMode === "batch" && !(body.querySelector("#rnBatchBase")?.value || "").trim()) {
+      setStatus("Indiquez le nom du lot (ex. x3D)", "error");
+      return;
+    }
     if ((opts.mode === "replace" || opts.mode === "regex") && !opts.pattern.trim()) {
-      setStatus("Indiquez le texte / motif à chercher", "error");
+      setStatus("Mode Remplacer : indiquez le texte à chercher — ou utilisez « Lot entier » pour tout le dossier", "error");
       return;
     }
     setStatus("Aperçu…");
@@ -1087,7 +1143,8 @@ async function renderRenamer(body, setStatus) {
         opts.pattern,
         opts.replacement,
         opts.prefix,
-        opts.suffix
+        opts.suffix,
+        opts.batchStart || 1
       );
       if (res && res.ok === false) {
         setStatus(res.error || "Échec aperçu", "error");
@@ -1103,9 +1160,14 @@ async function renderRenamer(body, setStatus) {
       }
       if (applicable === 0) {
         tableEl.innerHTML =
-          '<p class="empty-state">Aucun fichier à renommer — le motif n’apparaît peut‑être pas dans les noms.</p>';
+          opts.uiMode === "batch"
+            ? '<p class="empty-state">Aucun renommage applicable (noms déjà identiques ou collisions).</p>'
+            : '<p class="empty-state">Aucun fichier à renommer — le motif n’apparaît peut‑être pas dans les noms. Pour tout le dossier, utilisez « Lot entier ».</p>';
         body.querySelector("#rnApply").disabled = true;
-        setStatus("Aucun changement (vérifiez « Chercher »)", "error");
+        setStatus(
+          opts.uiMode === "batch" ? "Aucun changement" : "Aucun changement (vérifiez « Chercher » ou passez en Lot entier)",
+          "error"
+        );
         return;
       }
       tableEl.innerHTML = `<table class="data"><thead><tr><th>Avant</th><th style="width:20px;text-align:center;"></th><th>Après</th><th>Note</th></tr></thead><tbody>

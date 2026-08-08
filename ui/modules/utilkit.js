@@ -1296,46 +1296,70 @@ async function renderInboxSort(body, setStatus) {
     setStatus("Aperçu du tri…");
     try {
       const res = await api.preview_sort(folderPath);
+      if (res && res.ok === false) {
+        setStatus(res.error || "Échec aperçu", "error");
+        return;
+      }
       previewItems = res?.items || res?.moves || [];
+      const skipped = res?.skipped || [];
       const tableEl = body.querySelector("#ibTable");
-      if (!previewItems.length) { tableEl.innerHTML = '<p class="empty-state">Aucun fichier à trier</p>'; setStatus(""); return; }
+      if (!previewItems.length) {
+        const skipN = skipped.length;
+        tableEl.innerHTML = `<p class="empty-state">Aucun fichier à trier${
+          skipN
+            ? ` — ${skipN} fichier(s) ignoré(s) (aucune règle ne correspond : pdf/images/zip/vidéo…)`
+            : " — dossier vide ou sans extensions gérées"
+        }</p>
+        <p class="meta" style="margin-top:8px">InboxSort déplace les fichiers selon 5 règles (Documents, Images, Archives, Installers &gt;14j, Vidéos). Ce n’est pas un renommage (voir Renamer).</p>`;
+        body.querySelector("#ibSort").disabled = true;
+        setStatus(skipN ? `${skipN} fichier(s) sans règle` : "Rien à déplacer", "error");
+        return;
+      }
       tableEl.innerHTML = `<table class="data"><thead><tr><th>Fichier</th><th>→ Dossier</th><th>Règle</th></tr></thead><tbody>
         ${previewItems.slice(0,60).map(m => `<tr>
-          <td class="meta">${esc((m.src||m.name||"").split(/[/\\]/).pop())}</td>
-          <td class="meta" style="color:var(--ok,#3dd68c);">${esc((m.dst||m.dest||m.folder||"").split(/[/\\]/).pop())}</td>
-          <td class="meta">${esc(m.rule||m.matched_rule||"")}</td>
+          <td class="meta wrap">${esc((m.src||m.name||"").split(/[/\\]/).pop())}</td>
+          <td class="meta wrap" style="color:var(--ok,#3dd68c);">${esc(m.dest || m.dst || m.folder || "")}</td>
+          <td class="meta">${esc(m.ruleName || m.rule || m.matched_rule || "")}</td>
         </tr>`).join("")}
       </tbody></table>`;
       body.querySelector("#ibSort").disabled = false;
-      setStatus(`${previewItems.length} fichier(s) à déplacer`);
-    } catch (e) { setStatus(String(e), "error"); }
+      setStatus(
+        `${previewItems.length} fichier(s) à déplacer${skipped.length ? ` · ${skipped.length} ignoré(s)` : ""}`,
+        "ok"
+      );
+    } catch (e) { setStatus(String(e.message || e), "error"); }
   });
 
   body.querySelector("#ibSort").addEventListener("click", async () => {
     const api = apiNs("utilkit.inboxsort");
-    if (!api?.sort_inbox || !previewItems.length) return;
+    const apply = api?.sort_inbox || api?.apply_sort;
+    if (!apply || !previewItems.length) return;
     if (!window.confirm(`Déplacer ${previewItems.length} fichier(s) ? Un snapshot d'annulation sera créé.`)) return;
     setStatus("Tri en cours…");
     try {
-      const res = await api.sort_inbox(folderPath);
-      setStatus(res?.ok ? `${res.moved || previewItems.length} fichier(s) triés` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+      const res = api.sort_inbox
+        ? await api.sort_inbox(folderPath)
+        : await api.apply_sort(previewItems);
+      const moved = res?.moved ?? res?.counts?.moved ?? previewItems.length;
+      setStatus(res?.ok ? `${moved} fichier(s) triés` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
       body.querySelector("#ibSort").disabled = true;
       body.querySelector("#ibTable").innerHTML = "";
       previewItems = [];
       await loadStatus();
-    } catch (e) { setStatus(String(e), "error"); }
+    } catch (e) { setStatus(String(e.message || e), "error"); }
   });
 
   body.querySelector("#ibUndo").addEventListener("click", async () => {
     const api = apiNs("utilkit.inboxsort");
-    if (!api?.undo_last_sort) return;
+    const undo = api?.undo_last_sort || api?.undo_last;
+    if (!undo) return;
     if (!window.confirm("Annuler le dernier tri ?")) return;
     setStatus("Annulation…");
     try {
-      const res = await api.undo_last_sort();
+      const res = await undo.call(api);
       setStatus(res?.ok ? "Tri annulé" : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
       await loadStatus();
-    } catch (e) { setStatus(String(e), "error"); }
+    } catch (e) { setStatus(String(e.message || e), "error"); }
   });
 
   await loadStatus();

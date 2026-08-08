@@ -63,14 +63,38 @@ class InboxSortHostApi(SuiteApiMixin):
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
-    def preview_sort(self, source_ids: list | None = None) -> dict:
+    def preview_sort(self, source_ids: list | str | None = None) -> dict:
+        """Preview moves. Accepts configured source ids OR a folder path string (UI picker)."""
         try:
-            plan = engine.build_plan(source_ids=source_ids)
+            folder_path = None
+            ids = source_ids
+            # Hub UI historically passed the picked folder path as the first arg.
+            if isinstance(source_ids, str):
+                raw = source_ids.strip()
+                if raw and (":" in raw or "\\" in raw or "/" in raw or raw.startswith("%")):
+                    folder_path = raw
+                    ids = None
+                else:
+                    ids = [raw] if raw else None
+            plan = engine.build_plan(source_ids=ids, folder_path=folder_path)
             self._preview_items = list(plan.get("items") or [])
             plan["canUndo"] = store.can_undo()
+            if plan.get("ok") is None:
+                plan["ok"] = True
             return plan
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
+
+    def sort_inbox(self, folder: str = "") -> dict:
+        """UI alias: apply last preview (folder arg kept for API shape / re-plan if needed)."""
+        if folder and str(folder).strip() and not self._preview_items:
+            prev = self.preview_sort(str(folder).strip())
+            if not prev.get("ok"):
+                return prev
+        return self.apply_sort()
+
+    def undo_last_sort(self) -> dict:
+        return self.undo_last()
 
     def apply_sort(self, items: list | None = None, dry_run: bool = False) -> dict:
         try:

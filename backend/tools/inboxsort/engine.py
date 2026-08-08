@@ -68,6 +68,7 @@ def unique_dest(dest: Path) -> Path:
 def build_plan(
     config: dict[str, Any] | None = None,
     source_ids: list[str] | None = None,
+    folder_path: str | None = None,
 ) -> dict[str, Any]:
     cfg = config or store.load_config()
     options = cfg.get("options") or {}
@@ -76,14 +77,29 @@ def build_plan(
     enabled_rules = rules_mod.sorted_enabled_rules(cfg.get("rules"))
 
     id_filter = None
-    if source_ids:
+    if source_ids and not isinstance(source_ids, str):
         id_filter = {str(x) for x in source_ids}
 
     items: list[dict[str, Any]] = []
     skipped: list[dict[str, Any]] = []
     warnings: list[str] = []
 
-    for source in cfg.get("sources") or []:
+    # One-shot folder picked from UI (not necessarily a configured source).
+    sources: list[dict[str, Any]]
+    if folder_path and str(folder_path).strip():
+        sources = [
+            {
+                "id": "picked",
+                "path": str(folder_path).strip(),
+                "enabled": True,
+                "includeSubfolders": False,
+            }
+        ]
+        id_filter = None
+    else:
+        sources = list(cfg.get("sources") or [])
+
+    for source in sources:
         if not isinstance(source, dict):
             continue
         if source.get("enabled") is False:

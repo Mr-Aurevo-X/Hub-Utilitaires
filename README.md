@@ -6,7 +6,7 @@ Hub catégorie — Couche B + H7 native + flatten `host.py` / `backend/`.
 
 | Module | Rôle |
 |--------|------|
-| UtilKit | TextLab · ClipBoard · LinkKit · PassGen · … |
+| UtilKit | TextLab · ClipBoard · LinkKit · PassGen · … · ShellKit |
 | MediaKit | Capture · ImgBatch · ColorPicker · … |
 
 ## Lancer
@@ -28,4 +28,4 @@ backend/
 ui/                     # pas de ui/embedded/
 ```
 
-Titres HWND : `L'Atelier PC Command — Utilitaires` / `[Module|Segment]`.
+Titres HWND : `PC Command | Utilities` / `[UtilKit › ShellKit]` (segments).

@@ -8,7 +8,7 @@ const SHOW_VIEW =
   () => window.HubShell?.showView || window.HubSysteme?.showView;
 
 const FALLBACK_MODULES = [
-  { id: "utilkit", label: "UtilKit", desc: "TextLab · ClipBoard · PassGen · HotkeyList · FocusBlock · LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort", ico: "UK" },
+  { id: "utilkit", label: "UtilKit", desc: "TextLab · ClipBoard · PassGen · HotkeyList · FocusBlock · LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort · ShellKit", ico: "UK" },
   { id: "mediakit", label: "MediaKit", desc: "Capture · ImgBatch · ColorPicker · FontManager · MonitorInfo · AudioDevice · WallpaperPick", ico: "MK" },
 ];
 

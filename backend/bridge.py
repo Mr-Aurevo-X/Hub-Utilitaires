@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from security import ConfirmGate, sanitize_domains
-from suite_launch import launch_suite_app
+from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language
 
 # _BACKEND already on sys.path (tools.* imports). No legacy modules/ path.
 
@@ -27,6 +27,7 @@ from tools._suite_api import SuiteApiMixin  # noqa: E402
 from tools.focusblock import service as mod_focus  # noqa: E402
 from tools.passgen import service as mod_pass  # noqa: E402
 from tools.hotkeylist import service as mod_hotkeys  # noqa: E402
+from tools.shellkit import service as mod_shellkit  # noqa: E402
 from tools.monitorinfo import service as mod_monitors  # noqa: E402
 from tools.audiodevice import service as mod_audio  # noqa: E402
 from tools.wallpaper import service as mod_wall  # noqa: E402
@@ -218,6 +219,34 @@ class HotkeyListApi(SuiteApiMixin):
         return launch_suite_app("HotkeyList")
 
 
+class ShellKitApi(SuiteApiMixin):
+    """ContextMenu (SendTo) + GodModeLite — open-only, no ConfirmGate mutators."""
+
+    APP_NAME = "ShellKit"
+
+    def __init__(self) -> None:
+        self._window: Any = None
+
+    def list_tools(self) -> dict:
+        return mod_shellkit.list_tools()
+
+    def list_hub_tools(self) -> dict:
+        """Alias SoT ShellKit UI."""
+        return self.list_tools()
+
+    def open_tool(self, name: str = "") -> dict:
+        return mod_shellkit.open_tool(name)
+
+    def open_hub_tool(self, name: str = "") -> dict:
+        return self.open_tool(name)
+
+    def open_suite_app(self, name: str = "") -> dict:
+        return self.open_tool(name)
+
+    def open_dedicated(self) -> dict:
+        return launch_suite_app("ShellKit")
+
+
 class FocusBlockApi(_GateMixin, SuiteApiMixin):
     APP_NAME = "FocusBlock"
     ACTIONS = ("enable_block", "disable_block", "set_config")
@@ -315,6 +344,7 @@ class UtilKitApi:
         "InboxSort",
         "FocusBlock",
         "HotkeyList",
+        "ShellKit",
     ]
 
     def __init__(self, gate: ConfirmGate) -> None:
@@ -329,6 +359,7 @@ class UtilKitApi:
         self.inboxsort = InboxSortHostApi(gate)
         self.focusblock = FocusBlockApi(gate)
         self.hotkeylist = HotkeyListApi()
+        self.shellkit = ShellKitApi()
         self.apps = list(self.APPS)
 
     def set_window(self, window: Any) -> None:
@@ -344,6 +375,7 @@ class UtilKitApi:
             "inboxsort",
             "focusblock",
             "hotkeylist",
+            "shellkit",
         ):
             child = getattr(self, name, None)
             if child is not None and hasattr(child, "set_window"):
@@ -587,7 +619,7 @@ class Api(WindowChromeMixin):
             {
                 "id": "utilkit",
                 "label": "UtilKit",
-                "desc": "Text · Clip · Link · Pass · Trad · Pdf · Zip · Rename · Inbox · Focus · Hotkeys",
+                "desc": "Text · Clip · Link · Pass · Trad · Pdf · Zip · Rename · Inbox · Focus · Hotkeys · Shell",
                 "apps": self.utilkit.apps,
             },
             {

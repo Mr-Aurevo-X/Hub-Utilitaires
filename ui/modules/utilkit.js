@@ -1,7 +1,7 @@
 /**
  * UtilKit — native DOM in-hub module (H7, no iframe).
  * Segments: TextLab · ClipBoard · PassGen · HotkeyList · FocusBlock
- *           LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort
+ *           LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort · ShellKit
  */
 import { mountModuleShell, waitNs, esc, apiNs } from "./_in_hub.js";
 
@@ -17,6 +17,7 @@ const SEGMENTS = [
   { id: "ziptools",  label: "ZipTools" },
   { id: "renamer",   label: "Renamer" },
   { id: "inboxsort", label: "InboxSort" },
+  { id: "shellkit",  label: "ShellKit" },
 ];
 
 // ─── segment renderers ────────────────────────────────────────────────────────
@@ -1140,12 +1141,66 @@ async function renderInboxSort(body, setStatus) {
   await loadStatus();
 }
 
+async function renderShellKit(body, setStatus) {
+  body.innerHTML = `
+    <div class="card-grid" id="skCards" style="margin-bottom:10px;">
+      <div class="card hub-skel" style="height:110px;"></div>
+      <div class="card hub-skel" style="height:110px;"></div>
+    </div>
+    <p class="meta" style="margin:0 0 8px;">Ouvre Explorer / panneau shell — lecture seule, aucun mutator ConfirmGate.</p>
+    <div class="toolbar-row">
+      <button class="btn ghost" id="skRefresh">🔄 Actualiser</button>
+    </div>`;
+
+  async function load() {
+    const api = apiNs("utilkit.shellkit");
+    if (!api) { setStatus("API indisponible", "error"); return; }
+    setStatus("…");
+    const grid = body.querySelector("#skCards");
+    grid.innerHTML = `
+      <div class="card hub-skel" style="height:110px;"></div>
+      <div class="card hub-skel" style="height:110px;"></div>`;
+    try {
+      const res = await api.list_tools();
+      const tools = res?.tools || [];
+      if (!tools.length) {
+        grid.innerHTML = '<p class="empty-state">Aucun outil</p>';
+        setStatus(res?.ok ? "" : (res?.error || "Erreur"), res?.ok ? "" : "error");
+        return;
+      }
+      grid.innerHTML = tools.map((t) => `
+        <div class="card" style="display:flex;flex-direction:column;gap:8px;min-height:110px;">
+          <span class="label">${esc(t.label || t.id || "")}</span>
+          <span class="meta" style="flex:1;">${esc(t.desc || "")}</span>
+          <button type="button" class="btn accent" data-sk-open="${esc(t.id || "")}">Ouvrir</button>
+        </div>`).join("");
+      grid.querySelectorAll("[data-sk-open]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.getAttribute("data-sk-open") || "";
+          setStatus("Ouverture…");
+          try {
+            const r = await api.open_tool(id);
+            setStatus(
+              r?.ok ? `Ouvert : ${id}` : (r?.error || "Échec"),
+              r?.ok ? "ok" : "error"
+            );
+          } catch (e) { setStatus(String(e), "error"); }
+        });
+      });
+      setStatus(res?.ok ? "" : (res?.error || "Erreur"), res?.ok ? "" : "error");
+    } catch (e) { setStatus(String(e), "error"); }
+  }
+
+  body.querySelector("#skRefresh").addEventListener("click", load);
+  await load();
+}
+
 // ─── main mount ──────────────────────────────────────────────────────────────
 
 export async function mount(root) {
   const { body, setStatus, setSegment, askConfirm } = mountModuleShell(root, {
     title: "UtilKit",
-    subtitle: "TextLab · ClipBoard · PassGen · HotkeyList · FocusBlock · LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort",
+    subtitle: "TextLab · ClipBoard · PassGen · HotkeyList · FocusBlock · LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort · ShellKit",
     segments: SEGMENTS,
     fill: false,
     onSegment: async (id, b) => {
@@ -1163,6 +1218,7 @@ export async function mount(root) {
       else if (id === "ziptools")  await renderZipTools(b, setStatus);
       else if (id === "renamer")   await renderRenamer(b, setStatus);
       else if (id === "inboxsort") await renderInboxSort(b, setStatus);
+      else if (id === "shellkit")  await renderShellKit(b, setStatus);
     },
   });
 

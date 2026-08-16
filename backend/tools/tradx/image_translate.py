@@ -20,7 +20,14 @@ def _get_reader(langs: list[str]):
     with _reader_lock:
         if key in _readers:
             return _readers[key]
-        import easyocr  # lazy — heavy import
+        try:
+            import easyocr  # lazy — heavy; excluded from hub onefile
+        except ImportError as exc:
+            raise RuntimeError(
+                "OCR image indisponible dans le hub packagé "
+                "(EasyOCR/torch non embarqués). Utilise la traduction texte, "
+                "ou lance Trad-X standalone pour l'OCR."
+            ) from exc
 
         try:
             reader = easyocr.Reader(list(langs), gpu=False, verbose=False)

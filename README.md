@@ -29,3 +29,5 @@ ui/                     # pas de ui/embedded/
 ```
 
 Titres HWND : `PC Command | Utilities` / `[UtilKit › ShellKit]` (segments).
+
+`_source_apps/` = clones référence des anciennes mini-apps (non shippés). SoT runtime = `backend/tools/`.

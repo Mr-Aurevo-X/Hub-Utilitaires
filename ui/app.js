@@ -10,7 +10,9 @@ const TITLES = {
 };
 
 const cache = Object.create(null);
+let currentView = "dashboard";
 let currentDash = null;
+let currentSegment = "";
 let appVersion = "";
 
 function apiRoot() {
@@ -39,9 +41,46 @@ async function waitApi(timeoutMs = 8000) {
   return apiRoot();
 }
 
+async function applyTitle(title) {
+  document.title = title;
+  syncChromeTitle(title);
+  const a = apiRoot();
+  try {
+    if (a && typeof a.set_window_title === "function") {
+      await a.set_window_title(title);
+    }
+  } catch (_) {}
+}
 
 function homeTitle() {
   return appVersion ? `${HUB_NAME} [${appVersion}]` : HUB_NAME;
+}
+
+async function setTitle(viewId, segmentLabel) {
+  currentSegment = segmentLabel || "";
+  let title;
+  if (viewId === "dashboard" || !viewId) {
+    title = homeTitle();
+  } else if (segmentLabel) {
+    title = `${HUB_NAME} [${segmentLabel}]`;
+  } else {
+    title = TITLES[viewId] || homeTitle();
+  }
+  await applyTitle(title);
+}
+
+function setActiveNav(viewId) {
+  document.querySelectorAll(".hub-nav-item").forEach((btn) => {
+    const on = btn.dataset.view === viewId;
+    btn.classList.toggle("is-active", on);
+    btn.setAttribute("aria-current", on ? "page" : "false");
+  });
+}
+
+function replayEnter(el) {
+  el.classList.remove("is-enter");
+  void el.offsetWidth;
+  el.classList.add("is-enter");
 }
 
 function dismissUpdateBanner() {
@@ -181,7 +220,7 @@ async function loadVersionAndUpdates() {
           u.autoUpdate !== false &&
           typeof a.apply_update === "function"
         );
-        if (silent) await runHubApply(false);
+        if (silent) void runHubApply(false);
         else showUpdateBanner(u, { silent: false });
       }
     }
@@ -193,6 +232,8 @@ async function showView(viewId) {
   const root = document.getElementById("hubView");
   if (!root) return;
 
+  currentView = id;
+  currentSegment = "";
   setActiveNav(id);
   await setTitle(id);
   root.dataset.view = id;
@@ -240,10 +281,10 @@ function wireSidebar() {
 async function boot() {
   wireSidebar();
   await waitApi();
-  await loadVersionAndUpdates();
   await showView("dashboard");
   const bootView = (location.hash || "").replace(/^#/, "").trim();
   if (bootView && bootView !== "dashboard") await showView(bootView);
+  void loadVersionAndUpdates();
 }
 
 if (document.readyState === "loading") {

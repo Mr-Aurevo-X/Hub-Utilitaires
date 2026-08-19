@@ -5,7 +5,7 @@
 const HUB_LABEL = "Utilities";
 const HUB_BLURB = "PC Command — live metrics (read-only) · no mutators";
 const SHOW_VIEW =
-  () => window.HubShell?.showView || window.HubSysteme?.showView;
+  () => window.HubUtilitaires?.showView || window.HubShell?.showView;
 
 const FALLBACK_MODULES = [
   { id: "utilkit", label: "UtilKit", desc: "TextLab · ClipBoard · PassGen · HotkeyList · FocusBlock · LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort · ShellKit", ico: "UK" },

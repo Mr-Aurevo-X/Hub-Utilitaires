@@ -2,6 +2,12 @@
 
 Hub catégorie — Couche B + H7 native + flatten `host.py` / `backend/`.
 
+## Aperçu
+
+| Accueil | Module |
+|---------|--------|
+| ![Dashboard](docs/screenshots/dashboard.png) | ![UtilKit](docs/screenshots/utilkit.png) |
+
 ## Modules
 
 | Module | Rôle |

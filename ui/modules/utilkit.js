@@ -1,4 +1,9 @@
 /**
+ * Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+ * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+ * Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
+ */
+/**
  * UtilKit — native DOM in-hub module (H7, no iframe).
  * Segments: TextLab · ClipBoard · PassGen · HotkeyList · FocusBlock
  *           LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort · ShellKit

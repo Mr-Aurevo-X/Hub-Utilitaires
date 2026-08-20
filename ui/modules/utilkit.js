@@ -678,7 +678,12 @@ async function renderLinkKit(body, setStatus) {
           const p = btn.getAttribute("data-path");
           if (!window.confirm(`Supprimer le raccourci :\n${p} ?`)) return;
           setStatus("Suppression…");
-          const r = await a.delete_shortcut(p);
+          const prep = await a.prepare_action("delete_shortcut", { path: p });
+          if (!prep?.ok || !prep.token) {
+            setStatus("Confirmation refusée: " + (prep?.error || "?"), "error");
+            return;
+          }
+          const r = await a.delete_shortcut(p, prep.token);
           setStatus(r?.ok ? "Supprimé" : ("Erreur: "+(r?.error||"?")), r?.ok ? "ok" : "error");
           btn.closest("tr").remove();
         });
@@ -694,9 +699,16 @@ async function renderLinkKit(body, setStatus) {
     const dest = body.querySelector("#lkDest").value.trim();
     const args = body.querySelector("#lkArgs").value.trim();
     if (!target || !dest) { setStatus("Cible et destination requis", "error"); return; }
+    if (!window.confirm(`Créer le raccourci ?\n${dest}`)) return;
     setStatus("Création…");
     try {
-      const res = await api.create_lnk(dest, target, args, "");
+      const payload = { link_path: dest, target, arguments: args, workdir: "" };
+      const prep = await api.prepare_action("create_lnk", payload);
+      if (!prep?.ok || !prep.token) {
+        setStatus("Confirmation refusée: " + (prep?.error || "?"), "error");
+        return;
+      }
+      const res = await api.create_lnk(dest, target, args, "", prep.token);
       setStatus(res?.ok ? "Raccourci créé ✓" : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
       if (res?.ok) { body.querySelector("#lkTarget").value = ""; body.querySelector("#lkDest").value = ""; }
     } catch (e) { setStatus(String(e), "error"); }
@@ -901,9 +913,18 @@ async function renderZipTools(body, setStatus) {
   body.querySelector("#ztCreate").addEventListener("click", async () => {
     const api = apiNs("utilkit.ziptools");
     if (!api || !folderPath || !archivePath) { setStatus("Sélectionnez dossier et destination", "error"); return; }
+    if (!window.confirm(`Créer l'archive ?\n${archivePath}`)) return;
     setStatus("Création…");
     try {
-      const res = await api.create_archive(archivePath, folderPath);
+      const prep = await api.prepare_action("create_archive", {
+        archive_path: archivePath,
+        folder_path: folderPath,
+      });
+      if (!prep?.ok || !prep.token) {
+        setStatus("Confirmation refusée: " + (prep?.error || "?"), "error");
+        return;
+      }
+      const res = await api.create_archive(archivePath, folderPath, prep.token);
       setStatus(res?.ok ? `Archive créée (${res.bytes ? Math.round(res.bytes/1024)+"KB" : ""})` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
     } catch (e) { setStatus(String(e), "error"); }
   });
@@ -922,9 +943,18 @@ async function renderZipTools(body, setStatus) {
   body.querySelector("#ztExtract").addEventListener("click", async () => {
     const api = apiNs("utilkit.ziptools");
     if (!api || !extArchivePath || !extDestPath) { setStatus("Sélectionnez archive et dossier de destination", "error"); return; }
+    if (!window.confirm(`Extraire l'archive vers ?\n${extDestPath}`)) return;
     setStatus("Extraction…");
     try {
-      const res = await api.extract_archive(extArchivePath, extDestPath);
+      const prep = await api.prepare_action("extract_archive", {
+        archive_path: extArchivePath,
+        dest_folder: extDestPath,
+      });
+      if (!prep?.ok || !prep.token) {
+        setStatus("Confirmation refusée: " + (prep?.error || "?"), "error");
+        return;
+      }
+      const res = await api.extract_archive(extArchivePath, extDestPath, prep.token);
       setStatus(res?.ok ? `Extrait vers ${extDestPath.split(/[/\\]/).pop()}` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
     } catch (e) { setStatus(String(e), "error"); }
   });
@@ -1214,7 +1244,16 @@ async function renderRenamer(body, setStatus) {
     if (!ok) return;
     setStatus("Renommage…");
     try {
-      const res = await api.apply_rename(toRename);
+      const prep = await api.prepare_action("apply_rename", {
+        count: toRename.length,
+        dry_run: false,
+        ops: toRename.map((o) => ({ src: o.src || "", dst: o.dst || "" })).slice(0, 200),
+      });
+      if (!prep?.ok || !prep.token) {
+        setStatus("Confirmation refusée: " + (prep?.error || "?"), "error");
+        return;
+      }
+      const res = await api.apply_rename(toRename, false, prep.token);
       setStatus(
         res?.ok
           ? `${res.renamed || toRename.length} fichier(s) renommé(s)`
@@ -1239,7 +1278,12 @@ async function renderRenamer(body, setStatus) {
     }
     if (!window.confirm("Annuler le dernier lot de renommages ?")) return;
     try {
-      const res = await api.undo_last_rename();
+      const prep = await api.prepare_action("undo_last_rename", {});
+      if (!prep?.ok || !prep.token) {
+        setStatus("Confirmation refusée: " + (prep?.error || "?"), "error");
+        return;
+      }
+      const res = await api.undo_last_rename(prep.token);
       setStatus(
         res?.ok ? `Annulé — ${res.count ?? res.restored ?? "?"} fichier(s)` : res?.error || "Échec",
         res?.ok ? "ok" : "error"
@@ -1342,9 +1386,17 @@ async function renderInboxSort(body, setStatus) {
     if (!window.confirm(`Déplacer ${previewItems.length} fichier(s) ? Un snapshot d'annulation sera créé.`)) return;
     setStatus("Tri en cours…");
     try {
+      const prep = await api.prepare_action("apply_sort", {
+        count: previewItems.length,
+        dry_run: false,
+      });
+      if (!prep?.ok || !prep.token) {
+        setStatus("Confirmation refusée: " + (prep?.error || "?"), "error");
+        return;
+      }
       const res = api.sort_inbox
-        ? await api.sort_inbox(folderPath)
-        : await api.apply_sort(previewItems);
+        ? await api.sort_inbox(folderPath, prep.token)
+        : await api.apply_sort(previewItems, false, prep.token);
       const moved = res?.moved ?? res?.counts?.moved ?? previewItems.length;
       setStatus(res?.ok ? `${moved} fichier(s) triés` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
       body.querySelector("#ibSort").disabled = true;
@@ -1361,7 +1413,14 @@ async function renderInboxSort(body, setStatus) {
     if (!window.confirm("Annuler le dernier tri ?")) return;
     setStatus("Annulation…");
     try {
-      const res = await undo.call(api);
+      const prep = await api.prepare_action("undo_last", {});
+      if (!prep?.ok || !prep.token) {
+        setStatus("Confirmation refusée: " + (prep?.error || "?"), "error");
+        return;
+      }
+      const res = api.undo_last_sort
+        ? await api.undo_last_sort(prep.token)
+        : await api.undo_last(prep.token);
       setStatus(res?.ok ? "Tri annulé" : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
       await loadStatus();
     } catch (e) { setStatus(String(e.message || e), "error"); }

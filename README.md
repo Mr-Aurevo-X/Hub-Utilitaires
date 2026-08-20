@@ -21,6 +21,17 @@ Hub **Utilitaires** (UtilKit + MediaKit). Licence PolyForm Noncommercial 1.0.0. 
 | UtilKit | TextLab · ClipBoard · LinkKit · PassGen · Trad-X · PdfKit · ZipTools · Renamer · InboxSort · FocusBlock · HotkeyList · ShellKit |
 | MediaKit | Capture · ImgBatch · ColorPicker · FontManager · MonitorInfo · AudioDevice · WallpaperPick |
 
+## Où s’installe
+
+| Mode | Emplacement |
+|------|-------------|
+| **Release** (`Launch-Hub-Utilitaires.zip`) | Dossier **portable** : extrayez le zip où vous voulez, lancez `Launch-Hub-Utilitaires.exe` depuis ce dossier. |
+| **Métadonnées / version** | `%LOCALAPPDATA%\PCCommand\` |
+| **Préférences accent / langue** | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (si présent) |
+| **Dev (sources)** | Clone du repo + `Lancer.cmd` |
+
+Téléchargement : [Releases Hub-Utilitaires](https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases).
+
 ```bat
 Lancer.cmd
 ```

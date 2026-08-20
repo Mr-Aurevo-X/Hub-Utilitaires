@@ -13,7 +13,12 @@ _HOST_DIR = Path(__file__).resolve().parents[2]
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
-from tools._suite_api import SuiteApiMixin  # noqa: E402
+from tools._suite_api import (  # noqa: E402
+    ConfirmGateMixin,
+    SuiteApiMixin,
+    paths_same_parent,
+    reject_system_path,
+)
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
 
 import subprocess
@@ -132,11 +137,14 @@ def _new_name(
     return None
 
 
-class RenamerHostApi(SuiteApiMixin):
-    def __init__(self) -> None:
+class RenamerHostApi(ConfirmGateMixin, SuiteApiMixin):
+    ACTIONS = ("apply_rename", "undo_last_rename")
+
+    def __init__(self, gate=None) -> None:
         self._window: Any = None
         # Last successful batch: list of {src, dst} where src=original, dst=new path
         self._last_batch: list[dict[str, str]] = []
+        self._confirm = gate
 
     def set_window(self, window: Any) -> None:
         self._window = window
@@ -277,11 +285,26 @@ class RenamerHostApi(SuiteApiMixin):
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
-    def apply_rename(self, ops: list | None = None, dry_run: bool = False) -> dict:
+    def apply_rename(
+        self, ops: list | None = None, dry_run: bool = False, token: str | None = None
+    ) -> dict:
         try:
             items = ops or []
             if not isinstance(items, list):
                 return {"ok": False, "error": "ops doit être une liste"}
+            payload = {
+                "count": len(items),
+                "dry_run": bool(dry_run),
+                "ops": [
+                    {"src": str(o.get("src") or ""), "dst": str(o.get("dst") or "")}
+                    for o in items
+                    if isinstance(o, dict)
+                ][:200],
+            }
+            if not dry_run:
+                denied = self._consume("apply_rename", payload, token)
+                if denied is not None:
+                    return denied
             renamed = 0
             skipped = 0
             errors: list[str] = []
@@ -310,6 +333,22 @@ class RenamerHostApi(SuiteApiMixin):
                         }
                     )
                     continue
+                blocked = reject_system_path(src) or reject_system_path(dst)
+                if blocked:
+                    skipped += 1
+                    results.append({"src": src_s, "dst": dst_s, "ok": False, "reason": blocked})
+                    continue
+                if not paths_same_parent(src, dst):
+                    skipped += 1
+                    results.append(
+                        {
+                            "src": src_s,
+                            "dst": dst_s,
+                            "ok": False,
+                            "reason": "Rename hors dossier source refuse",
+                        }
+                    )
+                    continue
                 if src.resolve() == dst.resolve() or src.name == dst.name:
                     skipped += 1
                     results.append({"src": src_s, "dst": dst_s, "ok": False, "reason": "Inchangé"})
@@ -325,7 +364,6 @@ class RenamerHostApi(SuiteApiMixin):
                 try:
                     src.rename(dst)
                     renamed += 1
-                    # Mapping rename→original for undo: current path → original path
                     batch.append({"src": dst_s, "dst": src_s, "from": src_s, "to": dst_s})
                     results.append({"src": src_s, "dst": dst_s, "ok": True, "reason": "renamed"})
                 except OSError as exc:
@@ -345,14 +383,16 @@ class RenamerHostApi(SuiteApiMixin):
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
-    def undo_last_rename(self) -> dict:
+    def undo_last_rename(self, token: str | None = None) -> dict:
         """Undo last apply_rename batch (rename new → original)."""
         batch = list(self._last_batch or [])
         if not batch:
             return {"ok": False, "error": "Aucun lot a annuler"}
+        denied = self._consume("undo_last_rename", {}, token)
+        if denied is not None:
+            return denied
         restored = 0
         errors: list[str] = []
-        # Reverse order to reduce collisions
         for pair in reversed(batch):
             current = Path(str(pair.get("to") or pair.get("src") or ""))
             original = Path(str(pair.get("from") or pair.get("dst") or ""))
@@ -361,6 +401,9 @@ class RenamerHostApi(SuiteApiMixin):
                 continue
             if original.exists() and original.resolve() != current.resolve():
                 errors.append(f"Collision: {original.name}")
+                continue
+            if not paths_same_parent(current, original):
+                errors.append(f"Hors dossier: {current.name}")
                 continue
             try:
                 current.rename(original)

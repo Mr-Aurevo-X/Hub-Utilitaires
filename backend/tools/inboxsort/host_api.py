@@ -13,7 +13,7 @@ _HOST_DIR = Path(__file__).resolve().parents[2]
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
-from tools._suite_api import SuiteApiMixin  # noqa: E402
+from tools._suite_api import ConfirmGateMixin, SuiteApiMixin, reject_system_path  # noqa: E402
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
 
 
@@ -29,8 +29,9 @@ from tools.inboxsort import engine  # noqa: E402
 from tools.inboxsort import store  # noqa: E402
 
 
-class InboxSortHostApi(SuiteApiMixin):
+class InboxSortHostApi(ConfirmGateMixin, SuiteApiMixin):
     APP_NAME = "InboxSort"
+    ACTIONS = ("apply_sort", "undo_last")
 
     def __init__(self, gate=None) -> None:
         self._window: Any = None
@@ -89,18 +90,20 @@ class InboxSortHostApi(SuiteApiMixin):
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
-    def sort_inbox(self, folder: str = "") -> dict:
+    def sort_inbox(self, folder: str = "", token: str | None = None) -> dict:
         """UI alias: apply last preview (folder arg kept for API shape / re-plan if needed)."""
         if folder and str(folder).strip() and not self._preview_items:
             prev = self.preview_sort(str(folder).strip())
             if not prev.get("ok"):
                 return prev
-        return self.apply_sort()
+        return self.apply_sort(token=token)
 
-    def undo_last_sort(self) -> dict:
-        return self.undo_last()
+    def undo_last_sort(self, token: str | None = None) -> dict:
+        return self.undo_last(token=token)
 
-    def apply_sort(self, items: list | None = None, dry_run: bool = False) -> dict:
+    def apply_sort(
+        self, items: list | None = None, dry_run: bool = False, token: str | None = None
+    ) -> dict:
         try:
             ops = items if items is not None else self._preview_items
             if not ops:
@@ -109,6 +112,21 @@ class InboxSortHostApi(SuiteApiMixin):
                     "error": "Aucun apercu a appliquer — lancez Apercu d'abord",
                     "canUndo": store.can_undo(),
                 }
+            for raw in ops:
+                if not isinstance(raw, dict):
+                    continue
+                for key in ("src", "dst", "dest", "path"):
+                    p = str(raw.get(key) or "").strip()
+                    if not p:
+                        continue
+                    blocked = reject_system_path(Path(p))
+                    if blocked:
+                        return {"ok": False, "error": blocked, "canUndo": store.can_undo()}
+            payload = {"count": len(ops), "dry_run": bool(dry_run)}
+            if not dry_run:
+                denied = self._consume("apply_sort", payload, token)
+                if denied is not None:
+                    return denied
             result = engine.execute_plan(ops, dry_run=bool(dry_run))
             if not dry_run and result.get("ok"):
                 self._preview_items = []
@@ -116,8 +134,11 @@ class InboxSortHostApi(SuiteApiMixin):
         except Exception as exc:
             return {"ok": False, "error": str(exc), "canUndo": store.can_undo()}
 
-    def undo_last(self) -> dict:
+    def undo_last(self, token: str | None = None) -> dict:
         try:
+            denied = self._consume("undo_last", {}, token)
+            if denied is not None:
+                return denied
             return engine.undo_last()
         except Exception as exc:
             return {"ok": False, "error": str(exc), "canUndo": store.can_undo()}

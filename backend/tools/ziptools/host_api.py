@@ -13,7 +13,7 @@ _HOST_DIR = Path(__file__).resolve().parents[2]
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
-from tools._suite_api import SuiteApiMixin  # noqa: E402
+from tools._suite_api import ConfirmGateMixin, SuiteApiMixin, reject_system_path  # noqa: E402
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
 
 import json
@@ -215,12 +215,14 @@ def _archive_suffix(path: Path) -> str:
     return path.suffix.lower()
 
 
-class ZipToolsHostApi(SuiteApiMixin):
+class ZipToolsHostApi(ConfirmGateMixin, SuiteApiMixin):
     APP_NAME = "ZipTools"
+    ACTIONS = ("create_archive", "extract_archive")
 
-    def __init__(self) -> None:
+    def __init__(self, gate=None) -> None:
         self._window: Any = None
         self._maximized = False
+        self._confirm = gate
 
     def seven_zip_available(self) -> dict:
         seven = find_7z()
@@ -299,11 +301,20 @@ class ZipToolsHostApi(SuiteApiMixin):
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
-    def create_archive(self, archive_path: str, folder_path: str) -> dict:
+    def create_archive(
+        self, archive_path: str, folder_path: str, token: str | None = None
+    ) -> dict:
         """Create .zip (always) or .7z (requires 7-Zip). No RAR create."""
         try:
             ap = Path(str(archive_path or "").strip())
             fp = Path(str(folder_path or "").strip())
+            blocked = reject_system_path(ap) or reject_system_path(fp)
+            if blocked:
+                return {"ok": False, "error": blocked}
+            payload = {"archive_path": str(ap), "folder_path": str(fp)}
+            denied = self._consume("create_archive", payload, token)
+            if denied is not None:
+                return denied
             if not fp.is_dir():
                 return {"ok": False, "error": "Dossier source introuvable" if resolve_suite_language() == "fr" else "Source folder not found"}
             ext = ap.suffix.lower()
@@ -337,18 +348,27 @@ class ZipToolsHostApi(SuiteApiMixin):
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
-    def create_zip(self, zip_path: str, folder_path: str) -> dict:
+    def create_zip(self, zip_path: str, folder_path: str, token: str | None = None) -> dict:
         """Backward-compatible alias → create_archive."""
-        res = self.create_archive(zip_path, folder_path)
+        res = self.create_archive(zip_path, folder_path, token=token)
         if res.get("ok") and "archivePath" in res:
             res["zipPath"] = res["archivePath"]
         return res
 
-    def extract_archive(self, archive_path: str, dest_folder: str) -> dict:
+    def extract_archive(
+        self, archive_path: str, dest_folder: str, token: str | None = None
+    ) -> dict:
         """Extract .zip/.rar/.7z/.tar with zip-slip checks (pre + post)."""
         try:
             ap = Path(str(archive_path or "").strip())
             dest = Path(str(dest_folder or "").strip())
+            blocked = reject_system_path(ap) or reject_system_path(dest)
+            if blocked:
+                return {"ok": False, "error": blocked}
+            payload = {"archive_path": str(ap), "dest_folder": str(dest)}
+            denied = self._consume("extract_archive", payload, token)
+            if denied is not None:
+                return denied
             if not ap.is_file():
                 msg = "Archive introuvable" if resolve_suite_language() == "fr" else "Archive not found"
                 return {"ok": False, "error": msg}

@@ -21,6 +21,17 @@
 | UtilKit | TextLab · ClipBoard · LinkKit · PassGen · Trad-X · PdfKit · ZipTools · Renamer · InboxSort · FocusBlock · HotkeyList · ShellKit |
 | MediaKit | Capture · ImgBatch · ColorPicker · FontManager · MonitorInfo · AudioDevice · WallpaperPick |
 
+## Where it installs
+
+| Mode | Location |
+|------|----------|
+| **Release** (`Launch-Hub-Utilitaires.zip`) | **Portable** folder: extract anywhere, run `Launch-Hub-Utilitaires.exe` from that folder. |
+| **Version / stamp** | `%LOCALAPPDATA%\PCCommand\` |
+| **Accent / language prefs** | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (if present) |
+| **Dev (sources)** | Repo clone + `Lancer.cmd` |
+
+Download: [Hub-Utilitaires Releases](https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases).
+
 ```bat
 Lancer.cmd
 ```

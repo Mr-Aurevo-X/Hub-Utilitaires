@@ -1,9 +1,9 @@
 {
-  "suiteVersion": "v1.4.9",
-  "tag": "v1.4.9",
+  "suiteVersion": "v1.4.10",
+  "tag": "v1.4.10",
   "hub": "utilitaires",
   "repo": "Mr-Aurevo-X/Hub-Utilitaires",
   "packs": {
-    "hub-utilitaires": "v1.4.9"
+    "hub-utilitaires": "v1.4.10"
   }
 }

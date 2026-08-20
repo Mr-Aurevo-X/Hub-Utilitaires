@@ -20,6 +20,35 @@ _UA = (
 )
 
 
+def _is_blocked_fetch_host(host: str) -> bool:
+    """Deny loopback / private / link-local targets (SSRF)."""
+    h = (host or "").strip().lower().rstrip(".")
+    if not h:
+        return True
+    if h == "localhost" or h.endswith(".localhost") or h.endswith(".local"):
+        return True
+    # Bare IPv4
+    m = re.match(r"^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$", h)
+    if m:
+        a, b, c, d = (int(m.group(i)) for i in range(1, 5))
+        if a == 127 or a == 0 or a == 10:
+            return True
+        if a == 169 and b == 254:
+            return True
+        if a == 172 and 16 <= b <= 31:
+            return True
+        if a == 192 and b == 168:
+            return True
+        if a >= 224:
+            return True
+    if h.startswith("[") or ":" in h:
+        # IPv6 — block common local forms
+        bare = h.strip("[]").lower()
+        if bare in ("::1", "0:0:0:0:0:0:0:1") or bare.startswith("fe80:") or bare.startswith("fc") or bare.startswith("fd"):
+            return True
+    return False
+
+
 def _normalize_url(url: str) -> str:
     u = (url or "").strip()
     if not u:
@@ -36,11 +65,18 @@ def extract_page(url: str) -> dict[str, Any]:
     parsed = urlparse(u)
     if parsed.scheme not in ("http", "https") or not parsed.netloc:
         return {"ok": False, "error": "URL invalide."}
+    host = parsed.hostname or ""
+    if _is_blocked_fetch_host(host):
+        return {"ok": False, "error": "Hote local / prive refuse (SSRF)."}
 
     try:
         with httpx.Client(follow_redirects=True, timeout=25.0, headers={"User-Agent": _UA}) as client:
             resp = client.get(u)
             resp.raise_for_status()
+            # Re-check final URL after redirects
+            final = urlparse(str(resp.url))
+            if _is_blocked_fetch_host(final.hostname or ""):
+                return {"ok": False, "error": "Redirection vers hote local / prive refusee."}
             html = resp.text
             final_url = str(resp.url)
     except Exception as exc:  # noqa: BLE001

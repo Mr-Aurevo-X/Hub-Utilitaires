@@ -608,16 +608,14 @@ async function renderFocusBlock(body, setStatus) {
     const api = apiNs("utilkit.focusblock");
     if (!api) return;
     const domains = body.querySelector("#fbDomains").value.split("\n").map(s => s.trim()).filter(Boolean);
-    const prep = await api.prepare_action("set_config", {});
+    const workMin = parseInt(body.querySelector("#fbWork").value, 10) || 25;
+    const breakMin = parseInt(body.querySelector("#fbBreak").value, 10) || 5;
+    const payload = { workMin, breakMin, domains };
+    const prep = await api.prepare_action("set_config", payload);
     if (!prep?.ok || !prep.token) { setStatus("Confirmation refusée", "error"); return; }
     setStatus("…");
     try {
-      const res = await api.set_config(
-        parseInt(body.querySelector("#fbWork").value)||25,
-        parseInt(body.querySelector("#fbBreak").value)||5,
-        domains,
-        prep.token
-      );
+      const res = await api.set_config(workMin, breakMin, domains, prep.token);
       setStatus(res?.ok ? "Configuration enregistrée" : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
       setTimeout(() => setStatus(""), 2500);
       await loadStatus();

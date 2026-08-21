@@ -41,7 +41,9 @@ Download: [Hub-Utilitaires Releases](https://github.com/Mr-Aurevo-X/Hub-Utilitai
 Lancer.cmd
 ```
 
-SmartScreen possible (unsigned binaries). Title: `PC Command | Utilities` / `[Module]`. See `PRIVACY.md` · `ISOLATION.md` · `LICENSE`.
+Windows may show “potentially unwanted”: binaries are **not** Authenticode-signed (no paid publisher cert). That is a **SmartScreen** reputation warning, not an antivirus verdict.
+
+HWND title: `PC Command | Utilities` / `[Module]`. See `PRIVACY.md` · `ISOLATION.md` · `LICENSE`.
 
 ---
 

@@ -6,26 +6,30 @@
 /**
  * Hub Accueil Utilitaires — Filament Void Glow (dash-prop · gauge-card).
  * Moniteurs · Focus · Audio — session réelle, pas de poll CPU.
+ * Pas de kicker marketing « · Void Glow » (chrome only).
  */
-const HUB_LABEL = "Utilities";
-const HUB_BLURB = "PC Command — lecture seule · zéro mutator";
+import { locale, t } from "./i18n.js";
+
 const SHOW_VIEW = () => window.HubUtilitaires?.showView || window.HubShell?.showView;
 
-const FALLBACK_MODULES = [
-  {
-    id: "utilkit",
-    label: "UtilKit",
-    desc: "TextLab · ClipBoard · PassGen · HotkeyList · FocusBlock · LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort · ShellKit",
-    ico: "UK",
-  },
-  {
-    id: "mediakit",
-    label: "MediaKit",
-    desc: "Capture · ImgBatch · ColorPicker · FontManager · MonitorInfo · AudioDevice · WallpaperPick",
-    ico: "MK",
-  },
-];
-const ICO = Object.fromEntries(FALLBACK_MODULES.map((m) => [m.id, m.ico]));
+function moduleCatalog() {
+  return [
+    {
+      id: "utilkit",
+      label: "UtilKit",
+      desc: t("modUtilKitDesc"),
+      ico: "UK",
+    },
+    {
+      id: "mediakit",
+      label: "MediaKit",
+      desc: t("modMediaKitDesc"),
+      ico: "MK",
+    },
+  ];
+}
+
+const ICO = { utilkit: "UK", mediakit: "MK" };
 
 const HISTORY = 60;
 const ARC_LEN = 141.37;
@@ -80,46 +84,45 @@ function metricsMarkup() {
   <div class="hub-dash-root">
     <header class="hub-page-header hub-dash-head">
       <div>
-        <p class="kicker">Hub ${esc(HUB_LABEL)} · Void Glow</p>
-        <h1>Accueil</h1>
-        <p>${esc(HUB_BLURB)}</p>
+        <h1>${esc(t("dashTitle"))}</h1>
+        <p>${esc(t("dashBlurb"))}</p>
       </div>
       <div class="hub-dash-live">
         <time id="clock">—</time>
-        <span class="live-pill off" id="livePill"><i></i> OFF</span>
+        <span class="live-pill off" id="livePill"><i></i> ${esc(t("dashOff"))}</span>
       </div>
     </header>
 
     <div class="dash-prop">
-      <section class="gauges-block" aria-label="Session">
+      <section class="gauges-block" aria-label="${esc(t("dashSessionAria"))}">
         <div class="gauges">
-          ${gaugeCard("monitors", "Moniteurs")}
-          ${gaugeCard("focus", "Focus")}
-          ${gaugeCard("audio", "Audio")}
+          ${gaugeCard("monitors", esc(t("dashMonitors")))}
+          ${gaugeCard("focus", esc(t("dashFocus")))}
+          ${gaugeCard("audio", esc(t("dashAudio")))}
         </div>
       </section>
-      <section class="mid-row" aria-label="Clipboard et hotkeys">
+      <section class="mid-row" aria-label="${esc(t("dashClipHotAria"))}">
         <article class="kpi">
-          <small>Presse-papiers</small>
+          <small>${esc(t("dashClipboard"))}</small>
           <b id="clipStatus">—</b>
-          <em>état seulement · contenu non affiché</em>
+          <em>${esc(t("dashClipboardEm"))}</em>
         </article>
         <article class="kpi">
-          <small>Hotkeys</small>
+          <small>${esc(t("dashHotkeys"))}</small>
           <b id="hotkeyCount">—</b>
-          <em>raccourcis listés</em>
+          <em>${esc(t("dashHotkeysEm"))}</em>
         </article>
       </section>
-      <section class="bottom-row" aria-label="Résumé session">
+      <section class="bottom-row" aria-label="${esc(t("dashSessionSummaryAria"))}">
         <article class="kpi status-banner">
-          <small>Session</small>
+          <small>${esc(t("dashSession"))}</small>
           <div class="chip-row" id="sessionChips"></div>
         </article>
       </section>
     </div>
 
-    <section class="hub-dash-modules" aria-label="Accès rapide">
-      <h2 class="hub-section-title sec">Modules</h2>
+    <section class="hub-dash-modules" aria-label="${esc(t("dashQuickAria"))}">
+      <h2 class="hub-section-title sec">${esc(t("dashModules"))}</h2>
       <div class="mods" id="tileGrid"></div>
       <p class="hub-status" id="dashStatus"></p>
     </section>
@@ -193,10 +196,10 @@ function setLive(on) {
   if (!pill) return;
   if (on) {
     pill.classList.remove("off");
-    pill.innerHTML = "<i></i> LIVE";
+    pill.innerHTML = `<i></i> ${esc(t("dashLive"))}`;
   } else {
     pill.classList.add("off");
-    pill.innerHTML = "<i></i> OFF";
+    pill.innerHTML = `<i></i> ${esc(t("dashOff"))}`;
   }
 }
 
@@ -213,7 +216,7 @@ function applyKpis(k) {
   setGauge(
     "monitors",
     monPct,
-    "affichages actifs",
+    t("dashMonitorsName"),
     "MonitorInfo",
     null,
     monitors == null ? "—" : String(monitors)
@@ -227,7 +230,7 @@ function applyKpis(k) {
     "focus",
     focusPct,
     "FocusBlock",
-    focusOn ? "restriction active" : "aucune restriction",
+    focusOn ? t("dashFocusOn") : t("dashFocusOff"),
     null,
     blocked == null ? "—" : focusOn ? "ON" : "OFF"
   );
@@ -238,8 +241,8 @@ function applyKpis(k) {
   setGauge(
     "audio",
     audPct,
-    "périphériques",
-    "playback + capture",
+    t("dashAudioName"),
+    t("dashAudioSub"),
     null,
     audio == null ? "—" : String(audio)
   );
@@ -247,7 +250,7 @@ function applyKpis(k) {
   const clipEl = el("clipStatus");
   if (clipEl) {
     if (typeof k.clipboardNonEmpty === "boolean") {
-      clipEl.textContent = k.clipboardNonEmpty ? "Prêt" : "Vide";
+      clipEl.textContent = k.clipboardNonEmpty ? t("dashClipReady") : t("dashClipEmpty");
       clipEl.className = k.clipboardNonEmpty ? "ok" : "";
     } else {
       clipEl.textContent = "—";
@@ -263,13 +266,19 @@ function applyKpis(k) {
   const chips = el("sessionChips");
   if (chips) {
     const parts = [];
-    if (monitors != null) parts.push(`<span class="mini-chip on">${monitors} moniteurs</span>`);
+    if (monitors != null) {
+      parts.push(`<span class="mini-chip on">${esc(t("dashChipMonitors", { n: monitors }))}</span>`);
+    }
     if (blocked != null) {
       parts.push(
-        `<span class="mini-chip ${focusOn ? "warn" : "on"}">Focus ${focusOn ? "ON" : "OFF"}</span>`
+        `<span class="mini-chip ${focusOn ? "warn" : "on"}">${esc(
+          t("dashChipFocus", { state: focusOn ? "ON" : "OFF" })
+        )}</span>`
       );
     }
-    if (audio != null) parts.push(`<span class="mini-chip">${audio} audio</span>`);
+    if (audio != null) {
+      parts.push(`<span class="mini-chip">${esc(t("dashChipAudio", { n: audio }))}</span>`);
+    }
     chips.innerHTML = parts.join("") || `<span class="mini-chip">—</span>`;
   }
 }
@@ -287,11 +296,12 @@ async function tick() {
 
 function clock() {
   const c = el("clock");
-  if (c) c.textContent = new Date().toLocaleTimeString("fr-FR", { hour12: false });
+  if (c) c.textContent = new Date().toLocaleTimeString(locale(), { hour12: false });
 }
 
 async function mountTiles() {
   const a = api();
+  const fallback = moduleCatalog();
   let modules = [];
   try {
     if (a?.dashboard?.list_modules) {
@@ -299,12 +309,12 @@ async function mountTiles() {
       modules = (res && res.modules) || [];
     }
   } catch (_) {}
-  if (!modules.length) modules = FALLBACK_MODULES;
+  if (!modules.length) modules = fallback;
   else {
     modules = modules.map((m) => ({
       ...m,
       ico: ICO[m.id] || m.ico || "▪",
-      desc: m.desc || FALLBACK_MODULES.find((f) => f.id === m.id)?.desc || "",
+      desc: m.desc || fallback.find((f) => f.id === m.id)?.desc || "",
     }));
   }
   const tiles = el("tileGrid");
@@ -316,7 +326,7 @@ async function mountTiles() {
         <span class="tile-k">${esc(m.ico || "▪")}</span>
         <strong>${esc(m.label)}</strong>
         <span class="tile-b">${esc(m.desc || "")}</span>
-        <span class="go">Ouvrir →</span>
+        <span class="go">${esc(t("dashOpen"))}</span>
         <span class="fil"></span>
       </button>`
     )
@@ -346,7 +356,7 @@ export async function mount(root) {
   unmount();
   root.innerHTML = metricsMarkup();
   const status = el("dashStatus");
-  if (status) status.textContent = "Lecture locale utilitaires · zéro mutator · catalogue = grille.";
+  if (status) status.textContent = t("dashStatus");
   await mountTiles();
   clock();
   clockTimer = setInterval(clock, 1000);

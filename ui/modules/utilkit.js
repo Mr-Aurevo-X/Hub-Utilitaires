@@ -9,6 +9,7 @@
  *           LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort · ShellKit
  */
 import { mountModuleShell, waitNs, esc, apiNs } from "./_in_hub.js";
+import { t } from "../i18n.js";
 
 const SEGMENTS = [
   { id: "textlab",   label: "TextLab" },
@@ -35,17 +36,17 @@ async function renderTextLab(body, setStatus) {
           <option value="json">JSON format</option>
           <option value="b64enc">Base64 encode</option>
           <option value="b64dec">Base64 decode</option>
-          <option value="uuid">Nouveau UUID</option>
+          <option value="uuid">${esc(t("ukTextLabModeUuid"))}</option>
           <option value="regex">Test regex</option>
-          <option value="diff">Diff textes</option>
+          <option value="diff">${esc(t("ukTextLabModeDiff"))}</option>
         </select>
-        <button class="btn accent" id="tlRun">Exécuter</button>
-        <button class="btn ghost" id="tlCopy" style="margin-left:auto;">📋 Copier</button>
+        <button class="btn accent" id="tlRun">${esc(t("ukRun"))}</button>
+        <button class="btn ghost" id="tlCopy" style="margin-left:auto;">📋 ${esc(t("ukCopy"))}</button>
       </div>
       <div id="tlInputArea">
         <textarea id="tlInput" style="width:100%;height:90px;resize:vertical;background:var(--bg1);border:1px solid var(--border);border-radius:8px;padding:8px;color:var(--text);font:inherit;font-size:0.84rem;"></textarea>
         <div id="tlExtra" style="margin-top:6px;display:none;">
-          <input id="tlInput2" type="text" placeholder="(texte B — pour diff)" style="width:100%;"/>
+          <input id="tlInput2" type="text" placeholder="${esc(t("ukTextLabPlaceholderDiffB"))}" style="width:100%;"/>
         </div>
         <div id="tlRegexRow" style="margin-top:6px;display:none;" class="toolbar-row">
           <input id="tlPattern" type="text" placeholder="Pattern regex" style="flex:1;"/>
@@ -70,47 +71,47 @@ async function renderTextLab(body, setStatus) {
     const m = modeEl.value;
     extraEl.style.display = m === "diff" ? "" : "none";
     regexRowEl.style.display = m === "regex" ? "" : "none";
-    inputEl.placeholder = m === "regex" ? "Texte à tester" : m === "diff" ? "Texte A" : "Texte d'entrée";
+    inputEl.placeholder = m === "regex" ? t("ukTextLabPlaceholderRegex") : m === "diff" ? t("ukTextLabPlaceholderDiffA") : t("ukTextLabPlaceholderInput");
   });
 
   runBtn.addEventListener("click", async () => {
     const api = apiNs("utilkit.textlab");
-    if (!api) { setStatus("API textlab indisponible", "error"); return; }
+    if (!api) { setStatus(t("ukTextLabApiUnavailable"), "error"); return; }
     const m = modeEl.value;
     const text = inputEl.value;
-    setStatus("…");
+    setStatus(t("commonEllipsis"));
     let res;
     try {
       if (m === "json") {
         res = await api.format_json(text, "pretty", 2);
-        resultEl.textContent = res?.ok ? res.result || res.text || text : ("Erreur: " + (res?.error || "?"));
+        resultEl.textContent = res?.ok ? res.result || res.text || text : t("commonError", { err: res?.error || "?" });
       } else if (m === "b64enc") {
         res = await api.b64_encode(text);
-        resultEl.textContent = res?.ok ? res.result || res.encoded || "" : ("Erreur: " + (res?.error || "?"));
+        resultEl.textContent = res?.ok ? res.result || res.encoded || "" : t("commonError", { err: res?.error || "?" });
       } else if (m === "b64dec") {
         res = await api.b64_decode(text);
-        resultEl.textContent = res?.ok ? res.result || res.decoded || "" : ("Erreur: " + (res?.error || "?"));
+        resultEl.textContent = res?.ok ? res.result || res.decoded || "" : t("commonError", { err: res?.error || "?" });
       } else if (m === "uuid") {
         res = await api.new_uuid(4);
-        resultEl.textContent = res?.ok ? res.uuid || res.result || "" : ("Erreur: " + (res?.error || "?"));
+        resultEl.textContent = res?.ok ? res.uuid || res.result || "" : t("commonError", { err: res?.error || "?" });
       } else if (m === "regex") {
         res = await api.test_regex(patternEl.value, text, flagsEl.value);
         if (res?.ok) {
           const matches = res.matches || res.result || [];
-          resultEl.textContent = matches.length ? `${matches.length} correspondance(s):\n` + matches.map(m => JSON.stringify(m)).join("\n") : "Aucune correspondance";
-        } else resultEl.textContent = "Erreur: " + (res?.error || "?");
+          resultEl.textContent = matches.length ? `${t("ukTextLabMatchCount", { n: matches.length })}\n` + matches.map(m => JSON.stringify(m)).join("\n") : t("ukTextLabNoMatch");
+        } else resultEl.textContent = t("commonError", { err: res?.error || "?" });
       } else if (m === "diff") {
         res = await api.diff_texts(text, input2El.value, 3);
-        resultEl.textContent = res?.ok ? (res.diff || res.result || "(identiques)") : ("Erreur: " + (res?.error || "?"));
+        resultEl.textContent = res?.ok ? (res.diff || res.result || t("ukTextLabIdentical")) : t("commonError", { err: res?.error || "?" });
       }
-      setStatus(res?.ok ? "" : "Erreur", res?.ok ? "" : "error");
+      setStatus(res?.ok ? "" : t("commonError", { err: "?" }), res?.ok ? "" : "error");
     } catch (e) { setStatus(String(e), "error"); }
   });
 
   copyBtn.addEventListener("click", () => {
-    const t = resultEl.textContent;
-    if (t) navigator.clipboard?.writeText(t).catch(() => {});
-    setStatus("Copié", "ok");
+    const txt = resultEl.textContent;
+    if (txt) navigator.clipboard?.writeText(txt).catch(() => {});
+    setStatus(t("commonCopied"), "ok");
     setTimeout(() => setStatus(""), 1500);
   });
 }
@@ -128,28 +129,28 @@ async function renderClipBoard(body, setStatus, askConfirm) {
   _stopClipBoardPoll();
   body.innerHTML = `
     <div class="toolbar-row" style="margin-bottom:10px;gap:6px;">
-      <button type="button" class="btn accent hub-seg-btn is-active" data-cb-tab="history">Historique</button>
-      <button type="button" class="btn hub-seg-btn" data-cb-tab="snippets">Snippets</button>
+      <button type="button" class="btn accent hub-seg-btn is-active" data-cb-tab="history">${esc(t("ukCbTabHistory"))}</button>
+      <button type="button" class="btn hub-seg-btn" data-cb-tab="snippets">${esc(t("ukCbTabSnippets"))}</button>
     </div>
 
     <div id="cbPanelHistory">
       <div class="panel" style="margin-bottom:8px;">
         <div class="toolbar-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-          <button class="btn accent" id="cbRefresh">🔄 Actualiser</button>
-          <input id="cbFilter" type="search" placeholder="Filtrer…" style="flex:1;min-width:140px;"/>
+          <button class="btn accent" id="cbRefresh">🔄 ${esc(t("commonRefresh"))}</button>
+          <input id="cbFilter" type="search" placeholder="${esc(t("commonFilter"))}" style="flex:1;min-width:140px;"/>
           <label style="display:flex;align-items:center;gap:6px;font-size:0.84rem;margin-left:auto;">
-            <input type="checkbox" id="cbClearOnExit"/> Effacer à la sortie
+            <input type="checkbox" id="cbClearOnExit"/> ${esc(t("ukCbClearOnExit"))}
           </label>
-          <button class="btn ghost" id="cbClear">🗑 Effacer</button>
+          <button class="btn ghost" id="cbClear">🗑 ${esc(t("ukCbClear"))}</button>
         </div>
-        <p class="meta" style="margin-bottom:6px;">Presse-papiers actuel : <span id="cbCurrent">—</span></p>
+        <p class="meta" style="margin-bottom:6px;">${esc(t("ukCbCurrent"))} <span id="cbCurrent">—</span></p>
         <div id="cbList" class="table-wrap" style="max-height:240px;overflow:auto;"></div>
         <p class="meta" id="cbMeta" style="margin-top:6px;"></p>
       </div>
       <div class="panel">
         <div class="toolbar-row">
-          <input id="cbText" type="text" placeholder="Texte à copier…" style="flex:1;"/>
-          <button class="btn accent" id="cbCopyBtn">📋 Copier</button>
+          <input id="cbText" type="text" placeholder="${esc(t("ukCbCopyPlaceholder"))}" style="flex:1;"/>
+          <button class="btn accent" id="cbCopyBtn">📋 ${esc(t("ukCopy"))}</button>
         </div>
       </div>
     </div>
@@ -158,14 +159,14 @@ async function renderClipBoard(body, setStatus, askConfirm) {
       <div class="panel" style="margin-bottom:8px;">
         <div class="toolbar-row" style="margin-bottom:8px;">
           <label style="display:flex;align-items:center;gap:6px;font-size:0.84rem;">
-            <input type="checkbox" id="cbLiveExpand"/> Expansion live
+            <input type="checkbox" id="cbLiveExpand"/> ${esc(t("ukCbLiveExpand"))}
           </label>
           <span class="meta" style="margin-left:8px;">Trigger + Space / Enter / Tab</span>
         </div>
         <div class="toolbar-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">
           <input id="cbSnipTrigger" type="text" placeholder="ex: /sig" style="width:120px;"/>
-          <input id="cbSnipBody" type="text" placeholder="Texte expansé…" style="flex:1;min-width:160px;"/>
-          <button class="btn accent" id="cbSnipSave">Enregistrer snip</button>
+          <input id="cbSnipBody" type="text" placeholder="${esc(t("ukCbSnipBodyPh"))}" style="flex:1;min-width:160px;"/>
+          <button class="btn accent" id="cbSnipSave">${esc(t("ukCbSnipSave"))}</button>
         </div>
         <div id="cbSnipList" class="table-wrap" style="max-height:240px;overflow:auto;"></div>
       </div>
@@ -211,11 +212,11 @@ async function renderClipBoard(body, setStatus, askConfirm) {
   function renderHistory() {
     const list = filtered();
     if (!list.length) {
-      listEl.innerHTML = `<p class="empty-state">${items.length ? "Aucun résultat pour ce filtre." : "Aucun historique — copiez du texte pour commencer."}</p>`;
+      listEl.innerHTML = `<p class="empty-state">${items.length ? esc(t("ukCbEmptyFilter")) : esc(t("ukCbEmptyHistory"))}</p>`;
     } else {
-      listEl.innerHTML = `<table class="data"><thead><tr><th style="width:36px;"></th><th>Texte</th><th style="width:140px;">Date</th></tr></thead><tbody>
+      listEl.innerHTML = `<table class="data"><thead><tr><th style="width:36px;"></th><th>${esc(t("ukCbColText"))}</th><th style="width:140px;">${esc(t("ukCbColDate"))}</th></tr></thead><tbody>
         ${list.map((it) => `<tr data-id="${esc(it.id || "")}" class="${it.pinned ? "pinned" : ""}">
-          <td><button type="button" class="btn ghost" data-pin="${esc(it.id || "")}" title="Épingler / désépingler" style="padding:2px 8px;">${it.pinned ? "★" : "☆"}</button></td>
+          <td><button type="button" class="btn ghost" data-pin="${esc(it.id || "")}" title="${esc(t("ukCbPinTitle"))}" style="padding:2px 8px;">${it.pinned ? "★" : "☆"}</button></td>
           <td class="wrap" style="max-width:360px;cursor:pointer;" data-copy="${esc(it.text || "")}">${esc(preview(it.text))}</td>
           <td class="meta">${esc((it.ts || "").slice(0, 19))}</td>
         </tr>`).join("")}
@@ -227,8 +228,8 @@ async function renderClipBoard(body, setStatus, askConfirm) {
           const res = await api.copy_text(td.getAttribute("data-copy"));
           if (res?.ok) {
             currentEl.textContent = td.getAttribute("data-copy") || "—";
-            setStatus("Copié dans le presse-papiers", "ok");
-          } else setStatus(res?.error || "Échec copie", "error");
+            setStatus(t("ukCbCopiedClipboard"), "ok");
+          } else setStatus(res?.error || t("ukCbCopyFail"), "error");
         });
       });
       listEl.querySelectorAll("[data-pin]").forEach((btn) => {
@@ -240,21 +241,21 @@ async function renderClipBoard(body, setStatus, askConfirm) {
           if (!api || !it) return;
           const res = await api.pin_item(id, !it.pinned);
           if (res?.ok) {
-            setStatus(it.pinned ? "Désépinglé" : "Épinglé", "ok");
+            setStatus(it.pinned ? t("ukCbUnpinned") : t("ukCbPinned"), "ok");
             const hist = await api.get_history();
             if (hist?.ok) items = hist.items || [];
             renderHistory();
-          } else setStatus(res?.error || "Échec pin", "error");
+          } else setStatus(res?.error || t("ukCbPinFail"), "error");
         });
       });
     }
-    metaEl.textContent = `${list.length} / ${items.length} entrée${items.length === 1 ? "" : "s"} · max 100`;
+    metaEl.textContent = t("ukCbMetaEntries", { shown: list.length, total: items.length });
   }
 
   async function refreshSnippets() {
     const api = apiNs("utilkit.clipboard");
     if (!api?.list_snippets) {
-      snipListEl.innerHTML = '<p class="empty-state">API indisponible</p>';
+      snipListEl.innerHTML = '<p class="empty-state">' + esc(t("commonApiUnavailable")) + '</p>';
       return;
     }
     try {
@@ -262,14 +263,14 @@ async function renderClipBoard(body, setStatus, askConfirm) {
       if (liveEl && res) liveEl.checked = !!res.liveEnabled;
       const snips = res?.items || [];
       if (!snips.length) {
-        snipListEl.innerHTML = '<p class="empty-state">Aucun snippet — ajoutez un trigger et un texte.</p>';
+        snipListEl.innerHTML = '<p class="empty-state">' + esc(t("ukCbEmptySnippets")) + '</p>';
         return;
       }
-      snipListEl.innerHTML = `<table class="data"><thead><tr><th>Trigger</th><th>Texte</th><th style="width:48px;"></th></tr></thead><tbody>
+      snipListEl.innerHTML = `<table class="data"><thead><tr><th>${esc(t("ukCbColTrigger"))}</th><th>${esc(t("ukCbColText"))}</th><th style="width:48px;"></th></tr></thead><tbody>
         ${snips.map((it) => `<tr>
           <td><code>${esc(it.trigger || "")}</code></td>
           <td class="wrap" style="max-width:320px;" title="${esc(it.body || "")}">${esc(String(it.body || "").slice(0, 80))}${String(it.body || "").length > 80 ? "…" : ""}</td>
-          <td><button type="button" class="btn ghost" data-del-snip="${esc(it.id || "")}" title="Supprimer">×</button></td>
+          <td><button type="button" class="btn ghost" data-del-snip="${esc(it.id || "")}" title="${esc(t("commonDelete"))}">×</button></td>
         </tr>`).join("")}
       </tbody></table>`;
       snipListEl.querySelectorAll("[data-del-snip]").forEach((btn) => {
@@ -277,11 +278,11 @@ async function renderClipBoard(body, setStatus, askConfirm) {
           const api2 = apiNs("utilkit.clipboard");
           if (!api2?.delete_snippet) return;
           const ok = askConfirm
-            ? await askConfirm("Supprimer ce snippet ?", "Confirmer")
-            : window.confirm("Supprimer ce snippet ?");
+            ? await askConfirm(t("ukCbConfirmDeleteSnip"), t("confirmTitle"))
+            : window.confirm(t("ukCbConfirmDeleteSnip"));
           if (!ok) return;
           await api2.delete_snippet(btn.getAttribute("data-del-snip"));
-          setStatus("Snip supprimé", "ok");
+          setStatus(t("ukCbSnipDeleted"), "ok");
           await refreshSnippets();
         });
       });
@@ -293,7 +294,7 @@ async function renderClipBoard(body, setStatus, askConfirm) {
   async function tick() {
     const api = apiNs("utilkit.clipboard");
     if (!api) {
-      setStatus("API indisponible", "error");
+      setStatus(t("commonApiUnavailable"), "error");
       return;
     }
     try {
@@ -301,7 +302,7 @@ async function renderClipBoard(body, setStatus, askConfirm) {
         const poll = await api.poll_clipboard();
         if (poll?.ok) {
           currentEl.textContent = poll.text || "—";
-          if (poll.changed) setStatus("Nouveau texte détecté", "ok");
+          if (poll.changed) setStatus(t("ukCbNewTextDetected"), "ok");
         }
       }
       const hist = await api.get_history();
@@ -322,7 +323,7 @@ async function renderClipBoard(body, setStatus, askConfirm) {
     if (!api?.set_app_settings) return;
     const res = await api.set_app_settings(!!clearOnExitEl.checked);
     if (res?.ok) {
-      setStatus(clearOnExitEl.checked ? "Effacer à la sortie : oui" : "Effacer à la sortie : non", "ok");
+      setStatus(clearOnExitEl.checked ? t("ukCbClearOnExitYes") : t("ukCbClearOnExitNo"), "ok");
     }
   });
 
@@ -330,16 +331,16 @@ async function renderClipBoard(body, setStatus, askConfirm) {
     const api = apiNs("utilkit.clipboard");
     if (!api) return;
     const ok = askConfirm
-      ? await askConfirm("Effacer l'historique local (les épinglés sont conservés) ?", "Confirmer")
-      : window.confirm("Effacer l'historique local (les épinglés sont conservés) ?");
+      ? await askConfirm(t("ukCbConfirmClearHist"), t("confirmTitle"))
+      : window.confirm(t("ukCbConfirmClearHist"));
     if (!ok) return;
     const res = await api.clear_history();
     if (res?.ok) {
       const hist = await api.get_history();
       items = hist?.items || [];
       renderHistory();
-      setStatus("Historique effacé", "ok");
-    } else setStatus(res?.error || "Échec", "error");
+      setStatus(t("ukCbHistoryCleared"), "ok");
+    } else setStatus(res?.error || t("commonFail"), "error");
   });
 
   body.querySelector("#cbCopyBtn").addEventListener("click", async () => {
@@ -350,25 +351,25 @@ async function renderClipBoard(body, setStatus, askConfirm) {
     if (res?.ok) {
       body.querySelector("#cbText").value = "";
       currentEl.textContent = t;
-      setStatus("Copié !", "ok");
+      setStatus(t("commonCopiedBang"), "ok");
       await tick();
-    } else setStatus(res?.error || "Échec copie", "error");
+    } else setStatus(res?.error || t("ukCbCopyFail"), "error");
   });
 
   liveEl.addEventListener("change", async () => {
     const api = apiNs("utilkit.clipboard");
     if (!api?.set_live_expand) {
-      setStatus("API indisponible", "error");
+      setStatus(t("commonApiUnavailable"), "error");
       return;
     }
     await api.set_live_expand(!!liveEl.checked);
-    setStatus(liveEl.checked ? "Expansion live activée" : "Expansion live désactivée", "ok");
+    setStatus(liveEl.checked ? t("ukCbLiveOn") : t("ukCbLiveOff"), "ok");
   });
 
   body.querySelector("#cbSnipSave").addEventListener("click", async () => {
     const api = apiNs("utilkit.clipboard");
     if (!api?.save_snippet) {
-      setStatus("API indisponible", "error");
+      setStatus(t("commonApiUnavailable"), "error");
       return;
     }
     const trigger = body.querySelector("#cbSnipTrigger").value.trim();
@@ -377,9 +378,9 @@ async function renderClipBoard(body, setStatus, askConfirm) {
     if (r?.ok) {
       body.querySelector("#cbSnipTrigger").value = "";
       body.querySelector("#cbSnipBody").value = "";
-      setStatus("Snip enregistré", "ok");
+      setStatus(t("ukCbSnipSaved"), "ok");
       await refreshSnippets();
-    } else setStatus(r?.error || "Échec enregistrement snip", "error");
+    } else setStatus(r?.error || t("ukCbSnipSaveFail"), "error");
   });
 
   const api = apiNs("utilkit.clipboard");
@@ -406,29 +407,29 @@ async function renderPassGen(body, setStatus) {
     <div class="panel" style="margin-bottom:8px;">
       <div class="toolbar-row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <select id="pgMode">
-          <option value="password">Mot de passe</option>
-          <option value="passphrase">Phrase de passe</option>
-          <option value="pin">PIN</option>
-          <option value="hex">Hex</option>
-          <option value="pronounceable">Prononçable</option>
+          <option value="password">${esc(t("ukPgModePassword"))}</option>
+          <option value="passphrase">${esc(t("ukPgModePassphrase"))}</option>
+          <option value="pin">${esc(t("ukPgModePin"))}</option>
+          <option value="hex">${esc(t("ukPgModeHex"))}</option>
+          <option value="pronounceable">${esc(t("ukPgModePronounceable"))}</option>
         </select>
-        <label style="display:flex;align-items:center;gap:4px;font-size:0.84rem;">Longueur <input id="pgLen" type="number" min="4" max="128" value="20" style="width:62px;"/></label>
-        <label style="display:flex;align-items:center;gap:4px;font-size:0.84rem;">Nb <input id="pgCount" type="number" min="1" max="20" value="3" style="width:48px;"/></label>
-        <button class="btn accent" id="pgGen">⚡ Générer</button>
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.84rem;">${esc(t("ukPgLength"))} <input id="pgLen" type="number" min="4" max="128" value="20" style="width:62px;"/></label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.84rem;">${esc(t("ukPgCount"))} <input id="pgCount" type="number" min="1" max="20" value="3" style="width:48px;"/></label>
+        <button class="btn accent" id="pgGen">⚡ ${esc(t("ukPgGenerate"))}</button>
       </div>
       <div id="pgOpts" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;font-size:0.84rem;">
         <label><input type="checkbox" id="pgLower" checked/> a–z</label>
         <label><input type="checkbox" id="pgUpper" checked/> A–Z</label>
         <label><input type="checkbox" id="pgDigits" checked/> 0–9</label>
-        <label><input type="checkbox" id="pgSymb" checked/> Symboles</label>
-        <label><input type="checkbox" id="pgAmbi" checked/> Exclure ambigus</label>
+        <label><input type="checkbox" id="pgSymb" checked/> ${esc(t("ukPgSymbols"))}</label>
+        <label><input type="checkbox" id="pgAmbi" checked/> ${esc(t("ukPgExcludeAmbiguous"))}</label>
       </div>
       <div id="pgResults" style="display:flex;flex-direction:column;gap:6px;min-height:32px;"></div>
     </div>
     <div class="panel">
       <div class="toolbar-row" style="margin-bottom:6px;">
-        <input id="pgAnalyze" type="text" placeholder="Analyser un mot de passe…" style="flex:1;"/>
-        <button class="btn" id="pgAnalyzeBtn">Analyser</button>
+        <input id="pgAnalyze" type="text" placeholder="${esc(t("ukPgAnalyzePh"))}" style="flex:1;"/>
+        <button class="btn" id="pgAnalyzeBtn">${esc(t("ukPgAnalyze"))}</button>
       </div>
       <div id="pgAnalyzeResult" class="meta"></div>
     </div>`;
@@ -442,12 +443,21 @@ async function renderPassGen(body, setStatus) {
   }
   modeEl.addEventListener("change", updateOptsVisibility);
 
-  const STRENGTH_FR = { weak: "Faible", fair: "Moyen", strong: "Fort", very_strong: "Très fort", ludicrous: "Extrême" };
+  function strengthLabel(s) {
+    const map = {
+      weak: t("ukPgStrengthWeak"),
+      fair: t("ukPgStrengthFair"),
+      strong: t("ukPgStrengthStrong"),
+      very_strong: t("ukPgStrengthVeryStrong"),
+      ludicrous: t("ukPgStrengthLudicrous"),
+    };
+    return map[s] || s;
+  }
   const STRENGTH_COLOR = { weak: "var(--err,#e03545)", fair: "var(--warn,#f5a623)", strong: "var(--ok,#3dd68c)", very_strong: "var(--ok,#3dd68c)", ludicrous: "var(--ok,#3dd68c)" };
 
   body.querySelector("#pgGen").addEventListener("click", async () => {
     const api = apiNs("utilkit.passgen");
-    if (!api) { setStatus("API indisponible", "error"); return; }
+    if (!api) { setStatus(t("commonApiUnavailable"), "error"); return; }
     const mode = modeEl.value;
     const length = parseInt(body.querySelector("#pgLen").value) || 20;
     const count = parseInt(body.querySelector("#pgCount").value) || 3;
@@ -458,17 +468,17 @@ async function renderPassGen(body, setStatus) {
     const symbols = mode === "password" ? body.querySelector("#pgSymb").checked : false;
     const excludeAmbiguous = body.querySelector("#pgAmbi").checked;
     if (mode === "password" && !lower && !upper && !digits && !symbols) {
-      setStatus("Sélectionnez au moins un jeu de caractères", "error"); return;
+      setStatus(t("ukPgSelectCharset"), "error"); return;
     }
-    setStatus("…");
+    setStatus(t("commonEllipsis"));
     try {
       const res = await api.generate(mode, length, count, lower, upper, digits, symbols, excludeAmbiguous, true);
-      if (!res?.ok) { setStatus("Erreur: " + (res?.error || "?"), "error"); return; }
+      if (!res?.ok) { setStatus(t("commonError", { err: res?.error || "?" }), "error"); return; }
       const items = res?.items || (res?.password ? [res] : []);
       const container = body.querySelector("#pgResults");
       container.innerHTML = items.map(it => {
         const s = it.strength || "";
-        const sLabel = STRENGTH_FR[s] || s;
+        const sLabel = strengthLabel(s);
         const sColor = STRENGTH_COLOR[s] || "var(--muted)";
         return `
           <div style="display:flex;align-items:center;gap:8px;background:var(--bg0);border-radius:8px;border:1px solid var(--border);padding:6px 10px;">
@@ -481,7 +491,7 @@ async function renderPassGen(body, setStatus) {
         btn.addEventListener("click", async () => {
           const a = apiNs("utilkit.passgen");
           if (a) await a.copy_text(btn.getAttribute("data-pw"));
-          setStatus("Copié !", "ok"); setTimeout(() => setStatus(""), 1500);
+          setStatus(t("commonCopiedBang"), "ok"); setTimeout(() => setStatus(""), 1500);
         });
       });
       setStatus("");
@@ -495,9 +505,9 @@ async function renderPassGen(body, setStatus) {
     try {
       const res = await api.analyze(text);
       const s = res?.strength || "";
-      const sLabel = STRENGTH_FR[s] || s;
+      const sLabel = strengthLabel(s);
       body.querySelector("#pgAnalyzeResult").textContent =
-        res?.ok ? `Force : ${sLabel} · ${res.entropyBits}b · longueur ${res.length} · charset ~${res.charsetSize}` : (res?.error || "?");
+        res?.ok ? t("ukPgAnalyzeResult", { strength: sLabel, bits: res.entropyBits, len: res.length, charset: res.charsetSize }) : (res?.error || "?");
     } catch (e) { setStatus(String(e), "error"); }
   });
 }
@@ -506,7 +516,7 @@ async function renderHotkeyList(body, setStatus) {
   body.innerHTML = `
     <div class="panel flex-fill">
       <div class="toolbar-row" style="padding:10px 14px 8px;border-bottom:1px solid var(--border);">
-        <input id="hkSearch" type="search" placeholder="Filtrer…" style="flex:1;max-width:260px;"/>
+        <input id="hkSearch" type="search" placeholder="${esc(t("commonFilter"))}" style="flex:1;max-width:260px;"/>
         <button class="btn ghost" id="hkRefresh" style="margin-left:auto;">🔄</button>
       </div>
       <div class="table-wrap" id="hkTable"></div>
@@ -516,13 +526,13 @@ async function renderHotkeyList(body, setStatus) {
 
   async function load() {
     const api = apiNs("utilkit.hotkeylist");
-    if (!api) { setStatus("API indisponible", "error"); return; }
-    setStatus("…");
+    if (!api) { setStatus(t("commonApiUnavailable"), "error"); return; }
+    setStatus(t("commonEllipsis"));
     try {
       const res = await api.list_hotkeys();
       allRows = res?.hotkeys || [];
       render(body.querySelector("#hkSearch").value);
-      setStatus(res?.ok ? "" : (res?.error || "Erreur"), res?.ok ? "" : "error");
+      setStatus(res?.ok ? "" : (res?.error || t("commonError", { err: "?" })), res?.ok ? "" : "error");
     } catch (e) { setStatus(String(e), "error"); }
   }
 
@@ -530,8 +540,8 @@ async function renderHotkeyList(body, setStatus) {
     const q = (filter || "").toLowerCase();
     const rows = q ? allRows.filter(r => (r.combo+r.action+r.actionFr).toLowerCase().includes(q)) : allRows;
     const tableEl = body.querySelector("#hkTable");
-    if (!rows.length) { tableEl.innerHTML = '<p class="empty-state">Aucun raccourci</p>'; return; }
-    tableEl.innerHTML = `<table class="data"><thead><tr><th>Raccourci</th><th>Action</th><th>Source</th></tr></thead><tbody>
+    if (!rows.length) { tableEl.innerHTML = '<p class="empty-state">' + esc(t("ukHkEmpty")) + '</p>'; return; }
+    tableEl.innerHTML = `<table class="data"><thead><tr><th>${esc(t("ukHkColShortcut"))}</th><th>${esc(t("ukHkColAction"))}</th><th>${esc(t("ukHkColSource"))}</th></tr></thead><tbody>
       ${rows.map(r => `<tr>
         <td><code style="font-family:var(--mono,monospace);font-size:0.8rem;">${esc(r.combo||"")}</code></td>
         <td>${esc(r.actionFr || r.action || "")}</td>
@@ -552,18 +562,18 @@ async function renderFocusBlock(body, setStatus) {
       <div class="card hub-skel" style="height:80px;"></div>
     </div>
     <div class="panel" style="margin-bottom:8px;">
-      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">Configuration</div>
+      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">${esc(t("ukFbConfig"))}</div>
       <div class="toolbar-row" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-        <label style="display:flex;align-items:center;gap:4px;font-size:0.84rem;">Travail (min) <input id="fbWork" type="number" min="1" max="180" value="25" style="width:62px;"/></label>
-        <label style="display:flex;align-items:center;gap:4px;font-size:0.84rem;">Pause (min) <input id="fbBreak" type="number" min="1" max="60" value="5" style="width:62px;"/></label>
-        <button class="btn accent" id="fbSaveCfg">Enregistrer</button>
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.84rem;">${esc(t("ukFbWorkMin"))} <input id="fbWork" type="number" min="1" max="180" value="25" style="width:62px;"/></label>
+        <label style="display:flex;align-items:center;gap:4px;font-size:0.84rem;">${esc(t("ukFbBreakMin"))} <input id="fbBreak" type="number" min="1" max="60" value="5" style="width:62px;"/></label>
+        <button class="btn accent" id="fbSaveCfg">${esc(t("commonSave"))}</button>
       </div>
-      <div style="font-size:0.82rem;margin-bottom:6px;color:var(--muted);">Domaines bloqués (1 par ligne)</div>
+      <div style="font-size:0.82rem;margin-bottom:6px;color:var(--muted);">${esc(t("ukFbBlockedDomains"))}</div>
       <textarea id="fbDomains" style="width:100%;height:80px;resize:vertical;background:var(--bg1);border:1px solid var(--border);border-radius:8px;padding:8px;color:var(--text);font:inherit;font-size:0.82rem;font-family:var(--mono,monospace);" placeholder="exemple.com&#10;facebook.com&#10;youtube.com"></textarea>
     </div>
     <div class="toolbar-row">
-      <button class="btn accent" id="fbEnable">▶ Activer le blocage</button>
-      <button class="btn danger" id="fbDisable">■ Désactiver le blocage</button>
+      <button class="btn accent" id="fbEnable">▶ ${esc(t("ukFbEnable"))}</button>
+      <button class="btn danger" id="fbDisable">■ ${esc(t("ukFbDisable"))}</button>
     </div>`;
 
   async function loadStatus() {
@@ -575,11 +585,11 @@ async function renderFocusBlock(body, setStatus) {
       const isBlocked = res?.blocked;
       body.querySelector("#fbCards").innerHTML = `
         <div class="card">
-          <span class="label">Statut</span>
-          <span class="value" style="color:${isBlocked ? "var(--ok,#3dd68c)" : "var(--muted)"}">${isBlocked ? "🔒 Actif" : "⬜ Inactif"}</span>
+          <span class="label">${esc(t("ukFbStatus"))}</span>
+          <span class="value" style="color:${isBlocked ? "var(--ok,#3dd68c)" : "var(--muted)"}">${isBlocked ? "🔒 " + esc(t("ukFbActive")) : "⬜ " + esc(t("ukFbInactive"))}</span>
         </div>
         <div class="card">
-          <span class="label">Domaines</span>
+          <span class="label">${esc(t("ukFbDomains"))}</span>
           <span class="value">${esc(String(res?.domainCount ?? "—"))}</span>
         </div>`;
       if (cfg?.ok && cfg.config) {
@@ -593,13 +603,13 @@ async function renderFocusBlock(body, setStatus) {
 
   async function guardedAction(action, fn) {
     const api = apiNs("utilkit.focusblock");
-    if (!api) { setStatus("API indisponible", "error"); return; }
+    if (!api) { setStatus(t("commonApiUnavailable"), "error"); return; }
     const prep = await api.prepare_action(action, {});
-    if (!prep?.ok || !prep.token) { setStatus("Confirmation refusée", "error"); return; }
-    setStatus("…");
+    if (!prep?.ok || !prep.token) { setStatus(t("commonConfirmDenied"), "error"); return; }
+    setStatus(t("commonEllipsis"));
     try {
       const res = await fn(prep.token);
-      setStatus(res?.ok ? "OK" : ("Erreur: " + (res?.error||"?")), res?.ok ? "ok" : "error");
+      setStatus(res?.ok ? t("commonOk") : t("commonError", { err: res?.error || "?" }), res?.ok ? "ok" : "error");
       await loadStatus();
     } catch (e) { setStatus(String(e), "error"); }
   }
@@ -612,11 +622,11 @@ async function renderFocusBlock(body, setStatus) {
     const breakMin = parseInt(body.querySelector("#fbBreak").value, 10) || 5;
     const payload = { workMin, breakMin, domains };
     const prep = await api.prepare_action("set_config", payload);
-    if (!prep?.ok || !prep.token) { setStatus("Confirmation refusée", "error"); return; }
-    setStatus("…");
+    if (!prep?.ok || !prep.token) { setStatus(t("commonConfirmDenied"), "error"); return; }
+    setStatus(t("commonEllipsis"));
     try {
       const res = await api.set_config(workMin, breakMin, domains, prep.token);
-      setStatus(res?.ok ? "Configuration enregistrée" : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+      setStatus(res?.ok ? t("ukFbConfigSaved") : t("commonError", { err: res?.error || "?" }), res?.ok ? "ok" : "error");
       setTimeout(() => setStatus(""), 2500);
       await loadStatus();
     } catch (e) { setStatus(String(e), "error"); }
@@ -634,18 +644,18 @@ async function renderLinkKit(body, setStatus) {
   body.innerHTML = `
     <div class="panel" style="margin-bottom:8px;">
       <div class="toolbar-row" style="margin-bottom:8px;">
-        <button class="btn accent" id="lkScan">🔍 Scanner les raccourcis brisés</button>
+        <button class="btn accent" id="lkScan">🔍 ${esc(t("ukLkScanBroken"))}</button>
         <span id="lkCount" class="meta" style="margin-left:10px;"></span>
       </div>
       <div class="table-wrap" id="lkTable" style="max-height:180px;overflow:auto;"></div>
     </div>
     <div class="panel">
-      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">Créer un raccourci .lnk</div>
+      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">${esc(t("ukLkCreateTitle"))}</div>
       <div style="display:grid;gap:6px;">
-        <input id="lkTarget" type="text" placeholder="Cible (chemin exe/dossier)"/>
-        <input id="lkDest" type="text" placeholder="Chemin de destination (.lnk)"/>
-        <input id="lkArgs" type="text" placeholder="Arguments (optionnel)"/>
-        <button class="btn accent" id="lkCreate">Créer le raccourci</button>
+        <input id="lkTarget" type="text" placeholder="${esc(t("ukLkTargetPh"))}"/>
+        <input id="lkDest" type="text" placeholder="${esc(t("ukLkDestPh"))}"/>
+        <input id="lkArgs" type="text" placeholder="${esc(t("ukLkArgsPh"))}"/>
+        <button class="btn accent" id="lkCreate">${esc(t("ukLkCreate"))}</button>
       </div>
     </div>`;
 
@@ -654,19 +664,19 @@ async function renderLinkKit(body, setStatus) {
 
   body.querySelector("#lkScan").addEventListener("click", async () => {
     const api = apiNs("utilkit.linkkit");
-    if (!api) { setStatus("API indisponible", "error"); return; }
-    setStatus("Scan en cours…");
+    if (!api) { setStatus(t("commonApiUnavailable"), "error"); return; }
+    setStatus(t("ukLkScanning"));
     try {
       const res = await api.scan_broken();
       brokenList = res?.broken || res?.shortcuts || [];
       const count = brokenList.length;
-      body.querySelector("#lkCount").textContent = `${count} brisé(s)`;
-      if (!count) { tableEl.innerHTML = '<p class="empty-state">Aucun raccourci brisé</p>'; setStatus("Propre ✓", "ok"); return; }
-      tableEl.innerHTML = `<table class="data"><thead><tr><th>Raccourci</th><th>Cible manquante</th><th></th></tr></thead><tbody>
+      body.querySelector("#lkCount").textContent = t("ukLkBrokenCount", { n: count });
+      if (!count) { tableEl.innerHTML = '<p class="empty-state">' + esc(t("ukLkNoBroken")) + '</p>'; setStatus(t("ukLkClean"), "ok"); return; }
+      tableEl.innerHTML = `<table class="data"><thead><tr><th>${esc(t("ukLkColShortcut"))}</th><th>${esc(t("ukLkColMissingTarget"))}</th><th></th></tr></thead><tbody>
         ${brokenList.map(s => `<tr>
           <td class="wrap">${esc((s.name||s.path||"").slice(0,60))}</td>
           <td class="meta wrap">${esc((s.target||s.targetPath||"").slice(0,60))}</td>
-          <td><button class="action-btn danger" data-path="${esc(s.path||s.lnk||"")}">🗑 Supprimer</button></td>
+          <td><button class="action-btn danger" data-path="${esc(s.path||s.lnk||"")}">🗑 ${esc(t("commonDelete"))}</button></td>
         </tr>`).join("")}
       </tbody></table>`;
       tableEl.querySelectorAll("[data-path]").forEach(btn => {
@@ -674,15 +684,15 @@ async function renderLinkKit(body, setStatus) {
           const a = apiNs("utilkit.linkkit");
           if (!a) return;
           const p = btn.getAttribute("data-path");
-          if (!window.confirm(`Supprimer le raccourci :\n${p} ?`)) return;
-          setStatus("Suppression…");
+          if (!window.confirm(t("ukLkConfirmDelete", { path: p }))) return;
+          setStatus(t("ukLkDeleting"));
           const prep = await a.prepare_action("delete_shortcut", { path: p });
           if (!prep?.ok || !prep.token) {
-            setStatus("Confirmation refusée: " + (prep?.error || "?"), "error");
+            setStatus(t("commonConfirmDeniedErr", { err: prep?.error || "?" }), "error");
             return;
           }
           const r = await a.delete_shortcut(p, prep.token);
-          setStatus(r?.ok ? "Supprimé" : ("Erreur: "+(r?.error||"?")), r?.ok ? "ok" : "error");
+          setStatus(r?.ok ? t("ukLkDeleted") : t("commonError", { err: r?.error || "?" }), r?.ok ? "ok" : "error");
           btn.closest("tr").remove();
         });
       });
@@ -696,18 +706,18 @@ async function renderLinkKit(body, setStatus) {
     const target = body.querySelector("#lkTarget").value.trim();
     const dest = body.querySelector("#lkDest").value.trim();
     const args = body.querySelector("#lkArgs").value.trim();
-    if (!target || !dest) { setStatus("Cible et destination requis", "error"); return; }
-    if (!window.confirm(`Créer le raccourci ?\n${dest}`)) return;
-    setStatus("Création…");
+    if (!target || !dest) { setStatus(t("ukLkTargetDestRequired"), "error"); return; }
+    if (!window.confirm(t("ukLkConfirmCreate", { path: dest }))) return;
+    setStatus(t("ukLkCreating"));
     try {
       const payload = { link_path: dest, target, arguments: args, workdir: "" };
       const prep = await api.prepare_action("create_lnk", payload);
       if (!prep?.ok || !prep.token) {
-        setStatus("Confirmation refusée: " + (prep?.error || "?"), "error");
+        setStatus(t("commonConfirmDeniedErr", { err: prep?.error || "?" }), "error");
         return;
       }
       const res = await api.create_lnk(dest, target, args, "", prep.token);
-      setStatus(res?.ok ? "Raccourci créé ✓" : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+      setStatus(res?.ok ? t("ukLkCreated") : t("commonError", { err: res?.error || "?" }), res?.ok ? "ok" : "error");
       if (res?.ok) { body.querySelector("#lkTarget").value = ""; body.querySelector("#lkDest").value = ""; }
     } catch (e) { setStatus(String(e), "error"); }
   });
@@ -720,13 +730,13 @@ async function renderTradX(body, setStatus) {
         <select id="txSrc" style="width:120px;"><option value="auto">Auto</option></select>
         <span style="color:var(--muted);">→</span>
         <select id="txDst" style="width:120px;"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option></select>
-        <button class="btn accent" id="txTranslate" style="margin-left:auto;">Traduire</button>
+        <button class="btn accent" id="txTranslate" style="margin-left:auto;">${esc(t("ukTxTranslate"))}</button>
       </div>
-      <textarea id="txInput" style="width:100%;height:80px;resize:vertical;background:var(--bg1);border:1px solid var(--border);border-radius:8px;padding:8px;color:var(--text);font:inherit;font-size:0.85rem;" placeholder="Texte à traduire…"></textarea>
-      <div style="margin-top:10px;font-size:0.72rem;color:var(--muted);margin-bottom:4px;">Résultat</div>
+      <textarea id="txInput" style="width:100%;height:80px;resize:vertical;background:var(--bg1);border:1px solid var(--border);border-radius:8px;padding:8px;color:var(--text);font:inherit;font-size:0.85rem;" placeholder="${esc(t("ukTxPlaceholder"))}"></textarea>
+      <div style="margin-top:10px;font-size:0.72rem;color:var(--muted);margin-bottom:4px;">${esc(t("ukTxResult"))}</div>
       <div id="txResult" style="background:var(--bg0);border:1px solid var(--border);border-radius:8px;padding:10px;min-height:60px;font-size:0.88rem;white-space:pre-wrap;"></div>
       <div class="toolbar-row" style="margin-top:6px;">
-        <button class="btn ghost" id="txCopy">📋 Copier le résultat</button>
+        <button class="btn ghost" id="txCopy">📋 ${esc(t("ukTxCopyResult"))}</button>
       </div>
     </div>`;
 
@@ -752,22 +762,21 @@ async function renderTradX(body, setStatus) {
 
   body.querySelector("#txTranslate").addEventListener("click", async () => {
     const api = apiNs("utilkit.tradx");
-    if (!api) { setStatus("API indisponible", "error"); return; }
+    if (!api) { setStatus(t("commonApiUnavailable"), "error"); return; }
     const text = inputEl.value.trim();
     if (!text) return;
-    setStatus("Traduction…");
+    setStatus(t("ukTxTranslating"));
     try {
       const res = await api.translate_text(text, srcEl.value, dstEl.value);
-      // API returns { ok, text, source, target, engine } — also handle legacy keys
-      resultEl.textContent = res?.ok ? (res.text || res.result || res.translated || "") : ("Erreur: " + (res?.error||"?"));
-      setStatus(res?.ok ? "" : "Erreur", res?.ok ? "" : "error");
+      resultEl.textContent = res?.ok ? (res.text || res.result || res.translated || "") : t("commonError", { err: res?.error || "?" });
+      setStatus(res?.ok ? "" : t("commonError", { err: "?" }), res?.ok ? "" : "error");
     } catch (e) { setStatus(String(e), "error"); }
   });
 
   body.querySelector("#txCopy").addEventListener("click", () => {
     const t = resultEl.textContent;
     if (t) navigator.clipboard?.writeText(t).catch(() => {});
-    setStatus("Copié", "ok"); setTimeout(() => setStatus(""), 1500);
+    setStatus(t("commonCopied"), "ok"); setTimeout(() => setStatus(""), 1500);
   });
 
   await loadLangs();
@@ -776,24 +785,24 @@ async function renderTradX(body, setStatus) {
 async function renderPdfKit(body, setStatus) {
   body.innerHTML = `
     <div class="panel" style="margin-bottom:8px;">
-      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">Fusionner des PDFs</div>
+      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">${esc(t("ukPdfMergeTitle"))}</div>
       <div class="toolbar-row" style="flex-wrap:wrap;gap:6px;">
-        <button class="btn" id="pdfPickFiles">📂 Sélectionner PDFs</button>
-        <span id="pdfFileCount" class="meta">0 fichier(s)</span>
-        <button class="btn" id="pdfPickSave" style="margin-left:auto;">💾 Destination…</button>
-        <button class="btn accent" id="pdfMerge">⚡ Fusionner</button>
+        <button class="btn" id="pdfPickFiles">📂 ${esc(t("ukPdfPickFiles"))}</button>
+        <span id="pdfFileCount" class="meta">${esc(t("ukPdfFileCount", { n: 0 }))}</span>
+        <button class="btn" id="pdfPickSave" style="margin-left:auto;">💾 ${esc(t("ukPdfPickSave"))}</button>
+        <button class="btn accent" id="pdfMerge">⚡ ${esc(t("ukPdfMerge"))}</button>
       </div>
       <div id="pdfFileList" class="meta" style="margin-top:6px;font-family:var(--mono,monospace);white-space:pre-wrap;max-height:80px;overflow:auto;"></div>
     </div>
     <div class="panel" style="margin-bottom:8px;">
-      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">Diviser / Compresser un PDF</div>
+      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">${esc(t("ukPdfSplitTitle"))}</div>
       <div class="toolbar-row" style="flex-wrap:wrap;gap:6px;">
-        <button class="btn" id="pdfPickSrc">📄 Choisir PDF</button>
+        <button class="btn" id="pdfPickSrc">📄 ${esc(t("ukPdfPickSrc"))}</button>
         <span id="pdfSrcName" class="meta">—</span>
-        <button class="btn" id="pdfPickDest">📁 Dossier sortie</button>
+        <button class="btn" id="pdfPickDest">📁 ${esc(t("ukPdfPickDestFolder"))}</button>
         <span id="pdfDestName" class="meta">—</span>
-        <button class="btn accent" id="pdfSplit">✂ Diviser</button>
-        <button class="btn" id="pdfCompress">🗜 Compresser</button>
+        <button class="btn accent" id="pdfSplit">✂ ${esc(t("ukPdfSplit"))}</button>
+        <button class="btn" id="pdfCompress">🗜 ${esc(t("ukPdfCompress"))}</button>
       </div>
     </div>`;
 
@@ -808,7 +817,7 @@ async function renderPdfKit(body, setStatus) {
     const r = await api.pick_files();
     if (r?.ok && r.paths?.length) {
       selectedPaths = r.paths;
-      body.querySelector("#pdfFileCount").textContent = `${selectedPaths.length} fichier(s)`;
+      body.querySelector("#pdfFileCount").textContent = t("ukPdfFileCount", { n: selectedPaths.length });
       body.querySelector("#pdfFileList").textContent = selectedPaths.map(p => p.split(/[/\\]/).pop()).join("\n");
     }
   });
@@ -820,11 +829,11 @@ async function renderPdfKit(body, setStatus) {
   });
   body.querySelector("#pdfMerge").addEventListener("click", async () => {
     const api = apiNs("utilkit.pdfkit");
-    if (!api || !selectedPaths.length || !savePath) { setStatus("Sélectionnez les PDFs et la destination", "error"); return; }
-    setStatus("Fusion…");
+    if (!api || !selectedPaths.length || !savePath) { setStatus(t("ukPdfSelectFilesDest"), "error"); return; }
+    setStatus(t("ukPdfMerging"));
     try {
       const res = await api.merge_pdfs(selectedPaths, savePath);
-      setStatus(res?.ok ? `Fusionné → ${(savePath).split(/[/\\]/).pop()}` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+      setStatus(res?.ok ? t("ukPdfMerged", { name: (savePath).split(/[/\\]/).pop() }) : t("commonError", { err: res?.error || "?" }), res?.ok ? "ok" : "error");
     } catch (e) { setStatus(String(e), "error"); }
   });
   body.querySelector("#pdfPickSrc").addEventListener("click", async () => {
@@ -841,24 +850,24 @@ async function renderPdfKit(body, setStatus) {
   });
   body.querySelector("#pdfSplit").addEventListener("click", async () => {
     const api = apiNs("utilkit.pdfkit");
-    if (!api || !srcPath || !destFolder) { setStatus("Choisissez PDF source et dossier", "error"); return; }
-    setStatus("Division…");
+    if (!api || !srcPath || !destFolder) { setStatus(t("ukPdfSelectSrcDest"), "error"); return; }
+    setStatus(t("ukPdfSplitting"));
     try {
       const res = await api.split_pdf(srcPath, destFolder);
-      setStatus(res?.ok ? `${res.count} page(s) extraite(s)` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+      setStatus(res?.ok ? t("ukPdfSplitCount", { n: res.count }) : t("commonError", { err: res?.error || "?" }), res?.ok ? "ok" : "error");
     } catch (e) { setStatus(String(e), "error"); }
   });
   body.querySelector("#pdfCompress").addEventListener("click", async () => {
     const api = apiNs("utilkit.pdfkit");
-    if (!api || !srcPath || !destFolder) { setStatus("Choisissez PDF source et dossier", "error"); return; }
+    if (!api || !srcPath || !destFolder) { setStatus(t("ukPdfSelectSrcDest"), "error"); return; }
     const outPath = destFolder + "\\" + srcPath.split(/[/\\]/).pop().replace(/\.pdf$/i, "_compressed.pdf");
-    setStatus("Compression…");
+    setStatus(t("ukPdfCompressing"));
     try {
       const res = await api.compress_pdf(srcPath, outPath);
       if (res?.ok) {
         const ratio = res.srcSize && res.dstSize ? Math.round((1 - res.dstSize/res.srcSize)*100) : 0;
-        setStatus(`Compressé (${ratio}% de gain)`, "ok");
-      } else setStatus("Erreur: "+(res?.error||"?"), "error");
+        setStatus(t("ukPdfCompressed", { ratio }), "ok");
+      } else setStatus(t("commonError", { err: res?.error || "?" }), "error");
     } catch (e) { setStatus(String(e), "error"); }
   });
 }
@@ -866,24 +875,24 @@ async function renderPdfKit(body, setStatus) {
 async function renderZipTools(body, setStatus) {
   body.innerHTML = `
     <div class="panel" style="margin-bottom:8px;">
-      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">Créer une archive</div>
+      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">${esc(t("ukZtCreateTitle"))}</div>
       <div class="toolbar-row" style="flex-wrap:wrap;gap:6px;">
-        <button class="btn" id="ztPickFolder">📁 Dossier source</button>
+        <button class="btn" id="ztPickFolder">📁 ${esc(t("ukZtPickFolder"))}</button>
         <span id="ztFolderName" class="meta">—</span>
-        <button class="btn" id="ztPickSave" style="margin-left:auto;">💾 Destination…</button>
+        <button class="btn" id="ztPickSave" style="margin-left:auto;">💾 ${esc(t("ukZtPickSave"))}</button>
         <span id="ztArchiveName" class="meta">—</span>
-        <button class="btn accent" id="ztCreate">🗜 Créer</button>
+        <button class="btn accent" id="ztCreate">🗜 ${esc(t("ukZtCreate"))}</button>
       </div>
       <div id="zt7zInfo" class="meta" style="margin-top:6px;"></div>
     </div>
     <div class="panel">
-      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">Extraire une archive</div>
+      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">${esc(t("ukZtExtractTitle"))}</div>
       <div class="toolbar-row" style="flex-wrap:wrap;gap:6px;">
-        <button class="btn" id="ztPickArchive">📦 Choisir archive</button>
+        <button class="btn" id="ztPickArchive">📦 ${esc(t("ukZtPickArchive"))}</button>
         <span id="ztExtArchiveName" class="meta">—</span>
-        <button class="btn" id="ztPickExtDest" style="margin-left:auto;">📁 Dossier destination</button>
+        <button class="btn" id="ztPickExtDest" style="margin-left:auto;">📁 ${esc(t("ukZtPickExtDest"))}</button>
         <span id="ztExtDestName" class="meta">—</span>
-        <button class="btn accent" id="ztExtract">📤 Extraire</button>
+        <button class="btn accent" id="ztExtract">📤 ${esc(t("ukZtExtract"))}</button>
       </div>
     </div>`;
 
@@ -893,7 +902,7 @@ async function renderZipTools(body, setStatus) {
     const api = apiNs("utilkit.ziptools");
     if (!api) return;
     const r = await api.seven_zip_available().catch(() => null);
-    body.querySelector("#zt7zInfo").textContent = r?.available ? "" : "ℹ 7-Zip non trouvé — seul .zip est disponible sans lui";
+    body.querySelector("#zt7zInfo").textContent = r?.available ? "" : t("ukZt7zMissing");
   }
 
   body.querySelector("#ztPickFolder").addEventListener("click", async () => {
@@ -910,20 +919,20 @@ async function renderZipTools(body, setStatus) {
   });
   body.querySelector("#ztCreate").addEventListener("click", async () => {
     const api = apiNs("utilkit.ziptools");
-    if (!api || !folderPath || !archivePath) { setStatus("Sélectionnez dossier et destination", "error"); return; }
-    if (!window.confirm(`Créer l'archive ?\n${archivePath}`)) return;
-    setStatus("Création…");
+    if (!api || !folderPath || !archivePath) { setStatus(t("ukZtSelectFolderDest"), "error"); return; }
+    if (!window.confirm(t("ukZtConfirmCreate", { path: archivePath }))) return;
+    setStatus(t("ukZtCreating"));
     try {
       const prep = await api.prepare_action("create_archive", {
         archive_path: archivePath,
         folder_path: folderPath,
       });
       if (!prep?.ok || !prep.token) {
-        setStatus("Confirmation refusée: " + (prep?.error || "?"), "error");
+        setStatus(t("commonConfirmDeniedErr", { err: prep?.error || "?" }), "error");
         return;
       }
       const res = await api.create_archive(archivePath, folderPath, prep.token);
-      setStatus(res?.ok ? `Archive créée (${res.bytes ? Math.round(res.bytes/1024)+"KB" : ""})` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+      setStatus(res?.ok ? t("ukZtArchiveCreated", { size: res.bytes ? Math.round(res.bytes/1024)+"KB" : "" }) : t("commonError", { err: res?.error || "?" }), res?.ok ? "ok" : "error");
     } catch (e) { setStatus(String(e), "error"); }
   });
   body.querySelector("#ztPickArchive").addEventListener("click", async () => {
@@ -940,20 +949,20 @@ async function renderZipTools(body, setStatus) {
   });
   body.querySelector("#ztExtract").addEventListener("click", async () => {
     const api = apiNs("utilkit.ziptools");
-    if (!api || !extArchivePath || !extDestPath) { setStatus("Sélectionnez archive et dossier de destination", "error"); return; }
-    if (!window.confirm(`Extraire l'archive vers ?\n${extDestPath}`)) return;
-    setStatus("Extraction…");
+    if (!api || !extArchivePath || !extDestPath) { setStatus(t("ukZtSelectArchiveDest"), "error"); return; }
+    if (!window.confirm(t("ukZtConfirmExtract", { path: extDestPath }))) return;
+    setStatus(t("ukZtExtracting"));
     try {
       const prep = await api.prepare_action("extract_archive", {
         archive_path: extArchivePath,
         dest_folder: extDestPath,
       });
       if (!prep?.ok || !prep.token) {
-        setStatus("Confirmation refusée: " + (prep?.error || "?"), "error");
+        setStatus(t("commonConfirmDeniedErr", { err: prep?.error || "?" }), "error");
         return;
       }
       const res = await api.extract_archive(extArchivePath, extDestPath, prep.token);
-      setStatus(res?.ok ? `Extrait vers ${extDestPath.split(/[/\\]/).pop()}` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+      setStatus(res?.ok ? t("ukZtExtracted", { name: extDestPath.split(/[/\\]/).pop() }) : t("commonError", { err: res?.error || "?" }), res?.ok ? "ok" : "error");
     } catch (e) { setStatus(String(e), "error"); }
   });
 
@@ -962,37 +971,25 @@ async function renderZipTools(body, setStatus) {
 
 async function renderRenamer(body, setStatus) {
   const MODES = [
-    {
-      id: "batch",
-      label: "Lot entier",
-      hint: "Renomme TOUS les fichiers du dossier : Nom_001, Nom_002… (extension conservée). Aucun texte à chercher.",
-    },
-    {
-      id: "prefix_suffix",
-      label: "Préfixe / Suffixe",
-      hint: "Ajoute un préfixe et/ou un suffixe à tous les fichiers (extension conservée).",
-    },
-    {
-      id: "replace",
-      label: "Remplacer",
-      hint: "Remplace un texte au milieu du nom (uniquement les fichiers qui contiennent le motif).",
-    },
-    { id: "regex", label: "Regex", hint: "Substitution regex Python (re.sub) sur le nom complet." },
-    { id: "date_prefix", label: "Préfixe date", hint: "Préfixe YYYY-MM-DD_ selon la date de modification (tout le lot)." },
-    { id: "numbering", label: "Modèle {n}", hint: "Modèle libre avec {n} ou {n:03d} pour tout le lot." },
+    { id: "batch", label: t("ukRnModeBatch"), hint: t("ukRnModeBatchHint") },
+    { id: "prefix_suffix", label: t("ukRnModePrefixSuffix"), hint: t("ukRnModePrefixSuffixHint") },
+    { id: "replace", label: t("ukRnModeReplace"), hint: t("ukRnModeReplaceHint") },
+    { id: "regex", label: t("ukRnModeRegex"), hint: t("ukRnModeRegexHint") },
+    { id: "date_prefix", label: t("ukRnModeDatePrefix"), hint: t("ukRnModeDatePrefixHint") },
+    { id: "numbering", label: t("ukRnModeNumbering"), hint: t("ukRnModeNumberingHint") },
   ];
 
   body.innerHTML = `
     <div class="panel hub-inhub-scroll" style="margin-bottom:8px;">
-      <p class="meta" style="margin:0 0 10px">Renommage par lot — tous les fichiers du dossier, ou remplacement ciblé</p>
+      <p class="meta" style="margin:0 0 10px">${esc(t("ukRnBlurb"))}</p>
       <div class="toolbar-row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-        <button type="button" class="btn" id="rnPickFolder">Dossier</button>
+        <button type="button" class="btn" id="rnPickFolder">${esc(t("ukRnFolder"))}</button>
         <span id="rnFolderName" class="meta">—</span>
-        <button type="button" class="btn accent" id="rnPreview" style="margin-left:auto">Aperçu</button>
-        <button type="button" class="btn danger" id="rnApply" disabled>Renommer</button>
-        <button type="button" class="btn" id="rnUndo" title="Annuler le dernier lot">Annuler lot</button>
+        <button type="button" class="btn accent" id="rnPreview" style="margin-left:auto">${esc(t("ukRnPreview"))}</button>
+        <button type="button" class="btn danger" id="rnApply" disabled>${esc(t("ukRnRename"))}</button>
+        <button type="button" class="btn" id="rnUndo" title="${esc(t("ukRnUndoBatch"))}">${esc(t("ukRnUndoBatch"))}</button>
       </div>
-      <div class="toolbar-row" id="rnModeBar" style="flex-wrap:wrap;gap:6px;margin-bottom:10px;" role="tablist" aria-label="Mode Renamer">
+      <div class="toolbar-row" id="rnModeBar" style="flex-wrap:wrap;gap:6px;margin-bottom:10px;" role="tablist" aria-label="${esc(t("ukRnModeAria"))}">
         ${MODES.map(
           (m, i) =>
             `<button type="button" class="btn rn-mode-btn${i === 0 ? " accent" : ""}" data-mode="${m.id}" aria-pressed="${i === 0 ? "true" : "false"}">${esc(
@@ -1025,51 +1022,51 @@ async function renderRenamer(body, setStatus) {
     if (mode === "batch") {
       optionsEl.innerHTML = `
         <label class="meta" style="display:flex;flex-direction:column;gap:4px;min-width:180px;flex:1.4">
-          Nom du lot
-          <input id="rnBatchBase" type="text" placeholder="ex. x3D ou Vacances" autocomplete="off" />
+          ${esc(t("ukRnBatchName"))}
+          <input id="rnBatchBase" type="text" placeholder="${esc(t("ukRnBatchNamePh"))}" autocomplete="off" />
         </label>
         <label class="meta" style="display:flex;flex-direction:column;gap:4px;width:88px">
-          Chiffres
+          ${esc(t("ukRnDigits"))}
           <input id="rnBatchPad" type="number" min="1" max="6" value="3" />
         </label>
         <label class="meta" style="display:flex;flex-direction:column;gap:4px;width:88px">
-          Début
+          ${esc(t("ukRnStart"))}
           <input id="rnBatchStart" type="number" min="0" max="999999" value="1" />
         </label>
         <label class="meta" style="display:flex;flex-direction:column;gap:4px;width:72px">
-          Séparateur
+          ${esc(t("ukRnSeparator"))}
           <input id="rnBatchSep" type="text" value="_" maxlength="8" />
         </label>`;
     } else if (mode === "prefix_suffix") {
       optionsEl.innerHTML = `
         <label class="meta" style="display:flex;flex-direction:column;gap:4px;min-width:140px;flex:1">
-          Préfixe
-          <input id="rnPrefix" type="text" placeholder="ex. NEW_" autocomplete="off" />
+          ${esc(t("ukRnPrefix"))}
+          <input id="rnPrefix" type="text" placeholder="${esc(t("ukRnPrefixPh"))}" autocomplete="off" />
         </label>
         <label class="meta" style="display:flex;flex-direction:column;gap:4px;min-width:140px;flex:1">
-          Suffixe
-          <input id="rnSuffix" type="text" placeholder="ex. _v2" autocomplete="off" />
+          ${esc(t("ukRnSuffix"))}
+          <input id="rnSuffix" type="text" placeholder="${esc(t("ukRnSuffixPh"))}" autocomplete="off" />
         </label>`;
     } else if (mode === "replace" || mode === "regex") {
       optionsEl.innerHTML = `
         <label class="meta" style="display:flex;flex-direction:column;gap:4px;min-width:160px;flex:1.2">
-          ${mode === "regex" ? "Motif regex" : "Chercher (texte au milieu)"}
+          ${mode === "regex" ? esc(t("ukRnPatternRegex")) : esc(t("ukRnPatternSearch"))}
           <input id="rnPattern" type="text" placeholder="${
-            mode === "regex" ? "ex. Capture.*" : "ex. Capture d'écran"
+            esc(mode === "regex" ? t("ukRnPatternPhRegex") : t("ukRnPatternPhSearch"))
           }" autocomplete="off" />
         </label>
         <label class="meta" style="display:flex;flex-direction:column;gap:4px;min-width:160px;flex:1">
-          Remplacer par
-          <input id="rnReplace" type="text" placeholder="ex. Shot" autocomplete="off" />
+          ${esc(t("ukRnReplaceWith"))}
+          <input id="rnReplace" type="text" placeholder="${esc(t("ukRnReplacePh"))}" autocomplete="off" />
         </label>`;
     } else if (mode === "numbering") {
       optionsEl.innerHTML = `
         <label class="meta" style="display:flex;flex-direction:column;gap:4px;min-width:220px;flex:1">
-          Modèle
-          <input id="rnTemplate" type="text" placeholder="photo_{n:03d}" autocomplete="off" />
+          ${esc(t("ukRnTemplate"))}
+          <input id="rnTemplate" type="text" placeholder="${esc(t("ukRnTemplatePh"))}" autocomplete="off" />
         </label>`;
     } else {
-      optionsEl.innerHTML = `<span class="meta">Aucun paramètre — aperçu pour voir le préfixe date sur tout le lot.</span>`;
+      optionsEl.innerHTML = `<span class="meta">${esc(t("ukRnNoParams"))}</span>`;
     }
   }
 
@@ -1136,39 +1133,39 @@ async function renderRenamer(body, setStatus) {
   body.querySelector("#rnPickFolder").addEventListener("click", async () => {
     const api = apiNs("utilkit.renamer");
     if (!api?.pick_folder) {
-      setStatus("API utilkit.renamer indisponible", "error");
+      setStatus(t("ukRnApiUnavailable"), "error");
       return;
     }
     const r = await api.pick_folder();
     if (r?.ok && r.path) {
       folderPath = r.path;
       body.querySelector("#rnFolderName").textContent = folderPath.split(/[/\\]/).pop();
-      setStatus("Dossier : " + folderPath, "ok");
+      setStatus(t("ukRnFolderSelected", { path: folderPath }), "ok");
     } else if (r && r.ok === false) {
-      setStatus(r.error || "Sélection annulée", "error");
+      setStatus(r.error || t("ukRnSelectCancelled"), "error");
     }
   });
 
   body.querySelector("#rnPreview").addEventListener("click", async () => {
     const api = apiNs("utilkit.renamer");
     if (!api?.preview_rename) {
-      setStatus("API preview_rename indisponible", "error");
+      setStatus(t("commonApiUnavailable"), "error");
       return;
     }
     if (!folderPath) {
-      setStatus("Choisissez un dossier", "error");
+      setStatus(t("ukRnSelectFolder"), "error");
       return;
     }
     const opts = getOptions();
     if (opts.uiMode === "batch" && !(body.querySelector("#rnBatchBase")?.value || "").trim()) {
-      setStatus("Indiquez le nom du lot (ex. x3D)", "error");
+      setStatus(t("ukRnEnterBatchName"), "error");
       return;
     }
     if ((opts.mode === "replace" || opts.mode === "regex") && !opts.pattern.trim()) {
-      setStatus("Mode Remplacer : indiquez le texte à chercher — ou utilisez « Lot entier » pour tout le dossier", "error");
+      setStatus(t("ukRnEnterSearchText"), "error");
       return;
     }
-    setStatus("Aperçu…");
+    setStatus(t("ukRnPreviewing"));
     try {
       const res = await api.preview_rename(
         folderPath,
@@ -1180,30 +1177,30 @@ async function renderRenamer(body, setStatus) {
         opts.batchStart || 1
       );
       if (res && res.ok === false) {
-        setStatus(res.error || "Échec aperçu", "error");
+        setStatus(res.error || t("ukRnPreviewFail"), "error");
         return;
       }
       previewItems = res?.ops || res?.items || res?.renames || [];
       const applicable = res?.applicable ?? previewItems.filter((r) => r.changed && !r.skip).length;
       const tableEl = body.querySelector("#rnPreviewTable");
       if (!previewItems.length) {
-        tableEl.innerHTML = '<p class="empty-state">Aucun fichier trouvé dans ce dossier</p>';
-        setStatus("Dossier vide", "error");
+        tableEl.innerHTML = '<p class="empty-state">' + esc(t("ukRnEmptyFolder")) + '</p>';
+        setStatus(t("ukRnFolderEmpty"), "error");
         return;
       }
       if (applicable === 0) {
         tableEl.innerHTML =
           opts.uiMode === "batch"
-            ? '<p class="empty-state">Aucun renommage applicable (noms déjà identiques ou collisions).</p>'
-            : '<p class="empty-state">Aucun fichier à renommer — le motif n’apparaît peut‑être pas dans les noms. Pour tout le dossier, utilisez « Lot entier ».</p>';
+            ? '<p class="empty-state">' + esc(t("ukRnNoApplicableBatch")) + '</p>'
+            : '<p class="empty-state">' + esc(t("ukRnNoApplicableSearch")) + '</p>';
         body.querySelector("#rnApply").disabled = true;
         setStatus(
-          opts.uiMode === "batch" ? "Aucun changement" : "Aucun changement (vérifiez « Chercher » ou passez en Lot entier)",
+          opts.uiMode === "batch" ? t("ukRnNoChange") : t("ukRnNoChangeSearch"),
           "error"
         );
         return;
       }
-      tableEl.innerHTML = `<table class="data"><thead><tr><th>Avant</th><th style="width:20px;text-align:center;"></th><th>Après</th><th>Note</th></tr></thead><tbody>
+      tableEl.innerHTML = `<table class="data"><thead><tr><th>${esc(t("ukRnColBefore"))}</th><th style="width:20px;text-align:center;"></th><th>${esc(t("ukRnColAfter"))}</th><th>${esc(t("ukRnColNote"))}</th></tr></thead><tbody>
         ${previewItems
           .slice(0, 80)
           .map((r) => {
@@ -1221,9 +1218,11 @@ async function renderRenamer(body, setStatus) {
       </tbody></table>`;
       body.querySelector("#rnApply").disabled = applicable === 0;
       setStatus(
-        `${applicable} fichier(s) à renommer${
-          previewItems.length > applicable ? ` (${previewItems.length - applicable} inchangé(s))` : ""
-        } · mode ${opts.mode}`,
+        t("ukRnPreviewCount", {
+          n: applicable,
+          extra: previewItems.length > applicable ? t("ukRnPreviewExtra", { unchanged: previewItems.length - applicable }) : "",
+          mode: opts.mode,
+        }),
         "ok"
       );
     } catch (e) {
@@ -1236,11 +1235,9 @@ async function renderRenamer(body, setStatus) {
     if (!api?.apply_rename || !previewItems.length) return;
     const toRename = previewItems.filter((r) => r.changed && !r.skip);
     if (!toRename.length) return;
-    const ok = window.confirm(
-      `Renommer ${toRename.length} fichier(s) ?\nVous pourrez annuler le dernier lot via « Annuler lot ».`
-    );
+    const ok = window.confirm(t("ukRnConfirmRename", { n: toRename.length }));
     if (!ok) return;
-    setStatus("Renommage…");
+    setStatus(t("ukRnRenaming"));
     try {
       const prep = await api.prepare_action("apply_rename", {
         count: toRename.length,
@@ -1248,14 +1245,14 @@ async function renderRenamer(body, setStatus) {
         ops: toRename.map((o) => ({ src: o.src || "", dst: o.dst || "" })).slice(0, 200),
       });
       if (!prep?.ok || !prep.token) {
-        setStatus("Confirmation refusée: " + (prep?.error || "?"), "error");
+        setStatus(t("commonConfirmDeniedErr", { err: prep?.error || "?" }), "error");
         return;
       }
       const res = await api.apply_rename(toRename, false, prep.token);
       setStatus(
         res?.ok
-          ? `${res.renamed || toRename.length} fichier(s) renommé(s)`
-          : "Erreur: " + (res?.error || "?"),
+          ? t("ukRnRenamed", { n: res.renamed || toRename.length })
+          : t("commonError", { err: res?.error || "?" }),
         res?.ok ? "ok" : "error"
       );
       body.querySelector("#rnApply").disabled = true;
@@ -1271,19 +1268,19 @@ async function renderRenamer(body, setStatus) {
   body.querySelector("#rnUndo").addEventListener("click", async () => {
     const api = apiNs("utilkit.renamer");
     if (!api?.undo_last_rename) {
-      setStatus("Annulation non disponible", "error");
+      setStatus(t("ukRnUndoUnavailable"), "error");
       return;
     }
-    if (!window.confirm("Annuler le dernier lot de renommages ?")) return;
+    if (!window.confirm(t("ukRnConfirmUndo"))) return;
     try {
       const prep = await api.prepare_action("undo_last_rename", {});
       if (!prep?.ok || !prep.token) {
-        setStatus("Confirmation refusée: " + (prep?.error || "?"), "error");
+        setStatus(t("commonConfirmDeniedErr", { err: prep?.error || "?" }), "error");
         return;
       }
       const res = await api.undo_last_rename(prep.token);
       setStatus(
-        res?.ok ? `Annulé — ${res.count ?? res.restored ?? "?"} fichier(s)` : res?.error || "Échec",
+        res?.ok ? t("ukRnUndone", { n: res.count ?? res.restored ?? "?" }) : res?.error || t("commonFail"),
         res?.ok ? "ok" : "error"
       );
     } catch (e) {
@@ -1300,11 +1297,11 @@ async function renderInboxSort(body, setStatus) {
     </div>
     <div class="panel" style="margin-bottom:8px;">
       <div class="toolbar-row" style="flex-wrap:wrap;gap:8px;">
-        <button class="btn" id="ibPickFolder">📁 Dossier inbox</button>
+        <button class="btn" id="ibPickFolder">📁 ${esc(t("ukIbPickInbox"))}</button>
         <span id="ibFolderName" class="meta">—</span>
-        <button class="btn accent" id="ibPreview" style="margin-left:auto;">👁 Aperçu</button>
-        <button class="btn danger" id="ibSort" disabled>📂 Trier</button>
-        <button class="btn ghost" id="ibUndo" disabled>↩ Annuler</button>
+        <button class="btn accent" id="ibPreview" style="margin-left:auto;">👁 ${esc(t("ukRnPreview"))}</button>
+        <button class="btn danger" id="ibSort" disabled>📂 ${esc(t("ukIbSort"))}</button>
+        <button class="btn ghost" id="ibUndo" disabled>↩ ${esc(t("ukIbUndo"))}</button>
       </div>
     </div>
     <div class="panel flex-fill" style="min-height:80px;">
@@ -1323,28 +1320,28 @@ async function renderInboxSort(body, setStatus) {
       const rules = (cfg?.config?.rules || []).length;
       const canUndo = boot?.canUndo;
       body.querySelector("#ibCards").innerHTML = `
-        <div class="card"><span class="label">Règles configurées</span><span class="value">${esc(String(rules))}</span></div>
-        <div class="card"><span class="label">Annulation dispo</span><span class="value">${canUndo ? "Oui" : "Non"}</span></div>`;
+        <div class="card"><span class="label">${esc(t("ukIbRulesConfigured"))}</span><span class="value">${esc(String(rules))}</span></div>
+        <div class="card"><span class="label">${esc(t("ukIbUndoAvailable"))}</span><span class="value">${canUndo ? esc(t("ukIbYes")) : esc(t("ukIbNo"))}</span></div>`;
       body.querySelector("#ibUndo").disabled = !canUndo;
     } catch (_) {}
   }
 
   body.querySelector("#ibPickFolder").addEventListener("click", async () => {
     const api = apiNs("utilkit.inboxsort");
-    if (!api?.pick_folder) { setStatus("API indisponible", "error"); return; }
+    if (!api?.pick_folder) { setStatus(t("commonApiUnavailable"), "error"); return; }
     const r = await api.pick_folder();
     if (r?.ok && r.path) { folderPath = r.path; body.querySelector("#ibFolderName").textContent = folderPath.split(/[/\\]/).pop(); }
   });
 
   body.querySelector("#ibPreview").addEventListener("click", async () => {
     const api = apiNs("utilkit.inboxsort");
-    if (!api?.preview_sort) { setStatus("API indisponible", "error"); return; }
-    if (!folderPath) { setStatus("Choisissez un dossier inbox", "error"); return; }
-    setStatus("Aperçu du tri…");
+    if (!api?.preview_sort) { setStatus(t("commonApiUnavailable"), "error"); return; }
+    if (!folderPath) { setStatus(t("ukIbSelectInbox"), "error"); return; }
+    setStatus(t("ukIbPreviewing"));
     try {
       const res = await api.preview_sort(folderPath);
       if (res && res.ok === false) {
-        setStatus(res.error || "Échec aperçu", "error");
+        setStatus(res.error || t("ukRnPreviewFail"), "error");
         return;
       }
       previewItems = res?.items || res?.moves || [];
@@ -1352,17 +1349,15 @@ async function renderInboxSort(body, setStatus) {
       const tableEl = body.querySelector("#ibTable");
       if (!previewItems.length) {
         const skipN = skipped.length;
-        tableEl.innerHTML = `<p class="empty-state">Aucun fichier à trier${
-          skipN
-            ? ` — ${skipN} fichier(s) ignoré(s) (aucune règle ne correspond : pdf/images/zip/vidéo…)`
-            : " — dossier vide ou sans extensions gérées"
-        }</p>
-        <p class="meta" style="margin-top:8px">InboxSort déplace les fichiers selon 5 règles (Documents, Images, Archives, Installers &gt;14j, Vidéos). Ce n’est pas un renommage (voir Renamer).</p>`;
+        tableEl.innerHTML = `<p class="empty-state">${esc(t("ukIbEmptySort", {
+          extra: skipN ? t("ukIbEmptySortSkipped", { n: skipN }) : t("ukIbEmptySortNoExt"),
+        }))}</p>
+        <p class="meta" style="margin-top:8px">${esc(t("ukIbEmptySortHint"))}</p>`;
         body.querySelector("#ibSort").disabled = true;
-        setStatus(skipN ? `${skipN} fichier(s) sans règle` : "Rien à déplacer", "error");
+        setStatus(skipN ? t("ukIbNoRule", { n: skipN }) : t("ukIbNothingToMove"), "error");
         return;
       }
-      tableEl.innerHTML = `<table class="data"><thead><tr><th>Fichier</th><th>→ Dossier</th><th>Règle</th></tr></thead><tbody>
+      tableEl.innerHTML = `<table class="data"><thead><tr><th>${esc(t("ukIbColFile"))}</th><th>${esc(t("ukIbColFolder"))}</th><th>${esc(t("ukIbColRule"))}</th></tr></thead><tbody>
         ${previewItems.slice(0,60).map(m => `<tr>
           <td class="meta wrap">${esc((m.src||m.name||"").split(/[/\\]/).pop())}</td>
           <td class="meta wrap" style="color:var(--ok,#3dd68c);">${esc(m.dest || m.dst || m.folder || "")}</td>
@@ -1371,7 +1366,10 @@ async function renderInboxSort(body, setStatus) {
       </tbody></table>`;
       body.querySelector("#ibSort").disabled = false;
       setStatus(
-        `${previewItems.length} fichier(s) à déplacer${skipped.length ? ` · ${skipped.length} ignoré(s)` : ""}`,
+        t("ukIbPreviewCount", {
+          n: previewItems.length,
+          extra: skipped.length ? t("ukIbPreviewSkipped", { n: skipped.length }) : "",
+        }),
         "ok"
       );
     } catch (e) { setStatus(String(e.message || e), "error"); }
@@ -1381,22 +1379,22 @@ async function renderInboxSort(body, setStatus) {
     const api = apiNs("utilkit.inboxsort");
     const apply = api?.sort_inbox || api?.apply_sort;
     if (!apply || !previewItems.length) return;
-    if (!window.confirm(`Déplacer ${previewItems.length} fichier(s) ? Un snapshot d'annulation sera créé.`)) return;
-    setStatus("Tri en cours…");
+    if (!window.confirm(t("ukIbConfirmMove", { n: previewItems.length }))) return;
+    setStatus(t("ukIbSorting"));
     try {
       const prep = await api.prepare_action("apply_sort", {
         count: previewItems.length,
         dry_run: false,
       });
       if (!prep?.ok || !prep.token) {
-        setStatus("Confirmation refusée: " + (prep?.error || "?"), "error");
+        setStatus(t("commonConfirmDeniedErr", { err: prep?.error || "?" }), "error");
         return;
       }
       const res = api.sort_inbox
         ? await api.sort_inbox(folderPath, prep.token)
         : await api.apply_sort(previewItems, false, prep.token);
       const moved = res?.moved ?? res?.counts?.moved ?? previewItems.length;
-      setStatus(res?.ok ? `${moved} fichier(s) triés` : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+      setStatus(res?.ok ? t("ukIbSorted", { n: moved }) : t("commonError", { err: res?.error || "?" }), res?.ok ? "ok" : "error");
       body.querySelector("#ibSort").disabled = true;
       body.querySelector("#ibTable").innerHTML = "";
       previewItems = [];
@@ -1408,18 +1406,18 @@ async function renderInboxSort(body, setStatus) {
     const api = apiNs("utilkit.inboxsort");
     const undo = api?.undo_last_sort || api?.undo_last;
     if (!undo) return;
-    if (!window.confirm("Annuler le dernier tri ?")) return;
-    setStatus("Annulation…");
+    if (!window.confirm(t("ukIbConfirmUndoSort"))) return;
+    setStatus(t("ukIbUndoing"));
     try {
       const prep = await api.prepare_action("undo_last", {});
       if (!prep?.ok || !prep.token) {
-        setStatus("Confirmation refusée: " + (prep?.error || "?"), "error");
+        setStatus(t("commonConfirmDeniedErr", { err: prep?.error || "?" }), "error");
         return;
       }
       const res = api.undo_last_sort
         ? await api.undo_last_sort(prep.token)
         : await api.undo_last(prep.token);
-      setStatus(res?.ok ? "Tri annulé" : ("Erreur: "+(res?.error||"?")), res?.ok ? "ok" : "error");
+      setStatus(res?.ok ? t("ukIbSortCancelled") : t("commonError", { err: res?.error || "?" }), res?.ok ? "ok" : "error");
       await loadStatus();
     } catch (e) { setStatus(String(e.message || e), "error"); }
   });
@@ -1433,15 +1431,15 @@ async function renderShellKit(body, setStatus) {
       <div class="card hub-skel" style="height:110px;"></div>
       <div class="card hub-skel" style="height:110px;"></div>
     </div>
-    <p class="meta" style="margin:0 0 8px;">Ouvre Explorer / panneau shell — lecture seule, aucun mutator ConfirmGate.</p>
+    <p class="meta" style="margin:0 0 8px;">${esc(t("ukSkBlurb"))}</p>
     <div class="toolbar-row">
-      <button class="btn ghost" id="skRefresh">🔄 Actualiser</button>
+      <button class="btn ghost" id="skRefresh">🔄 ${esc(t("commonRefresh"))}</button>
     </div>`;
 
   async function load() {
     const api = apiNs("utilkit.shellkit");
-    if (!api) { setStatus("API indisponible", "error"); return; }
-    setStatus("…");
+    if (!api) { setStatus(t("commonApiUnavailable"), "error"); return; }
+    setStatus(t("commonEllipsis"));
     const grid = body.querySelector("#skCards");
     grid.innerHTML = `
       <div class="card hub-skel" style="height:110px;"></div>
@@ -1450,30 +1448,30 @@ async function renderShellKit(body, setStatus) {
       const res = await api.list_tools();
       const tools = res?.tools || [];
       if (!tools.length) {
-        grid.innerHTML = '<p class="empty-state">Aucun outil</p>';
-        setStatus(res?.ok ? "" : (res?.error || "Erreur"), res?.ok ? "" : "error");
+        grid.innerHTML = '<p class="empty-state">' + esc(t("ukSkEmpty")) + '</p>';
+        setStatus(res?.ok ? "" : (res?.error || t("commonError", { err: "?" })), res?.ok ? "" : "error");
         return;
       }
-      grid.innerHTML = tools.map((t) => `
+      grid.innerHTML = tools.map((tool) => `
         <div class="card" style="display:flex;flex-direction:column;gap:8px;min-height:110px;">
-          <span class="label">${esc(t.label || t.id || "")}</span>
-          <span class="meta" style="flex:1;">${esc(t.desc || "")}</span>
-          <button type="button" class="btn accent" data-sk-open="${esc(t.id || "")}">Ouvrir</button>
+          <span class="label">${esc(tool.label || tool.id || "")}</span>
+          <span class="meta" style="flex:1;">${esc(tool.desc || "")}</span>
+          <button type="button" class="btn accent" data-sk-open="${esc(tool.id || "")}">${esc(t("ukSkOpen"))}</button>
         </div>`).join("");
       grid.querySelectorAll("[data-sk-open]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const id = btn.getAttribute("data-sk-open") || "";
-          setStatus("Ouverture…");
+          setStatus(t("ukSkOpening"));
           try {
             const r = await api.open_tool(id);
             setStatus(
-              r?.ok ? `Ouvert : ${id}` : (r?.error || "Échec"),
+              r?.ok ? t("ukSkOpened", { id }) : (r?.error || t("ukSkOpenFail")),
               r?.ok ? "ok" : "error"
             );
           } catch (e) { setStatus(String(e), "error"); }
         });
       });
-      setStatus(res?.ok ? "" : (res?.error || "Erreur"), res?.ok ? "" : "error");
+      setStatus(res?.ok ? "" : (res?.error || t("commonError", { err: "?" })), res?.ok ? "" : "error");
     } catch (e) { setStatus(String(e), "error"); }
   }
 
@@ -1485,8 +1483,8 @@ async function renderShellKit(body, setStatus) {
 
 export async function mount(root) {
   const { body, setStatus, setSegment, askConfirm } = mountModuleShell(root, {
-    title: "UtilKit",
-    subtitle: "TextLab · ClipBoard · PassGen · HotkeyList · FocusBlock · LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort · ShellKit",
+    title: t("ukTitle"),
+    subtitle: t("modUtilKitDesc"),
     segments: SEGMENTS,
     fill: false,
     onSegment: async (id, b) => {

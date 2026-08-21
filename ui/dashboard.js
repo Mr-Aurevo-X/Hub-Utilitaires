@@ -4,7 +4,7 @@
  * Author: Mr-Aurevo-X | https://github.com/Mr-Aurevo-X
  */
 /**
- * Hub-Utilitaires Accueil — Atelier live metrics + tuiles modules (zéro mutator).
+ * Hub-Utilitaires Accueil — Void Glow live metrics + tuiles modules (zéro mutator).
  */
 
 const HUB_LABEL = "Utilities";
@@ -16,7 +16,6 @@ const FALLBACK_MODULES = [
   { id: "utilkit", label: "UtilKit", desc: "TextLab · ClipBoard · PassGen · HotkeyList · FocusBlock · LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort · ShellKit", ico: "UK" },
   { id: "mediakit", label: "MediaKit", desc: "Capture · ImgBatch · ColorPicker · FontManager · MonitorInfo · AudioDevice · WallpaperPick", ico: "MK" },
 ];
-
 const ICO = Object.fromEntries(FALLBACK_MODULES.map((m) => [m.id, m.ico]));
 
 const HISTORY = 60;

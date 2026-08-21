@@ -41,7 +41,9 @@ Téléchargement : [Releases Hub-Utilitaires](https://github.com/Mr-Aurevo-X/Hub
 Lancer.cmd
 ```
 
-SmartScreen possible (binaires non signés). Titre : `PC Command | Utilities` / `[Module]`. Voir `PRIVACY.md` · `ISOLATION.md` · `LICENSE`.
+Windows peut afficher « potentiellement dangereux » : binaires **non signés** Authenticode (pas de certificat éditeur payant). C’est un avertissement **SmartScreen** (réputation), pas un verdict antivirus.
+
+Titre HWND : `PC Command | Utilities` / `[Module]`. Voir `PRIVACY.md` · `ISOLATION.md` · `LICENSE`.
 
 ---
 

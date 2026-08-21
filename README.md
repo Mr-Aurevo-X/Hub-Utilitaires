@@ -2,8 +2,8 @@
 
 # PC Command | Utilities
 
-Hub **Utilitaires** — UtilKit + MediaKit. Accueil session (moniteurs / Focus / audio), outils du quotidien.  
-**Gratuit à vie** · **autant local que possible** · PolyForm Noncommercial 1.0.0 · **Mr-Aurevo-X**
+Hub **Utilitaires** — UtilKit + MediaKit. Accueil session (écrans / Focus / audio).  
+**Gratuit à vie** · **autant local que possible** · **Mr-Aurevo-X**
 
 ## Aperçu
 
@@ -16,49 +16,44 @@ Hub **Utilitaires** — UtilKit + MediaKit. Accueil session (moniteurs / Focus /
 | Module | Rôle |
 |--------|------|
 | **UtilKit** | TextLab · ClipBoard · PassGen · HotkeyList · FocusBlock · LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort · ShellKit |
-| MediaKit | Capture · wallpaper · image batch · … |
+| MediaKit | Capture · fond d’écran · traitement d’images |
 
 ## Pourquoi ce hub
 
-- **Gratuit à vie** — pas d’abonnement, pas de compte
-- **Autant local que possible** — **si tu n’utilises pas Trad-X, pas d’envoi réseau lié aux modules**
-- Exception : **Trad-X → Google uniquement quand tu lances une traduction** (texte / image / URL que tu saisis)
-- Seule option « suite » : vérif. GitHub **désactivable** dans À propos
-- Confirmation avant mutators · FR | EN · Accueil session lecture seule · privacy Trad-X honnête
+- Gratuit à vie — pas d’abonnement, pas de compte
+- Autant local que possible — **sans Trad-X, pas d’envoi réseau des modules**
+- Exception : **Trad-X envoie le texte à Google seulement quand tu lances une traduction**
+- Vérif. de mise à jour GitHub **désactivable** dans À propos
+- Confirmation avant les actions qui changent le système
+- Interface FR | EN
+- Accueil session en lecture seule
 
 ## Sur ton PC
 
 | Quoi | Où |
 |------|-----|
-| **App** (`Launch-Hub-Utilitaires.zip`) | Dossier portable — extrais, lance `Launch-Hub-Utilitaires.exe` |
-| Métadonnées / version | `%LOCALAPPDATA%\PCCommand\` |
-| Préférences (langue, maj…) | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (partagé entre apps) |
+| **App** | Extrais `Launch-Hub-Utilitaires.zip`, lance `Launch-Hub-Utilitaires.exe` |
+| Métadonnées | `%LOCALAPPDATA%\PCCommand\` |
+| Préférences | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (partagé) |
 
-Téléchargement : [Releases Hub-Utilitaires](https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases) · tag **v2.0.0**
+[Télécharger la release](https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases) · **v2.0.0**
 
 ## Lancer
 
-1. Télécharge le zip de la **Release** officielle  
+1. Télécharge le zip sur la page Releases ci-dessus  
 2. Extrais où tu veux  
-3. Lance `Launch-Hub-Utilitaires.exe` (UAC admin)
+3. Lance `Launch-Hub-Utilitaires.exe` (Windows demandera l’admin)
 
-Windows peut afficher « potentiellement dangereux » : binaires **non signés** Authenticode. C’est **SmartScreen** (réputation), pas un verdict antivirus.
+Windows peut afficher un avertissement : les binaires ne sont **pas signés**. C’est **SmartScreen**, pas un antivirus qui dit « virus ».
 
-## Avertissement — builds officiels uniquement
+## Version officielle uniquement
 
-Les binaires et sources **faisant foi** sont uniquement ceux publiés sur :
+La seule version que je cautionne :
 
-**https://github.com/Mr-Aurevo-X/Hub-Utilitaires** (Releases / tags de ce dépôt).
+**https://github.com/Mr-Aurevo-X/Hub-Utilitaires**
 
-Tout **fork**, copie, rebuild ou redistribution **modifiée** par un tiers n’est **pas** une version Mr-Aurevo-X, n’est **pas** vérifiée, et peut contenir des changements (y compris des URL ou comportements réseau) **hors de mon contrôle**.
-
-Je décline toute responsabilité quant aux dommages, pertes de données ou incidents liés à une version **non officielle**, à une mauvaise utilisation, ou à un environnement compromis.
-
-Logiciel fourni **tel quel**, sans garantie — voir `LICENSE` (PolyForm Noncommercial 1.0.0). Utilisation à tes risques.
-
-## Legal
-
-`PRIVACY.md` · `LICENSE`
+Un fork ou une copie modifiée ailleurs **n’est pas** ma version — je n’en suis pas responsable.  
+Logiciel **tel quel**, sans garantie — détails dans `LICENSE` et `PRIVACY.md`.
 
 ## Soutien (optionnel)
 

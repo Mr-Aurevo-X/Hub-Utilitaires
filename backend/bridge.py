@@ -41,7 +41,7 @@ from tools.textlab import json_fmt as mod_json  # noqa: E402
 from tools.textlab import regex_lab as mod_regex  # noqa: E402
 from tools.textlab import text_diff as mod_diff  # noqa: E402
 
-from tools.clipboard.host_api import ClipBoardHostApi  # noqa: E402
+from tools.clipboard.host_api import ClipBoardHostApi, get_clipboard_text  # noqa: E402
 from tools.linkkit.host_api import LinkKitHostApi  # noqa: E402
 from tools.tradx.host_api import TradXHostApi  # noqa: E402
 from tools.pdfkit.host_api import PdfKitHostApi  # noqa: E402
@@ -582,10 +582,8 @@ class DashboardApi:
 
 
     def get_kpis(self) -> dict:
-        base = {"ok": True, "admin": is_admin(), "partial": False}
+        base: dict[str, Any] = {"ok": True, "admin": is_admin(), "partial": False}
         try:
-            base["utilCount"] = len(self._hub.utilkit.apps)
-            base["mediaCount"] = len(self._hub.mediakit.apps)
             try:
                 fb = self._hub.utilkit.focusblock.status()
                 base["focusBlocked"] = bool(fb.get("blocked"))
@@ -596,6 +594,21 @@ class DashboardApi:
                 base["monitorCount"] = mon.get("count") if mon.get("ok") else None
             except Exception:  # noqa: BLE001
                 base["monitorCount"] = None
+            try:
+                audio = self._hub.mediakit.audiodevice.list_devices()
+                base["audioCount"] = audio.get("count") if audio.get("ok") else None
+            except Exception:  # noqa: BLE001
+                base["audioCount"] = None
+            try:
+                text = get_clipboard_text()
+                base["clipboardNonEmpty"] = bool(str(text or "").strip())
+            except Exception:  # noqa: BLE001
+                base["clipboardNonEmpty"] = None
+            try:
+                hk = self._hub.utilkit.hotkeylist.list_hotkeys()
+                base["hotkeyCount"] = hk.get("count") if hk.get("ok") else None
+            except Exception:  # noqa: BLE001
+                base["hotkeyCount"] = None
         except Exception as exc:  # noqa: BLE001
             base["partial"] = True
             base["error"] = str(exc)

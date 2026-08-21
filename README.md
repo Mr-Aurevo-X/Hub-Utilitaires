@@ -1,44 +1,47 @@
 ﻿[Français](README.md) · [English](README.en.md)
 
-# Hub-Utilitaires — PC Command
+# PC Command | Utilities
 
-Distribution **lecture seule**. Pas de pull requests ni d’issues (`CONTRIBUTING.md`).
-
-Hub **Utilitaires** (UtilKit + MediaKit). Licence PolyForm Noncommercial 1.0.0. Éditeur : **Mr-Aurevo-X**.
-
-**Local-first**, sauf **Trad-X** (Google Translate via `deep_translator` — le texte quitte le PC). Détail : `PRIVACY.md`.
+Hub **Utilitaires** — UtilKit + MediaKit. Accueil session (moniteurs / Focus / audio), outils du quotidien.  
+**Void Glow** · **local-first** (vérif. GitHub optionnelle · **Trad-X → Google** quand tu traduis) · PolyForm Noncommercial 1.0.0 · **Mr-Aurevo-X**
 
 ## Aperçu
 
-| Accueil | Module |
-|---------|--------|
-| ![Dashboard](docs/screenshots/dashboard.png) | ![UtilKit](docs/screenshots/utilkit.png) |
+| Accueil | UtilKit |
+|---------|---------|
+| ![Accueil](docs/screenshots/dashboard.png) | ![UtilKit](docs/screenshots/utilkit.png) |
 
 ## Modules
 
 | Module | Rôle |
 |--------|------|
-| UtilKit | TextLab · ClipBoard · LinkKit · PassGen · Trad-X · PdfKit · ZipTools · Renamer · InboxSort · FocusBlock · HotkeyList · ShellKit |
-| MediaKit | Capture · ImgBatch · ColorPicker · FontManager · MonitorInfo · AudioDevice · WallpaperPick |
+| **UtilKit** | TextLab · ClipBoard · PassGen · HotkeyList · FocusBlock · LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort · ShellKit |
+| MediaKit | Capture · wallpaper · image batch · … |
 
-## Où s’installe
+## Pourquoi ce hub
+
+- Accueil **session** lecture seule — moniteurs, Focus, audio
+- ConfirmGate sur les mutators
+- FR | EN · dons · À propos — privacy honnête sur Trad-X
+
+## Où ça vit sur le PC
 
 | Mode | Emplacement |
 |------|-------------|
-| **Release** (`Launch-Hub-Utilitaires.zip`) | Dossier **portable** : extrayez le zip où vous voulez, lancez `Launch-Hub-Utilitaires.exe` depuis ce dossier. |
-| **Métadonnées / version** | `%LOCALAPPDATA%\PCCommand\` |
-| **Préférences accent / langue** | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (si présent) |
-| **Dev (sources)** | Clone du repo + `Lancer.cmd` |
+| **Release** (`Launch-Hub-Utilitaires.zip`) | Dossier **portable** — `Launch-Hub-Utilitaires.exe` |
+| Métadonnées / version | `%LOCALAPPDATA%\PCCommand\` |
+| Préférences | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (partagé) |
+| Dev | Clone + `Lancer.cmd` |
 
-Téléchargement : [Releases Hub-Utilitaires](https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases).
+Téléchargement : [Releases Hub-Utilitaires](https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases) · tag **v2.0.0**
+
+## Lancer
 
 ```bat
 Lancer.cmd
 ```
 
-Windows peut afficher « potentiellement dangereux » : les binaires ne sont pas signés Authenticode (pas de certificat éditeur payant). C’est un avertissement de réputation SmartScreen, pas un verdict antivirus.
-
-Titres HWND : `PC Command | Utilities`. Isolation : `ISOLATION.md`.
+SmartScreen possible (binaires non signés). Titre : `PC Command | Utilities` / `[Module]`. Voir `PRIVACY.md` · `ISOLATION.md` · `LICENSE`.
 
 ---
 

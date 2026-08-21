@@ -2,8 +2,8 @@
 
 # PC Command | Utilities
 
-**Utilities** hub — UtilKit + MediaKit. Session Home (monitors / Focus / audio), daily tools.  
-**Free for life** · **as local as possible** · PolyForm Noncommercial 1.0.0 · **Mr-Aurevo-X**
+**Utilities** hub — UtilKit + MediaKit. Session Home (monitors / Focus / audio).  
+**Free for life** · **as local as possible** · **Mr-Aurevo-X**
 
 ## Preview
 
@@ -16,49 +16,44 @@
 | Module | Role |
 |--------|------|
 | **UtilKit** | TextLab · ClipBoard · PassGen · HotkeyList · FocusBlock · LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort · ShellKit |
-| MediaKit | Capture · wallpaper · image batch · … |
+| MediaKit | Capture · wallpaper · image batch |
 
 ## Why this hub
 
-- **Free for life** — no subscription, no account
-- **As local as possible** — **if you don’t use Trad-X, no module-related network send**
-- Exception: **Trad-X → Google only when you start a translation** (text / image / URL you enter)
-- Only suite option: GitHub version check — **opt-out** in About
-- Confirmation before mutators · FR | EN · read-only session Home · honest Trad-X privacy
+- Free for life — no subscription, no account
+- As local as possible — **without Trad-X, no module network send**
+- Exception: **Trad-X sends text to Google only when you start a translation**
+- GitHub update check **opt-out** in About
+- Confirmation before actions that change the system
+- UI FR | EN
+- Read-only session Home
 
 ## On your PC
 
 | What | Where |
 |------|-------|
-| **App** (`Launch-Hub-Utilitaires.zip`) | Portable folder — extract, run `Launch-Hub-Utilitaires.exe` |
-| Metadata / version | `%LOCALAPPDATA%\PCCommand\` |
-| Prefs (language, updates…) | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (shared across apps) |
+| **App** | Extract `Launch-Hub-Utilitaires.zip`, run `Launch-Hub-Utilitaires.exe` |
+| Metadata | `%LOCALAPPDATA%\PCCommand\` |
+| Prefs | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (shared) |
 
-Download: [Hub-Utilitaires Releases](https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases) · tag **v2.0.0**
+[Download the release](https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases) · **v2.0.0**
 
 ## Launch
 
-1. Download the zip from the official **Release**  
+1. Download the zip from the Releases page above  
 2. Extract anywhere  
-3. Run `Launch-Hub-Utilitaires.exe` (UAC admin)
+3. Run `Launch-Hub-Utilitaires.exe` (Windows will ask for admin)
 
-Windows may show “potentially unwanted”: binaries are **not** Authenticode-signed. That is **SmartScreen** (reputation), not an antivirus verdict.
+Windows may show a warning: binaries are **not signed**. That is **SmartScreen**, not an antivirus “virus” verdict.
 
-## Disclaimer — official builds only
+## Official version only
 
-The **only** sources and binaries I stand behind are those published at:
+The only build I stand behind:
 
-**https://github.com/Mr-Aurevo-X/Hub-Utilitaires** (this repository’s Releases / tags).
+**https://github.com/Mr-Aurevo-X/Hub-Utilitaires**
 
-Any **fork**, copy, rebuild, or third-party modified redistribution is **not** an official Mr-Aurevo-X build, is **not** reviewed, and may include changes (including URLs or network behavior) **outside my control**.
-
-I accept **no liability** for damage, data loss, or incidents arising from unofficial builds, misuse, or a compromised machine.
-
-Software provided **as is**, without warranty — see `LICENSE` (PolyForm Noncommercial 1.0.0). Use at your own risk.
-
-## Legal
-
-`PRIVACY.md` · `LICENSE`
+A fork or modified copy elsewhere is **not** my version — I am not responsible for it.  
+Software **as is**, without warranty — see `LICENSE` and `PRIVACY.md`.
 
 ## Support (optional)
 

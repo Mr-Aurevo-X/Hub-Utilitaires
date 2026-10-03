@@ -16,7 +16,6 @@ _BACKEND = Path(__file__).resolve().parent
 if str(_BACKEND) not in sys.path:
     sys.path.insert(0, str(_BACKEND))
 
-
 import os
 import sys
 from pathlib import Path
@@ -52,7 +51,6 @@ from tools.capture.host_api import CaptureHostApi  # noqa: E402
 from tools.imgbatch.host_api import ImgBatchHostApi  # noqa: E402
 from tools.colorpicker.host_api import ColorPickerHostApi  # noqa: E402
 
-
 class _GateMixin:
     def __init__(self, gate: ConfirmGate) -> None:
         self._confirm = gate
@@ -70,7 +68,6 @@ class _GateMixin:
         if not self._confirm.consume(str(token or ""), action, payload or {}):
             return {"ok": False, "error": "Jeton de confirmation invalide ou expire"}
         return None
-
 
 def _copy_text_clipboard(text: str) -> dict:
     text = "" if text is None else str(text)
@@ -117,9 +114,7 @@ def _copy_text_clipboard(text: str) -> dict:
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": str(exc)}
 
-
 # ── UtilKit nested APIs ──────────────────────────────────────────────────────
-
 
 class TextLabApi(SuiteApiMixin):
     APP_NAME = "TextLab"
@@ -156,7 +151,6 @@ class TextLabApi(SuiteApiMixin):
 
     def open_dedicated(self) -> dict:
         return launch_suite_app("TextLab")
-
 
 class PassGenApi(SuiteApiMixin):
     APP_NAME = "PassGen"
@@ -209,7 +203,6 @@ class PassGenApi(SuiteApiMixin):
     def open_dedicated(self) -> dict:
         return launch_suite_app("PassGen")
 
-
 class HotkeyListApi(SuiteApiMixin):
     APP_NAME = "HotkeyList"
 
@@ -221,7 +214,6 @@ class HotkeyListApi(SuiteApiMixin):
 
     def open_dedicated(self) -> dict:
         return launch_suite_app("HotkeyList")
-
 
 class ShellKitApi(SuiteApiMixin):
     """ContextMenu (SendTo) + GodModeLite — open-only, no ConfirmGate mutators."""
@@ -249,7 +241,6 @@ class ShellKitApi(SuiteApiMixin):
 
     def open_dedicated(self) -> dict:
         return launch_suite_app("ShellKit")
-
 
 class FocusBlockApi(_GateMixin, SuiteApiMixin):
     APP_NAME = "FocusBlock"
@@ -332,7 +323,6 @@ class FocusBlockApi(_GateMixin, SuiteApiMixin):
     def open_dedicated(self) -> dict:
         return launch_suite_app("FocusBlock")
 
-
 class UtilKitApi:
     """Nested util APIs — Accueil sidebar UtilKit, segments = apps."""
 
@@ -394,9 +384,7 @@ class UtilKitApi:
             return {"ok": False, "error": f"App hors module utilkit: {name}"}
         return launch_suite_app(name)
 
-
 # ── MediaKit nested APIs ─────────────────────────────────────────────────────
-
 
 class MonitorInfoApi(SuiteApiMixin):
     APP_NAME = "MonitorInfo"
@@ -409,7 +397,6 @@ class MonitorInfoApi(SuiteApiMixin):
 
     def open_dedicated(self) -> dict:
         return launch_suite_app("MonitorInfo")
-
 
 class AudioDeviceApi(SuiteApiMixin):
     APP_NAME = "AudioDevice"
@@ -425,7 +412,6 @@ class AudioDeviceApi(SuiteApiMixin):
 
     def open_dedicated(self) -> dict:
         return launch_suite_app("AudioDevice")
-
 
 class FontManagerApi(SuiteApiMixin):
     APP_NAME = "FontManager"
@@ -453,7 +439,6 @@ class FontManagerApi(SuiteApiMixin):
 
     def open_dedicated(self) -> dict:
         return launch_suite_app("FontManager")
-
 
 class WallpaperPickApi(_GateMixin, SuiteApiMixin):
     APP_NAME = "WallpaperPick"
@@ -484,7 +469,6 @@ class WallpaperPickApi(_GateMixin, SuiteApiMixin):
 
     def open_dedicated(self) -> dict:
         return launch_suite_app("WallpaperPick")
-
 
 class MediaKitApi:
     """Nested media APIs — Accueil sidebar MediaKit, segments = apps."""
@@ -531,7 +515,6 @@ class MediaKitApi:
         if name not in self.apps:
             return {"ok": False, "error": f"App hors module mediakit: {name}"}
         return launch_suite_app(name)
-
 
 HUB_TITLE = "PC Command | Utilities"
 HUB_ID = "utilitaires"
@@ -580,7 +563,6 @@ class DashboardApi:
             return {"ok": False, "url": "", "error": "metrics offline"}
         return {"ok": True, "url": f"http://{host}:{port}/api/metrics"}
 
-
     def get_kpis(self) -> dict:
         base: dict[str, Any] = {"ok": True, "admin": is_admin(), "partial": False}
         try:
@@ -616,7 +598,6 @@ class DashboardApi:
 
     def list_modules(self) -> dict:
         return {"ok": True, "modules": self._hub.module_catalog()}
-
 
 class Api(WindowChromeMixin):
     def __init__(self) -> None:
@@ -677,7 +658,6 @@ class Api(WindowChromeMixin):
     def is_admin(self) -> dict:
         return {"ok": True, "admin": is_admin()}
 
-
     def set_metrics_endpoint(self, host: str = "127.0.0.1", port: int = 0) -> dict:
         h = (host or "127.0.0.1").strip().lower()
         if h not in ("127.0.0.1", "localhost", "::1"):
@@ -704,9 +684,14 @@ class Api(WindowChromeMixin):
             "title": hub_update.title_with_version(HUB_TITLE, ver),
         }
 
+        def list_crypto_donations(self) -> dict:
+        return hub_update.list_crypto_donations()
+
+    def copy_crypto_address(self, asset_id: str = "") -> dict:
+        return hub_update.copy_crypto_address(asset_id)
+
     def open_support_url(self, kind: str = "") -> dict:
         return hub_update.open_support_url(kind)
-
 
     def get_update_check_pref(self) -> dict:
         enabled = hub_update.is_github_update_check_enabled()

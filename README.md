@@ -36,7 +36,7 @@ Hub **Utilitaires** — UtilKit + MediaKit. Accueil session (écrans / Focus / a
 | Métadonnées | `%LOCALAPPDATA%\PCCommand\` |
 | Préférences | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (partagé) |
 
-[Télécharger la release](https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases) · **v2.0.0**
+[Télécharger la release](https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases) · **v2.0.1**
 
 ## Lancer
 

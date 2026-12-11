@@ -12,6 +12,8 @@ from typing import Any
 from . import rules as rules_mod
 from . import store
 
+from security import is_blocked_system_path
+
 
 def _is_hidden_windows(path: Path) -> bool:
     try:
@@ -51,6 +53,11 @@ def list_source_files(
         return []
     files.sort(key=lambda p: p.name.lower())
     return files
+
+
+def _protected(path: Path) -> bool:
+    """Windows, Program Files and UNC paths are never moved (the hub runs as admin)."""
+    return rules_mod.is_unc(path) or is_blocked_system_path(path)
 
 
 def unique_dest(dest: Path) -> Path:
@@ -293,6 +300,10 @@ def execute_plan(
             skipped += 1
             results.append({"src": src_s, "dest": dest_s, "ok": False, "reason": "unc"})
             continue
+        if _protected(src) or _protected(dest):
+            skipped += 1
+            results.append({"src": src_s, "dest": dest_s, "ok": False, "reason": "system"})
+            continue
         if skip_in_use and _file_locked(src):
             # Opening for append may not detect all locks; try exclusive rename later
             pass
@@ -342,6 +353,10 @@ def undo_last() -> dict[str, Any]:
     for pair in reversed(ops):
         current = Path(str(pair.get("to") or ""))
         original = Path(str(pair.get("from") or ""))
+        if _protected(current) or _protected(original):
+            # The journal is a user-writable file replayed by an elevated process.
+            errors.append(f"Chemin systeme refuse: {current.name}")
+            continue
         if not current.is_file():
             errors.append(f"Introuvable: {current.name}")
             continue

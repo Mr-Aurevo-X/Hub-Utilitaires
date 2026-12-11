@@ -1,0 +1,22 @@
+{
+  "_comment": "App-local Inno Setup settings (DevTreeTemplates/installer). appId is permanent: never change it.",
+  "appName": "Hub-Utilitaires",
+  "appId": "178C4145-F2D5-475D-9686-88ECA30EE3E2",
+  "exeName": "Launch-Hub-Utilitaires.exe",
+  "layout": "onefile",
+  "source": "dist/Launch-Hub-Utilitaires.exe",
+  "icon": "brand-icon.ico",
+  "privileges": "admin",
+  "url": "https://github.com/Mr-Aurevo-X/Hub-Utilitaires",
+  "extraFiles": [
+    "LICENSE",
+    "NOTICE",
+    "version.json"
+  ],
+  "desktopIconChecked": false,
+  "runAfterInstall": true,
+  "prerequisites": {
+    "webview2": false
+  },
+  "closeRunningApp": true
+}

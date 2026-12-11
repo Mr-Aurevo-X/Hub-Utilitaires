@@ -3,22 +3,32 @@
 :: Author: Mr-Aurevo-X
 
 @echo off
-REM Builds Launch-Hub-Utilitaires.exe with the shared tree script (scripts\Build-PCCommand-Binaries.ps1),
-REM then copies it to dist\ for the installer. "Build.cmd setup" also builds dist\Hub-Utilitaires-Setup-<version>.exe
+REM Builds Launch-Hub-Utilitaires.exe + portable zip via the shared tree script (own .venv,
+REM PyInstaller onefile, UAC admin) and copies both to dist\. "Build.cmd setup" also builds dist\Hub-Utilitaires-Setup-<version>.exe
+REM (Inno Setup 6, DevTreeTemplates/installer).
 cd /d "%~dp0"
-set "TREE_ROOT=%~dp0..\.."
-powershell -NoProfile -ExecutionPolicy Bypass -File "%TREE_ROOT%\scripts\Build-PCCommand-Binaries.ps1" -Hub Utilitaires
+set "TREE_SCRIPT=%~dp0..\..\scripts\Build-PCCommand-Binaries.ps1"
+if not exist "%TREE_SCRIPT%" (
+  echo Build script introuvable: %TREE_SCRIPT%
+  exit /b 1
+)
+powershell -NoProfile -ExecutionPolicy Bypass -File "%TREE_SCRIPT%" -Hub Utilitaires -PackZip
 if errorlevel 1 (
   echo Build failed.
   exit /b 1
 )
-if not exist "%TREE_ROOT%\_artifacts\hub-ship\Launch-Hub-Utilitaires.exe" (
-  echo Build failed: Launch-Hub-Utilitaires.exe missing in _artifacts\hub-ship
+if not exist "dist" mkdir "dist"
+copy /Y "%~dp0..\..\_artifacts\hub-ship\Launch-Hub-Utilitaires.exe" "dist\Launch-Hub-Utilitaires.exe" >nul
+if errorlevel 1 (
+  echo Build failed: Launch-Hub-Utilitaires.exe missing in _artifacts\hub-ship.
   exit /b 1
 )
-if not exist "dist" mkdir "dist"
-copy /Y "%TREE_ROOT%\_artifacts\hub-ship\Launch-Hub-Utilitaires.exe" "dist\Launch-Hub-Utilitaires.exe" >nul
-echo OK: dist\Launch-Hub-Utilitaires.exe
+copy /Y "%~dp0..\..\_artifacts\hub-ship\Launch-Hub-Utilitaires.zip" "dist\Launch-Hub-Utilitaires.zip" >nul
+if errorlevel 1 (
+  echo Build failed: Launch-Hub-Utilitaires.zip missing in _artifacts\hub-ship.
+  exit /b 1
+)
+echo OK: dist\Launch-Hub-Utilitaires.exe + dist\Launch-Hub-Utilitaires.zip
 REM Optional: "Build.cmd setup" also builds dist\Hub-Utilitaires-Setup-<version>.exe (Inno Setup 6, DevTreeTemplates/installer)
 if /i "%~1"=="setup" (
   powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0installer\Build-Installer.ps1"

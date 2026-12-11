@@ -259,8 +259,11 @@ function showReleaseBanner(info) {
   });
 }
 
+// Views come from the nav, --view and the URL hash: load only the modules we ship.
+const KNOWN_VIEWS = new Set(["dashboard", "utilkit", "mediakit"]);
+
 async function showView(viewId) {
-  const id = viewId || "dashboard";
+  const id = KNOWN_VIEWS.has(viewId) ? viewId : "dashboard";
   const root = document.getElementById("hubView");
   if (!root) return;
 

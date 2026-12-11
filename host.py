@@ -154,6 +154,8 @@ def main() -> None:
         background_color="#030304",
     )
     webview.start()
+    # Honour the Clip "clear history on exit" setting (on by default).
+    api.utilkit.clipboard.on_closing()
 
 
 if __name__ == "__main__":

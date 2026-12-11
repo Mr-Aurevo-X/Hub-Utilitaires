@@ -1,3 +1,16 @@
+Required Notice: Copyright (c) 2026 Mr-Aurevo-X. https://github.com/Mr-Aurevo-X
+
 Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
 
-Required Notice: Copyright (c) 2026 Mr-Aurevo-X. https://github.com/Mr-Aurevo-X
+This software is licensed under the PolyForm Noncommercial License 1.0.0.
+See the LICENSE file for the full terms.
+
+Third-party components
+----------------------
+Binary builds bundle third-party components that remain under their own
+upstream licenses: Python (PSF License), pywebview (BSD-3-Clause),
+pythonnet (MIT), PyInstaller bootloader (GPL-2.0 with bootloader exception),
+psutil (BSD-3-Clause), deep-translator (MIT), Pillow (MIT-CMU),
+pypdf (BSD-3-Clause), pyperclip (BSD-3-Clause), and the Outfit and
+JetBrains Mono fonts (SIL Open Font License 1.1). The Microsoft Edge
+WebView2 Runtime is provided by Windows and is not redistributed.

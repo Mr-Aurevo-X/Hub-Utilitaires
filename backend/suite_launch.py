@@ -60,11 +60,16 @@ def resolve_suite_language(default: str = "fr") -> str:
 
 
 def _suite_candidate_roots() -> list[Path]:
+    if getattr(sys, "frozen", False):
+        # The shipped hub always runs as admin and has no sibling Lancer.cmd next to it.
+        # Every other root (C:\ siblings, LOCALAPPDATA, MRAUREVOX_* variables) can be
+        # written without admin rights, so a planted Lancer.cmd would run elevated.
+        return []
     roots: list[Path] = []
     try:
         app_parent = app_dir().resolve().parent
         roots.append(app_parent)
-        # Hubs live under Atelier; Lab tools are siblings under the workspace.
+        # Source checkouts: sibling Lab tools next to the hubs folder.
         tree = app_parent.parent
         for rel in ("L'Atelier Windows", "Lab", "AtelierWindows"):
             cand = tree / rel

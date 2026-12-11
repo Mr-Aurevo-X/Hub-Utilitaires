@@ -12,9 +12,9 @@ lxml==6.1.1
 httpx==0.28.1
 mss==10.2.0
 # Capture, image batch, Trad-X screenshots
-pillow==11.3.0
+pillow==13.0.0
 # PdfKit
-pypdf==6.14.2
+pypdf==6.21.4
 # Clipboard (update panel)
 pyperclip==1.9.0
 # Home GPU metrics

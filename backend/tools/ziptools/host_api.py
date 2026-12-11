@@ -150,7 +150,10 @@ def _delete_escaped_paths(dest: Path, created: list[Path]) -> None:
         except (OSError, RuntimeError, ValueError):
             pass
         try:
-            if entry.is_symlink() or entry.is_file():
+            if os.path.isjunction(entry) or (entry.is_symlink() and entry.is_dir()):
+                # Remove the link only, never the folder it points to.
+                os.rmdir(entry)
+            elif entry.is_symlink() or entry.is_file():
                 entry.unlink(missing_ok=True)
             elif entry.is_dir():
                 shutil.rmtree(entry, ignore_errors=True)
@@ -158,8 +161,11 @@ def _delete_escaped_paths(dest: Path, created: list[Path]) -> None:
             pass
 
 
-def _finish_extract(dest: Path, fmt: str) -> dict:
-    created = collect_tree_paths(dest)
+def _finish_extract(dest: Path, fmt: str, existing: set[str] | None = None) -> dict:
+    # Only paths the extraction created are checked: a junction that was already in the
+    # destination resolves outside it, and its target's files must never be deleted.
+    known = existing or set()
+    created = [p for p in collect_tree_paths(dest) if str(p) not in known]
     ok, err = assert_extract_contained(dest, created)
     if not ok:
         _delete_escaped_paths(dest, created)
@@ -372,6 +378,7 @@ class ZipToolsHostApi(ConfirmGateMixin, SuiteApiMixin):
                 msg = "Archive introuvable" if resolve_suite_language() == "fr" else "Archive not found"
                 return {"ok": False, "error": msg}
             dest.mkdir(parents=True, exist_ok=True)
+            existing = {str(p) for p in collect_tree_paths(dest)}
             suffix = _archive_suffix(ap)
 
             if suffix == ".zip":
@@ -394,7 +401,7 @@ Expand-Archive -LiteralPath '{ps_escape(ap)}' -DestinationPath '{ps_escape(dest)
                     rc, out, err = _run_ps(script)
                     if rc != 0:
                         return {"ok": False, "error": err or out or f"Expand-Archive exit {rc}"}
-                return _finish_extract(dest, "zip")
+                return _finish_extract(dest, "zip", existing)
 
             # RAR / 7z / TAR (+ compressed tar) need 7-Zip
             needs_7z = suffix in {
@@ -433,7 +440,7 @@ Expand-Archive -LiteralPath '{ps_escape(ap)}' -DestinationPath '{ps_escape(dest)
             rc, out, err = _run_7z(["x", "-y", f"-o{dest}", str(ap)])
             if rc != 0:
                 return {"ok": False, "error": err or out or f"7z exit {rc}"}
-            return _finish_extract(dest, suffix.lstrip("."))
+            return _finish_extract(dest, suffix.lstrip("."), existing)
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 

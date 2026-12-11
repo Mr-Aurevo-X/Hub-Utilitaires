@@ -32,17 +32,20 @@ Hub **Utilitaires** — UtilKit + MediaKit. Accueil session (écrans / Focus / a
 
 | Quoi | Où |
 |------|-----|
-| **App** | Extrais `Launch-Hub-Utilitaires.zip`, lance `Launch-Hub-Utilitaires.exe` |
+| **App** | Installeur `Hub-Utilitaires-Setup-2.0.4.exe` → `C:\Program Files\Hub-Utilitaires\` (ou zip portable `Launch-Hub-Utilitaires.zip`) |
 | Métadonnées | `%LOCALAPPDATA%\PCCommand\` |
 | Préférences | `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (partagé) |
 
-[Télécharger la release](https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases) · **v2.0.3**
+[Télécharger la release](https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases) · **v2.0.4**
 
-## Lancer
+## Installer
 
-1. Télécharge le zip sur la page Releases ci-dessus  
-2. Extrais où tu veux  
-3. Lance `Launch-Hub-Utilitaires.exe` (Windows demandera l’admin)
+1. Télécharge `Hub-Utilitaires-Setup-2.0.4.exe` sur la page Releases ci-dessus  
+2. Lance-le : Windows demande l’admin, raccourci menu Démarrer (bureau en option)  
+3. Mise à jour : relance simplement le nouveau setup (le hub ouvert est fermé automatiquement)  
+4. Désinstallation : Paramètres Windows → Applications → Hub-Utilitaires
+
+**Portable (sans installation)** : `Launch-Hub-Utilitaires.zip`, extrais où tu veux et lance `Launch-Hub-Utilitaires.exe`.
 
 Windows peut afficher un avertissement : les binaires ne sont **pas signés**. C’est **SmartScreen**, pas un antivirus qui dit « virus ».
 

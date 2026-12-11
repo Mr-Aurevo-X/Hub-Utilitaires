@@ -26,6 +26,9 @@ _HELPER = Path(__file__).resolve().parent / "pick_helper.py"
 
 
 def _resolve_helper_python() -> list[str]:
+    if getattr(sys, "frozen", False):
+        # The hub exe runs pick_helper itself (host.py --helper): no PATH lookup as admin.
+        return [sys.executable, "--helper", "colorpicker-pick"]
     exe = Path(sys.executable)
     name = exe.name.lower()
     if name in ("python.exe", "pythonw.exe") and not getattr(sys, "frozen", False):
@@ -105,7 +108,7 @@ class ColorPickerHostApi(SuiteApiMixin):
             self._hide_window()
             time.sleep(0.12)
             proc = subprocess.run(
-                [*_resolve_helper_python(), str(helper)],
+                [*_resolve_helper_python(), *([] if getattr(sys, "frozen", False) else [str(helper)])],
                 capture_output=True,
                 text=True,
                 encoding="utf-8",

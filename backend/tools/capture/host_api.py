@@ -58,6 +58,9 @@ def ui_dir() -> Path:
 
 
 def _suite_candidate_roots() -> list[Path]:
+    if getattr(sys, "frozen", False):
+        # Same rule as suite_launch: no user-writable launcher roots for the elevated exe.
+        return []
     roots: list[Path] = []
     here = app_dir().resolve()
     parent = here.parent
@@ -199,7 +202,11 @@ class CaptureHostApi(SuiteApiMixin):
         return result
 
     def _python_argv(self) -> list[str]:
-        """Real CPython for helpers — never frozen PCCommand.exe / Atelier.exe."""
+        """Interpreter for helpers: the hub exe itself when frozen, else this CPython."""
+        if getattr(sys, "frozen", False):
+            # Never search PATH from an elevated process: a pythonw.exe planted in a
+            # user-writable PATH folder would run as admin. host.py runs the helper.
+            return [sys.executable, "--helper", "capture-grab"]
         exe = Path(sys.executable)
         name = exe.name.lower()
         if name in ("python.exe", "pythonw.exe") and not getattr(sys, "frozen", False):
@@ -251,6 +258,10 @@ class CaptureHostApi(SuiteApiMixin):
         if not helper.is_file():
             return {"ok": False, "error": f"grab_helper introuvable: {helper}"}
         py = self._python_argv()
+        if getattr(sys, "frozen", False):
+            helper_args = [mode]
+        else:
+            helper_args = [str(helper), mode]
         # Guard: frozen hub must not spawn itself as the grab interpreter.
         if Path(py[0]).name.lower() in ("pccommand.exe", "atelier.exe"):
             return {
@@ -265,7 +276,7 @@ class CaptureHostApi(SuiteApiMixin):
             self._hide_window()
             time.sleep(0.12)
             proc = subprocess.run(
-                [*py, str(helper), mode, lang],
+                [*py, *helper_args, lang],
                 capture_output=True,
                 text=True,
                 encoding="utf-8",

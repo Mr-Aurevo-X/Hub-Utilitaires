@@ -97,6 +97,30 @@ def _start_hub_metrics(api: Api) -> None:
         api._metrics_port = int(port)
 
 
+# Short-lived helpers run by the frozen exe itself (see tools/capture and tools/colorpicker):
+# the elevated hub never looks up an interpreter on PATH.
+_HELPERS = {
+    "capture-grab": "tools.capture.grab_helper",
+    "colorpicker-pick": "tools.colorpicker.pick_helper",
+}
+
+
+def _run_helper(argv: list[str]) -> int | None:
+    if len(argv) < 3 or argv[1] != "--helper" or argv[2] not in _HELPERS:
+        return None
+    import importlib
+
+    if sys.stdout is None:
+        # Windowed build: bind stdout to the pipe the hub passed in.
+        import msvcrt
+
+        handle = ctypes.windll.kernel32.GetStdHandle(-11)
+        sys.stdout = open(msvcrt.open_osfhandle(handle, os.O_WRONLY), "w", encoding="utf-8")
+    module = importlib.import_module(_HELPERS[argv[2]])
+    sys.argv = [argv[0], *argv[3:]]
+    return int(module.main() or 0)
+
+
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--view", default="", help="Boot module view id (hash deep-link)")
@@ -104,6 +128,9 @@ def _parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
+    helper_rc = _run_helper(sys.argv)
+    if helper_rc is not None:
+        raise SystemExit(helper_rc)
     args = _parse_args()
     capture_mode = os.environ.get("HUB_CAPTURE", "").strip() == "1"
     if not capture_mode and not is_admin():

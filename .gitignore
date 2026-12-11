@@ -13,3 +13,4 @@ secrets.json
 *.pem
 *.key
 installer.token
+.ruff_cache/

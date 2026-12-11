@@ -8,6 +8,8 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from tools._pwsh import ps_escape
+
 
 def path_exists(path: str) -> dict:
     try:
@@ -26,10 +28,10 @@ def create_lnk(link_path: str, target: str, arguments: str = "", workdir: str = 
         if link.suffix.lower() != ".lnk":
             link = link.with_suffix(".lnk")
         link.parent.mkdir(parents=True, exist_ok=True)
-        safe_link = str(link).replace("'", "''")
-        safe_tgt = tgt.replace("'", "''")
-        safe_args = (arguments or "").replace("'", "''")
-        safe_wd = (workdir or "").replace("'", "''")
+        safe_link = ps_escape(link)
+        safe_tgt = ps_escape(tgt)
+        safe_args = ps_escape(arguments or "")
+        safe_wd = ps_escape(workdir or "")
         script = f"""
 $ErrorActionPreference = 'Stop'
 $s = New-Object -ComObject WScript.Shell

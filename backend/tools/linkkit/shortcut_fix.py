@@ -10,6 +10,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from tools._pwsh import ps_escape
+
 
 def _ps_json(script: str, timeout: int = 60) -> Any:
     cmd = [
@@ -104,7 +106,7 @@ def delete_shortcut(path: str) -> dict:
         p = Path((path or "").strip())
         if not p.is_file() or p.suffix.lower() != ".lnk":
             return {"ok": False, "error": "Fichier .lnk invalide"}
-        safe = str(p).replace("'", "''")
+        safe = ps_escape(p)
         script = (
             f"$shell = New-Object -ComObject Shell.Application; "
             f"$folder = $shell.NameSpace(10); "

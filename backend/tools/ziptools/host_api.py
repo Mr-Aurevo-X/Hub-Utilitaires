@@ -14,6 +14,7 @@ if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
 from tools._suite_api import ConfirmGateMixin, SuiteApiMixin, reject_system_path  # noqa: E402
+from tools._pwsh import ps_escape  # noqa: E402
 from suite_launch import launch_suite_app, resolve_suite_language  # noqa: E402
 
 import os
@@ -388,7 +389,7 @@ class ZipToolsHostApi(ConfirmGateMixin, SuiteApiMixin):
                 else:
                     script = rf"""
 $ErrorActionPreference = 'Stop'
-Expand-Archive -LiteralPath '{str(ap).replace("'", "''")}' -DestinationPath '{str(dest).replace("'", "''")}' -Force
+Expand-Archive -LiteralPath '{ps_escape(ap)}' -DestinationPath '{ps_escape(dest)}' -Force
 """
                     rc, out, err = _run_ps(script)
                     if rc != 0:

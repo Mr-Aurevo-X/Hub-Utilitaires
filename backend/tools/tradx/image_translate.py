@@ -69,7 +69,7 @@ def ocr_image(image_b64: str, source_lang: str = "auto") -> dict[str, Any]:
         for item in blocks:
             if len(item) >= 2 and item[1]:
                 lines.append(str(item[1]).strip())
-        text = "\n".join(l for l in lines if l).strip()
+        text = "\n".join(line for line in lines if line).strip()
         return {
             "ok": True,
             "text": text,

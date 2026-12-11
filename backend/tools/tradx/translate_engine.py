@@ -129,7 +129,7 @@ def list_languages(favorites: list[str] | None = None, recent: list[str] | None 
         "recent": [by_code[c] for c in rec if c in by_code and c != "auto"],
         "auto": by_code["auto"],
         "groups": ordered_groups,
-        "all": [{"code": c, "label": l, "group": g} for c, l, g in EUROPEAN_LANGS],
+        "all": [{"code": c, "label": label, "group": g} for c, label, g in EUROPEAN_LANGS],
     }
 
 

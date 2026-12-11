@@ -16,7 +16,8 @@ if str(_HOST_DIR) not in sys.path:
 from tools._suite_api import SuiteApiMixin  # noqa: E402
 from suite_launch import launch_suite_app  # noqa: E402
 
-import os, sys
+import os
+import sys
 from pathlib import Path
 import webview
 

@@ -20,6 +20,7 @@ const DICT = {
     privacy:
       "Local-first, pas de télémétrie. Connexions hors machine : vérif. GitHub (si ON dans À propos) · Trad-X → Google Translate quand tu traduis · URL que tu saisis. Sinon zéro réseau.",
     supportAria: "Soutien optionnel",
+    supportCrypto: "Dons crypto",
     supportNote: "Si le boulot te plaît, un café — sinon profite.",
     aboutBtn: "À propos",
     aboutTitle: "À propos — Hub Utilities",
@@ -456,6 +457,7 @@ const DICT = {
     privacy:
       "Local-first, no telemetry. Off-machine: GitHub check (if ON in About) · Trad-X → Google Translate when you translate · URLs you enter. Otherwise zero network.",
     supportAria: "Optional support",
+    supportCrypto: "Crypto tips",
     supportNote: "If you like the work, a coffee — otherwise just enjoy.",
     aboutBtn: "About",
     aboutTitle: "About — Hub Utilities",

@@ -1,4 +1,23 @@
+# Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# Runtime dependencies bundled in the Windows build (scripts/Build-PCCommand-Binaries.ps1 installs
+# exactly these into .venv). Trad-X image OCR (easyocr/torch/numpy) is intentionally NOT listed:
+# it stays optional and is excluded from the hub build. GPUtil is optional too (nvidia-ml-py is used).
 pywebview==5.4
-pyinstaller==6.12.0
 psutil==6.1.1
+# Trad-X: text, URL and screen translation
 deep-translator==1.11.4
+beautifulsoup4==4.15.0
+lxml==6.1.1
+httpx==0.28.1
+mss==10.2.0
+# Capture, image batch, Trad-X screenshots
+pillow==11.3.0
+# PdfKit
+pypdf==6.14.2
+# Clipboard (update panel)
+pyperclip==1.9.0
+# Home GPU metrics
+nvidia-ml-py==13.610.43
+# Build tool (not bundled)
+pyinstaller==6.12.0

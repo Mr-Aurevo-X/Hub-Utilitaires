@@ -21,15 +21,11 @@ from tools._suite_api import (  # noqa: E402
 )
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
 
-import subprocess
 
-import json
-import os
 import re
 import sys
 from datetime import datetime
 from pathlib import Path
-from typing import Any
 
 import webview
 

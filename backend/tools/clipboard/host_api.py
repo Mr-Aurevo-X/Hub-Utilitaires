@@ -23,11 +23,9 @@ import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
-import webview
 
-from tools.clipboard.live_expand import get_expander, load_live_enabled  # noqa: E402
+from tools.clipboard.live_expand import get_expander  # noqa: E402
 DEFAULT_ACCENT = "#e03545"
 ENV_ACCENT = "MRAUREVOX_ACCENT"
 ENV_LANG = "MRAUREVOX_LANG"

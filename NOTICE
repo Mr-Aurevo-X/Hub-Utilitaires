@@ -7,10 +7,29 @@ See the LICENSE file for the full terms.
 
 Third-party components
 ----------------------
-Binary builds bundle third-party components that remain under their own
-upstream licenses: Python (PSF License), pywebview (BSD-3-Clause),
-pythonnet (MIT), PyInstaller bootloader (GPL-2.0 with bootloader exception),
-psutil (BSD-3-Clause), deep-translator (MIT), Pillow (MIT-CMU),
-pypdf (BSD-3-Clause), pyperclip (BSD-3-Clause), and the Outfit and
-JetBrains Mono fonts (SIL Open Font License 1.1). The Microsoft Edge
-WebView2 Runtime is provided by Windows and is not redistributed.
+The Windows builds (installer and portable zip) bundle the following
+third-party components. Each remains under its own upstream license.
+
+- Python 3.13 runtime and standard library (PSF-2.0), with Tcl/Tk for tkinter
+  (Tcl/Tk license) and the Microsoft Visual C++ / Universal CRT runtime DLLs
+  (Microsoft redistributable terms)
+- pywebview 5.4 (BSD-3-Clause), with bottle (MIT) and proxy_tools (MIT)
+- pythonnet 3.2.1 (MIT), with clr_loader (MIT), cffi (MIT-0) and pycparser (BSD-3-Clause)
+- psutil 6.1.1 (BSD-3-Clause)
+- deep-translator 1.11.4 (MIT), with requests (Apache-2.0), urllib3 (MIT),
+  charset-normalizer (MIT), idna (BSD-3-Clause) and certifi (MPL-2.0)
+- beautifulsoup4 4.15.0 (MIT), with soupsieve (MIT) and lxml 6.1.1 (BSD-3-Clause,
+  bundling libxml2 and libxslt, MIT)
+- httpx 0.28.1 (BSD-3-Clause), with httpcore (BSD-3-Clause), h11 (MIT) and anyio (MIT)
+- mss 10.2.0 (MIT)
+- Pillow 11.3.0 (MIT-CMU)
+- pypdf 6.14.2 (BSD-3-Clause)
+- pyperclip 1.9.0 (BSD-3-Clause)
+- nvidia-ml-py 13.610.43 (BSD-3-Clause)
+- typing_extensions (PSF-2.0)
+- PyInstaller 6.12.0 bootloader (GPL-2.0-or-later with the bootloader exception)
+- Outfit and JetBrains Mono fonts (SIL Open Font License 1.1)
+
+The Microsoft Edge WebView2 Runtime is provided by Windows and is not
+redistributed. Google Translate is reached by Trad-X only when you start
+a translation.

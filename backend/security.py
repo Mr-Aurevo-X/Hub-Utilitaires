@@ -83,6 +83,16 @@ _SYSTEM_ROOT_PREFIXES = (
     r"c:\program files (x86)",
 )
 
+
+def _system_roots() -> set[str]:
+    """Default roots plus the real ones when Windows is not on C:."""
+    roots = set(_SYSTEM_ROOT_PREFIXES)
+    for var in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"):
+        val = (os.environ.get(var) or "").strip().rstrip("\\/")
+        if len(val) > 3:
+            roots.add(val.lower())
+    return roots
+
 def parse_uninstall_command(cmd: str) -> tuple[list[str] | None, str]:
     """Parse Windows UninstallString into argv without shell=True."""
     raw = (cmd or "").strip()
@@ -184,7 +194,12 @@ def is_blocked_system_path(path: Path) -> bool:
         low = str(path.resolve()).lower()
     except (OSError, RuntimeError):
         return True
-    return any(low == p or low.startswith(p + "\\") for p in _SYSTEM_ROOT_PREFIXES)
+    # resolve() keeps the \\?\ and \\.\ device prefixes, which would hide C:\Windows.
+    if low.startswith(("\\\\?\\unc\\", "\\\\.\\unc\\")):
+        return True
+    if low.startswith(("\\\\?\\", "\\\\.\\")):
+        low = low[4:]
+    return any(low == p or low.startswith(p + "\\") for p in _system_roots())
 
 def safe_open_path(
     path: str | Path,

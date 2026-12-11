@@ -41,9 +41,12 @@ class PdfKitHostApi(SuiteApiMixin):
 
     def open_folder(self, path: str) -> dict:
         import os
-        p = Path(path or "")
-        if not p.exists():
-            return {"ok": False, "error": "missing"}
+
+        from security import safe_open_path
+
+        p, err = safe_open_path(path, deny_exec=True)
+        if p is None:
+            return {"ok": False, "error": "missing" if err == "path not found" else err}
         try:
             os.startfile(str(p))
             return {"ok": True}

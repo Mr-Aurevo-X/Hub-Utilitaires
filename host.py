@@ -36,9 +36,8 @@ def app_dir() -> Path:
 
 
 def ui_dir() -> Path:
-    external = app_dir() / "ui"
-    if (external / "index.html").is_file():
-        return external
+    # The packaged exe runs elevated: only serve the UI bundled inside it, never a
+    # ui\ folder that someone dropped next to the exe.
     if getattr(sys, "frozen", False):
         base = Path(getattr(sys, "_MEIPASS", app_dir()))
         nested = base / "ui"

@@ -42,15 +42,6 @@ def app_dir() -> Path:
     return Path(__file__).resolve().parents[3]
 
 
-def ui_dir() -> Path:
-    external = app_dir() / "ui"
-    if (external / "index.html").is_file():
-        return external
-    if getattr(sys, "frozen", False):
-        base = Path(getattr(sys, "_MEIPASS", app_dir()))
-        nested = base / "ui"
-        return nested if nested.is_dir() else base
-    return app_dir() / "ui"
 
 
 

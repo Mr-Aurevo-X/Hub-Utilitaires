@@ -376,16 +376,23 @@ def _assert_api_url(url: str) -> None:
     if host not in _ALLOWED_API_HOSTS:
         raise ValueError(f"host not allowlisted: {host!r}")
 
-def _api_latest_release(repo: str) -> dict[str, Any]:
+# GitHub asks API clients to name themselves: "<repo name>/<version> (+<repo page>)".
+RELEASE_CHECK_UA = "{app}/{version} (+https://github.com/{repo})"
+
+
+def _api_latest_release(repo: str, local_version: str | None = None) -> dict[str, Any]:
     if repo not in set(HUB_GITHUB_REPOS.values()):
         raise ValueError(f"release repo not allowlisted: {repo!r}")
     url = f"https://api.github.com/repos/{repo}/releases/latest"
     _assert_api_url(url)
+    user_agent = RELEASE_CHECK_UA.format(
+        app=repo.rsplit("/", 1)[-1], version=normalize_version(local_version).lstrip("vV") or "0", repo=repo
+    )
     req = urllib.request.Request(
         url,
         headers={
             "Accept": "application/vnd.github+json",
-            "User-Agent": "PC-Command-HubReleaseNotice",
+            "User-Agent": user_agent,
             "X-GitHub-Api-Version": "2022-11-28",
         },
     )
@@ -440,7 +447,7 @@ def check_hub_release(hub_id: str, app_dir: Path) -> dict[str, Any]:
 
     last_err = None
     try:
-        raw = _api_latest_release(hub_repo)
+        raw = _api_latest_release(hub_repo, local)
         chosen = _release_payload(hub_repo, raw, zip_name)
         if not chosen.get("remote"):
             chosen = None

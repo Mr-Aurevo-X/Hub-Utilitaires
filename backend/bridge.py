@@ -23,7 +23,7 @@ from typing import Any
 from security import ConfirmGate, sanitize_domains
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language
 
-# _BACKEND already on sys.path (tools.* imports). No legacy modules/ path.
+# _BACKEND is already on sys.path, so tools.* imports resolve.
 
 from tools._suite_api import SuiteApiMixin  # noqa: E402
 from tools.focusblock import service as mod_focus  # noqa: E402

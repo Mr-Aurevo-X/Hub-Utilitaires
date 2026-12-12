@@ -99,7 +99,6 @@ def parse_uninstall_command(cmd: str) -> tuple[list[str] | None, str]:
         return None, "empty command"
     if "\n" in raw or "\r" in raw:
         return None, "multiline command rejected"
-    # Block obvious shell metacharacters chains
     if any(x in raw for x in ("&&", "||", "|", ";", "`", "$(", "${")):
         return None, "shell metacharacters rejected"
     try:
@@ -127,7 +126,6 @@ def parse_uninstall_command(cmd: str) -> tuple[list[str] | None, str]:
         if any(arg == flag or arg.startswith(flag + "{") for arg in args for flag in forbidden):
             return None, "msiexec rejected: install/repair flags are not allowed"
         return parts, ""
-    # Require an existing .exe/.msi path when it looks like a path
     p = Path(exe)
     suffix = p.suffix.lower()
     if suffix in {".bat", ".cmd", ".ps1", ".vbs", ".js", ".jse", ".wsf", ".com", ".scr"}:

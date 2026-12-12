@@ -341,7 +341,6 @@ class ZipToolsHostApi(ConfirmGateMixin, SuiteApiMixin):
                 archive = shutil.make_archive(base, "zip", root_dir=str(fp))
                 return {"ok": True, "archivePath": archive, "format": "zip", "bytes": Path(archive).stat().st_size}
 
-            # .7z via 7-Zip
             if find_7z() is None:
                 return {"ok": False, "error": _seven_zip_missing_msg(), "needs7z": True}
             # 7z a -t7z archive.7z .\folder\*

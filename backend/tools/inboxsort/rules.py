@@ -113,7 +113,6 @@ def rule_matches(path: Path, match: dict[str, Any] | None) -> bool:
             if age_days > days:
                 return False
 
-    # At least one criterion should exist
     has_any = bool(exts) or bool(glob_pat) or older is not None or newer is not None
     return has_any
 

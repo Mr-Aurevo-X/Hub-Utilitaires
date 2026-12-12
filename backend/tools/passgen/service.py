@@ -147,7 +147,6 @@ def _build_charset(
             chars += SYMBOLS_SAFE
     if exclude_ambiguous:
         chars = "".join(ch for ch in chars if ch not in AMBIGUOUS)
-    # unique preserve order
     seen: set[str] = set()
     out: list[str] = []
     for ch in chars:
@@ -298,7 +297,6 @@ def generate_pronounceable(length: int = 16) -> dict[str, Any]:
         pool = consonants if use_consonant else vowels
         parts.append(secrets.choice(pool))
         use_consonant = not use_consonant
-    # sprinkle a digit + capital
     text = "".join(parts)
     chars = list(text)
     chars[0] = chars[0].upper()

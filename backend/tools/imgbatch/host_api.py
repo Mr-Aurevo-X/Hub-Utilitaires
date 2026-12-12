@@ -115,13 +115,11 @@ class ImgBatchHostApi(SuiteApiMixin):
                     elif img.mode not in ("RGB", "RGBA", "L"):
                         img = img.convert("RGB")
 
-                    # Resize
                     if max_width > 0 and img.width > max_width:
                         ratio = max_width / img.width
                         new_h = max(1, int(img.height * ratio))
                         img = img.resize((max_width, new_h), Image.LANCZOS)
 
-                    # Determine output format and extension
                     if fmt == "keep":
                         ext = src.suffix.lower()
                         save_fmt = _ext_to_pillow_fmt(ext) or "PNG"
@@ -157,10 +155,8 @@ class ImgBatchHostApi(SuiteApiMixin):
                         save_kwargs["optimize"] = True
 
                     if strip_exif:
-                        # Save without exif by not passing exif data
                         img.save(out_file, format=save_fmt, **save_kwargs)
                     else:
-                        # Carry over exif if available
                         exif_bytes = None
                         try:
                             exif_bytes = img.info.get("exif")

@@ -436,7 +436,6 @@ async function renderPassGen(body, setStatus) {
   const modeEl = body.querySelector("#pgMode");
   const optsEl = body.querySelector("#pgOpts");
 
-  // Show charset options only for password mode
   function updateOptsVisibility() {
     optsEl.style.display = modeEl.value === "password" ? "" : "none";
   }
@@ -1093,8 +1092,6 @@ async function renderRenamer(body, setStatus) {
       const start = Math.max(0, Number(body.querySelector("#rnBatchStart")?.value) || 1);
       let sep = body.querySelector("#rnBatchSep")?.value;
       if (sep == null) sep = "_";
-      // Backend numbering uses 1-based index in file order; shift via start offset in template by
-      // sending mode numbering + pattern; start≠1 handled by injecting {n} with offset in preview API call below.
       return {
         mode: "numbering",
         uiMode: "batch",

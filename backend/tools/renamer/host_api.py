@@ -122,9 +122,7 @@ def _new_name(
             return name
         return f"{stamp}{name}"
     if mode == "numbering":
-        # pattern is the template; default uses stem + {n}
         template = (pattern or "").strip() or f"{stem}_{{n:03d}}{ext}"
-        # If template has no extension but original does, keep original ext when not in template
         result = _apply_numbering(template, index)
         if ext and not Path(result).suffix:
             result = f"{result}{ext}"

@@ -153,7 +153,6 @@ def _normalize_config(raw: dict[str, Any] | None) -> dict[str, Any]:
         opts = dict(base["options"])
         opts.update({k: raw["options"][k] for k in raw["options"]})
         out["options"] = opts
-    # Ensure rule ids
     for rule in out["rules"]:
         if not rule.get("id"):
             rule["id"] = f"r-{uuid.uuid4().hex[:8]}"

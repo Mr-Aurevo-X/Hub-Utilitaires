@@ -426,7 +426,6 @@ class ClipBoardHostApi(SuiteApiMixin):
         return {"ok": True, "items": self._decorate(self._items)}
 
     def clear_history(self) -> dict:
-        # Keep pinned entries
         self._items = [it for it in self._items if it.get("id") in self._pinned_ids]
         self._save_history()
         return {"ok": True}
@@ -453,7 +452,6 @@ class ClipBoardHostApi(SuiteApiMixin):
 
     def on_closing(self) -> dict:
         if self._clear_on_exit:
-            # Clear unpinned only (or all non-pinned)
             self._items = [it for it in self._items if it.get("id") in self._pinned_ids]
             self._save_history()
         return {"ok": True, "cleared": self._clear_on_exit}

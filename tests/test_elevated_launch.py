@@ -121,5 +121,20 @@ class ProtectedProgramTest(unittest.TestCase):
             self.assertFalse(str(found).startswith(tmp))
 
 
+
+class InstallerLaunchTest(unittest.TestCase):
+    def test_launch_after_setup_runs_as_the_original_user(self) -> None:
+        # The "Launch" box must not hand the installer's admin token and environment to the
+        # hub: it starts as the user who ran setup and asks for UAC itself.
+        text = (ROOT / "installer" / "app.iss").read_text(encoding="utf-8-sig")
+        section = text.split("[Run]", 1)[1].split("\n[", 1)[0]
+        runs = [line for line in section.splitlines() if line.startswith("Filename:")]
+        self.assertTrue(runs)
+        for line in runs:
+            flags = line.split("Flags:", 1)[1].split()
+            self.assertIn("runasoriginaluser", flags, line)
+            self.assertNotIn("runascurrentuser", flags, line)
+
+
 if __name__ == "__main__":
     unittest.main()

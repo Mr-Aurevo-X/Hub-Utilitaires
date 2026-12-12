@@ -9,7 +9,8 @@ Each release carries:
 | Asset | What it is |
 |:--|:--|
 | `Hub-Utilitaires-Setup-<version>.exe` | **Recommended.** Inno Setup installer: Start-menu shortcut, uninstaller. The app is a self-contained build (PyInstaller): no Python install needed. |
-| `Launch-Hub-Utilitaires.zip` | Portable pack of the same version (extract and run). The in-app update check also uses this file. |
+
+Since v2.1.0 only the installer is published; releases up to v2.0.6 also carried a portable `Launch-Hub-Utilitaires.zip`. A portable folder and zip can still be built from source (`Build.cmd`, see the README).
 
 Updates are never installed silently: when the optional version check finds a newer release, the app tells you and you choose what to do. Each release note lists the SHA-256 of every asset.
 

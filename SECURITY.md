@@ -41,10 +41,10 @@ SmartScreen warning on unsigned builds.
 
 The Hub runs as administrator and loads its code, interface and DLLs from its own folder. The
 installer puts that folder in `C:\Program Files\Hub-Utilitaires\`, where only administrators can
-write. **Use the installer.** The portable zip is kept for convenience only: unzipped into a
-folder your user account can write to (Downloads, Desktop, a USB stick), it lets any program
-running as you replace those files and gain administrator rights the next time you start the Hub.
-Reports that need such a writable copy of the portable version are out of scope.
+write. **Use the installer**: it is the only file published. A copy built from source (or an old
+portable zip, up to v2.0.6) placed in a folder your user account can write to (Downloads, Desktop,
+a USB stick) lets any program running as you replace those files and gain administrator rights the
+next time you start the Hub. Reports that need such a writable portable copy are out of scope.
 
 ## Design notes
 

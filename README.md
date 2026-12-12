@@ -44,7 +44,8 @@ The Hub runs as administrator: Windows asks for permission when it starts.
 Get the latest version from [Releases](https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases/latest):
 
 - **`Hub-Utilitaires-Setup-<version>.exe`**: the installer, **recommended**. It installs into `C:\Program Files\Hub-Utilitaires\` (administrator rights) and adds a Start menu shortcut. Uninstall it from Windows Settings › Apps. To update, run the newer installer; your settings are kept. If an older version sits in another folder, the installer asks you to uninstall it first.
-- **`Launch-Hub-Utilitaires.zip`**: the portable version, a folder with `Launch-Hub-Utilitaires.exe`. **Use the installer instead if you can.** The Hub runs as administrator and loads its code from its own folder: anyone or any program that can write to that folder can make it run their code with administrator rights. If you use the zip, unzip it into a folder only administrators can write to, never into Downloads, the Desktop or a USB stick.
+
+Only the installer is published. Releases up to v2.0.6 also carried a portable `Launch-Hub-Utilitaires.zip`; you can still build one from source (below). The Hub runs as administrator and loads its code from its own folder: anyone or any program that can write to that folder can make it run their code with administrator rights. Keep such a copy only in a folder only administrators can write to, never in Downloads, the Desktop or a USB stick.
 
 Check the download against the SHA-256 published with the release:
 

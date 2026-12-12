@@ -18,7 +18,7 @@
 - Removed: Trad-X URL, image and screen translation (not reachable from the interface), and the app launchers the interface never used.
 - Fixes: ImgBatch and the wallpaper file picker work again; "Copy result" in Trad-X works again; the clipboard history is cleared when the hub closes; only known views open from `--view`.
 - The update check names the app and its version in its User-Agent; the exe carries Windows version information.
-- The hub is now built as a folder (onedir) instead of a single exe, so nothing is unpacked to `%TEMP%` at start; the installer puts it in `C:\Program Files\Hub-Utilitaires\` and refuses a folder outside Program Files (an older install elsewhere must be uninstalled first; settings are kept). The README and `SECURITY.md` advise the installer over the portable zip.
+- The hub is now built as a folder (onedir) instead of a single exe, so nothing is unpacked to `%TEMP%` at start; the installer puts it in `C:\Program Files\Hub-Utilitaires\` and refuses a folder outside Program Files (an older install elsewhere must be uninstalled first; settings are kept). Releases now carry the installer only: the portable zip is no longer published. `Build.cmd` still builds one from source; it runs from a folder you can change, so the README and `SECURITY.md` recommend the installer.
 - Build from this repository alone (`Build.cmd`, `Build.cmd setup`); Pillow and pypdf updated.
 - Code cleanup: dead code and redundant comments removed.
 

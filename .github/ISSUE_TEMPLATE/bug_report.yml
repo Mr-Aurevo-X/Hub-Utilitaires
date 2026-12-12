@@ -24,7 +24,7 @@ body:
       label: Build
       options:
         - Installer (Hub-Utilitaires-Setup-<version>.exe)
-        - Portable zip (Launch-Hub-Utilitaires.zip)
+        - Portable zip (Launch-Hub-Utilitaires.zip, v2.0.6 or earlier)
         - Built from source
     validations:
       required: true

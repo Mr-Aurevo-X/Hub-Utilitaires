@@ -13,7 +13,7 @@ if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
 from tools._suite_api import SuiteApiMixin  # noqa: E402
-from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
+from suite_launch import resolve_suite_accent, resolve_suite_language  # noqa: E402
 
 import hashlib
 import json
@@ -462,6 +462,3 @@ class ClipBoardHostApi(SuiteApiMixin):
             return {"ok": False, "error": "Impossible d'écrire le presse-papiers"}
         self._last_text = text
         return {"ok": True}
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("ClipBoard")

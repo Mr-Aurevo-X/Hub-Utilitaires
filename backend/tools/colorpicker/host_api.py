@@ -13,7 +13,6 @@ if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
 from tools._suite_api import SuiteApiMixin  # noqa: E402
-from suite_launch import launch_suite_app  # noqa: E402
 
 
 import json
@@ -149,6 +148,3 @@ class ColorPickerHostApi(SuiteApiMixin):
             return payload
         self._notify_ui(None, cancelled=True)
         return payload
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("ColorPicker")

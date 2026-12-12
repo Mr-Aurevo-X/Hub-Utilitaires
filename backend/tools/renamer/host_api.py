@@ -18,7 +18,7 @@ from tools._suite_api import (  # noqa: E402
     paths_same_parent,
     reject_system_path,
 )
-from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
+from suite_launch import resolve_suite_accent, resolve_suite_language  # noqa: E402
 
 
 import re
@@ -142,10 +142,6 @@ class RenamerHostApi(ConfirmGateMixin, SuiteApiMixin):
 
     def get_suite_language(self) -> dict:
         return {"ok": True, "language": resolve_suite_language()}
-
-    def open_suite_app(self, name: str) -> dict:
-        return launch_suite_app(name)
-
 
     def pick_folder(self) -> dict:
         if self._window is None or not hasattr(self._window, "create_file_dialog"):
@@ -389,6 +385,3 @@ class RenamerHostApi(ConfirmGateMixin, SuiteApiMixin):
 
     def can_undo(self) -> dict:
         return {"ok": True, "canUndo": bool(self._last_batch)}
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("Renamer")

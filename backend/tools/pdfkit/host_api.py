@@ -13,7 +13,6 @@ if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
 from tools._suite_api import SuiteApiMixin  # noqa: E402
-from suite_launch import launch_suite_app  # noqa: E402
 
 import sys
 from pathlib import Path
@@ -140,6 +139,3 @@ class PdfKitHostApi(SuiteApiMixin):
             return {"ok": True, "path": str(out), "srcSize": src.stat().st_size, "dstSize": out.stat().st_size}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("PdfKit")

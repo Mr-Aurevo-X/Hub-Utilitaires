@@ -13,7 +13,7 @@ if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
 from tools._suite_api import ConfirmGateMixin, SuiteApiMixin, reject_system_path  # noqa: E402
-from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
+from suite_launch import resolve_suite_accent, resolve_suite_language  # noqa: E402
 
 
 
@@ -148,9 +148,3 @@ class InboxSortHostApi(ConfirmGateMixin, SuiteApiMixin):
             return {"ok": True, "path": str(path)}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
-
-    def launch_suite_app(self, name: str) -> dict:
-        return launch_suite_app(name)
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("InboxSort")

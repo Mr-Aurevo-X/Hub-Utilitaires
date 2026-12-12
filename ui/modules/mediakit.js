@@ -48,13 +48,6 @@ async function renderCapture(body, setStatus, askConfirm) {
         <span id="capEmpty" style="color:var(--muted);font-size:0.84rem;">${esc(t("mkCapEmpty"))}</span>
       </div>
       <div id="capMeta" class="meta" style="margin-top:6px;"></div>
-    </div>
-    <div class="panel">
-      <div class="toolbar-row" style="flex-wrap:wrap;gap:8px;align-items:center;">
-        <span style="font-size:0.88rem;font-weight:600;">${esc(t("mkCapColorPicker"))}</span>
-        <span id="capColorPath" class="meta" style="flex:1;"></span>
-        <button class="btn" id="capOpenColor">🎯 ${esc(t("mkCapOpenColorPicker"))}</button>
-      </div>
     </div>`;
 
   const canvas = body.querySelector("#capCanvas");
@@ -301,37 +294,7 @@ async function renderCapture(body, setStatus, askConfirm) {
   canvas.addEventListener("pointerup", onPointerUp);
   canvas.addEventListener("pointercancel", onPointerUp);
 
-  async function refreshColorTab() {
-    const api = apiNs("mediakit.capture");
-    const pathEl = body.querySelector("#capColorPath");
-    const btn = body.querySelector("#capOpenColor");
-    if (!api?.colorpicker_available) {
-      pathEl.textContent = t("mkCapColorUnavailable");
-      btn.disabled = true;
-      return;
-    }
-    try {
-      const res = await api.colorpicker_available();
-      const available = !!(res && res.available);
-      pathEl.textContent = available ? (res.path || t("mkCapColorAvailable")) : t("mkCapColorNotInAtelier");
-      btn.disabled = !available;
-    } catch (_) {
-      pathEl.textContent = t("mkCapColorUnavailable");
-      btn.disabled = true;
-    }
-  }
-
-  body.querySelector("#capOpenColor").addEventListener("click", async () => {
-    const api = apiNs("mediakit.capture");
-    if (!api) { setStatus(t("commonApiUnavailable"), "error"); return; }
-    const fn = api.open_colorpicker || api.open_suite_app;
-    if (!fn) return;
-    const res = await fn.call(api, "ColorPicker");
-    setStatus(res?.ok ? t("mkCapColorPickerLaunched") : (res?.error || t("commonFail")), res?.ok ? "ok" : "error");
-  });
-
   strokeVal.textContent = String(currentWidth());
-  await refreshColorTab();
 }
 
 async function renderImgBatch(body, setStatus) {

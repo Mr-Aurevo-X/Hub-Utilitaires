@@ -14,7 +14,7 @@ if str(_HOST_DIR) not in sys.path:
 
 from tools._suite_api import ConfirmGateMixin, SuiteApiMixin, reject_system_path  # noqa: E402
 from tools._pwsh import ps_escape  # noqa: E402
-from suite_launch import launch_suite_app, resolve_suite_language  # noqa: E402
+from suite_launch import resolve_suite_language  # noqa: E402
 
 import os
 import shutil
@@ -422,6 +422,3 @@ Expand-Archive -LiteralPath '{ps_escape(ap)}' -DestinationPath '{ps_escape(dest)
             return _finish_extract(dest, suffix.lstrip("."), existing)
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("ZipTools")

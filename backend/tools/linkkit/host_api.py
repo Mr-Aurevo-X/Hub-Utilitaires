@@ -13,7 +13,6 @@ if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
 from tools._suite_api import ConfirmGateMixin, SuiteApiMixin, reject_system_path  # noqa: E402
-from suite_launch import launch_suite_app  # noqa: E402
 
 
 from tools.linkkit import link_maker as mod_link_maker  # noqa: E402
@@ -86,6 +85,3 @@ class LinkKitHostApi(ConfirmGateMixin, SuiteApiMixin):
         if denied is not None:
             return denied
         return mod_link_maker.create_symlink(link_path, target, is_dir)
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("LinkKit")

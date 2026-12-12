@@ -13,7 +13,6 @@ if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
 from tools._suite_api import SuiteApiMixin  # noqa: E402
-from suite_launch import launch_suite_app  # noqa: E402
 
 
 from tools.tradx import image_translate as mod_image  # noqa: E402
@@ -117,6 +116,3 @@ class TradXHostApi(SuiteApiMixin):
 
     def get_about(self) -> dict:
         return {"ok": True, "app": "Trad-X", "version": "1.0.0", "author": "Mr-Aurevo-X"}
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("Trad-X")

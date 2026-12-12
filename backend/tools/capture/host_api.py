@@ -7,7 +7,6 @@ from __future__ import annotations
 import base64
 import io
 import json
-import os
 import shutil
 import subprocess
 import sys
@@ -26,109 +25,8 @@ if str(_CAPTURE_DIR) not in sys.path:
     sys.path.insert(0, str(_CAPTURE_DIR))
 
 from tools._suite_api import SuiteApiMixin  # noqa: E402
-from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
+from suite_launch import resolve_suite_accent, resolve_suite_language  # noqa: E402
 from tools.capture import annotate as mod_annotate  # noqa: E402
-from security import system_exe
-
-DEFAULT_ACCENT = "#e03545"
-ENV_ACCENT = "MRAUREVOX_ACCENT"
-ENV_LANG = "MRAUREVOX_LANG"
-
-
-def app_dir() -> Path:
-    if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve().parent
-    # host_api lives at backend/tools/capture/ → hub root is parents[3]
-    return Path(__file__).resolve().parents[3]
-
-
-def _suite_candidate_roots() -> list[Path]:
-    if getattr(sys, "frozen", False):
-        # Same rule as suite_launch: no user-writable launcher roots for the elevated exe.
-        return []
-    roots: list[Path] = []
-    here = app_dir().resolve()
-    parent = here.parent
-    roots.append(parent)
-    for key in ("MRAUREVOX_SUITE_ROOT", "MRAUREVOX_DEV_ROOT", "MRAUREVOX_APPS_ROOT"):
-        raw = (os.environ.get(key) or "").strip()
-        if raw:
-            roots.append(Path(raw).expanduser().resolve())
-    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    local_base = Path(local) / "Mr-Aurevo-X"
-    for cand in (local_base / "Apps", local_base, Path(local) / "Programs" / "Mr-Aurevo-X" / "Apps"):
-        if cand.is_dir():
-            roots.append(cand.resolve())
-    seen: set[str] = set()
-    out: list[Path] = []
-    for r in roots:
-        key = str(r).lower()
-        if key not in seen:
-            seen.add(key)
-            out.append(r)
-    return out
-
-
-LAUNCHER_MARK = "Mr-Aurevo-X-LAUNCHER-ID: Mr-Aurevo-X"
-
-
-def _cmd_has_launcher_mark(path: Path) -> bool:
-    try:
-        raw = path.read_bytes()[:4096]
-    except OSError:
-        return False
-    for enc in ("utf-8-sig", "utf-8", "cp1252", "latin-1"):
-        try:
-            text = raw.decode(enc)
-            break
-        except UnicodeDecodeError:
-            continue
-    else:
-        return False
-    return LAUNCHER_MARK in text
-
-
-def resolve_colorpicker_launch() -> Path | None:
-    """Only marked ColorPicker Lancer*.cmd (no exe fallback)."""
-    for root in _suite_candidate_roots():
-        folder = root / "ColorPicker"
-        if not folder.is_dir():
-            continue
-        candidates = [
-            folder / "Lancer.cmd",
-            folder / "Lancer ColorPicker.cmd",
-            *sorted(folder.glob("Lancer*.cmd")),
-        ]
-        seen: set[str] = set()
-        for p in candidates:
-            key = str(p).lower()
-            if key in seen or not p.is_file():
-                continue
-            seen.add(key)
-            if _cmd_has_launcher_mark(p):
-                return p
-    return None
-
-
-def launch_colorpicker() -> dict:
-    child_env = dict(os.environ)
-    child_env[ENV_ACCENT] = (os.environ.get(ENV_ACCENT) or "").strip() or resolve_suite_accent()
-    child_env[ENV_LANG] = (os.environ.get(ENV_LANG) or "").strip() or resolve_suite_language()
-    target = resolve_colorpicker_launch()
-    if target is None:
-        return {"ok": False, "error": "ColorPicker introuvable (Lancer marque requis)"}
-    try:
-        no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if sys.platform == "win32" else 0
-        subprocess.Popen(
-            [system_exe("cmd.exe"), "/d", "/c", str(target)],
-            cwd=str(target.parent),
-            shell=False,
-            env=child_env,
-            creationflags=no_window,
-        )
-        return {"ok": True, "path": str(target)}
-    except OSError as exc:
-        return {"ok": False, "error": str(exc)}
 
 
 class CaptureHostApi(SuiteApiMixin):
@@ -151,18 +49,6 @@ class CaptureHostApi(SuiteApiMixin):
 
     def get_suite_language(self) -> dict:
         return {"ok": True, "language": resolve_suite_language()}
-
-    def colorpicker_available(self) -> dict:
-        launch = resolve_colorpicker_launch()
-        return {"ok": True, "available": launch is not None, "path": str(launch) if launch else None}
-
-    def open_suite_app(self, name: str) -> dict:
-        if str(name or "").strip() != "ColorPicker":
-            return {"ok": False, "error": "Outil non autorisé"}
-        return launch_colorpicker()
-
-    def open_colorpicker(self) -> dict:
-        return launch_colorpicker()
 
     def _hide_window(self) -> None:
         if self._window is None:
@@ -360,6 +246,3 @@ class CaptureHostApi(SuiteApiMixin):
             return {"ok": True, "path": str(out)}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("Capture")

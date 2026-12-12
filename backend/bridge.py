@@ -17,7 +17,7 @@ import os
 from typing import Any
 
 from security import ConfirmGate, open_unelevated, powershell_exe, sanitize_domains
-from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language
+from suite_launch import resolve_suite_accent, resolve_suite_language
 
 # _BACKEND is already on sys.path, so tools.* imports resolve.
 
@@ -144,9 +144,6 @@ class TextLabApi(SuiteApiMixin):
     def new_uuid(self, version: int = 4) -> dict:
         return mod_codec.new_uuid(version)
 
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("TextLab")
-
 class PassGenApi(SuiteApiMixin):
     APP_NAME = "PassGen"
 
@@ -195,9 +192,6 @@ class PassGenApi(SuiteApiMixin):
     def copy_text(self, text: str) -> dict:
         return _copy_text_clipboard(text)
 
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("PassGen")
-
 class HotkeyListApi(SuiteApiMixin):
     APP_NAME = "HotkeyList"
 
@@ -206,9 +200,6 @@ class HotkeyListApi(SuiteApiMixin):
 
     def list_hotkeys(self) -> dict:
         return mod_hotkeys.list_hotkeys()
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("HotkeyList")
 
 class ShellKitApi(SuiteApiMixin):
     """ContextMenu (SendTo) + GodModeLite — open-only, no ConfirmGate mutators."""
@@ -223,12 +214,6 @@ class ShellKitApi(SuiteApiMixin):
 
     def open_tool(self, name: str = "") -> dict:
         return mod_shellkit.open_tool(name)
-
-    def open_suite_app(self, name: str = "") -> dict:
-        return self.open_tool(name)
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("ShellKit")
 
 class FocusBlockApi(_GateMixin, SuiteApiMixin):
     APP_NAME = "FocusBlock"
@@ -304,9 +289,6 @@ class FocusBlockApi(_GateMixin, SuiteApiMixin):
             return denied
         return mod_focus.disable_block()
 
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("FocusBlock")
-
 class UtilKitApi:
     """Nested util APIs — Accueil sidebar UtilKit, segments = apps."""
 
@@ -362,12 +344,6 @@ class UtilKitApi:
     def list_apps(self) -> dict:
         return {"ok": True, "module": "utilkit", "apps": self.apps}
 
-    def open_app(self, name: str = "") -> dict:
-        name = (name or "").strip()
-        if name not in self.apps:
-            return {"ok": False, "error": f"App hors module utilkit: {name}"}
-        return launch_suite_app(name)
-
 # ── MediaKit nested APIs ─────────────────────────────────────────────────────
 
 class MonitorInfoApi(SuiteApiMixin):
@@ -378,9 +354,6 @@ class MonitorInfoApi(SuiteApiMixin):
 
     def list_monitors(self) -> dict:
         return mod_monitors.list_monitors()
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("MonitorInfo")
 
 class AudioDeviceApi(SuiteApiMixin):
     APP_NAME = "AudioDevice"
@@ -393,9 +366,6 @@ class AudioDeviceApi(SuiteApiMixin):
 
     def open_mmsys(self) -> dict:
         return mod_audio.open_mmsys()
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("AudioDevice")
 
 class FontManagerApi(SuiteApiMixin):
     APP_NAME = "FontManager"
@@ -420,9 +390,6 @@ class FontManagerApi(SuiteApiMixin):
             return {"ok": True, "path": str(folder)}
         except OSError as exc:
             return {"ok": False, "error": str(exc)}
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("FontManager")
 
 class WallpaperPickApi(_GateMixin, SuiteApiMixin):
     APP_NAME = "WallpaperPick"
@@ -464,9 +431,6 @@ class WallpaperPickApi(_GateMixin, SuiteApiMixin):
             return denied
         return mod_wall.set_wallpaper(payload["path"])
 
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("WallpaperPick")
-
 class MediaKitApi:
     """Nested media APIs — Accueil sidebar MediaKit, segments = apps."""
 
@@ -506,12 +470,6 @@ class MediaKitApi:
 
     def list_apps(self) -> dict:
         return {"ok": True, "module": "mediakit", "apps": self.apps}
-
-    def open_app(self, name: str = "") -> dict:
-        name = (name or "").strip()
-        if name not in self.apps:
-            return {"ok": False, "error": f"App hors module mediakit: {name}"}
-        return launch_suite_app(name)
 
 HUB_TITLE = "PC Command | Utilities"
 HUB_ID = "utilitaires"
@@ -713,7 +671,3 @@ class Api(WindowChromeMixin):
             info = hub_update.check_hub_release(HUB_ID, _HUB_ROOT)
             target = str(info.get("releaseUrl") or "")
         return hub_update.open_release_url(target)
-
-    def open_suite_app(self, name: str) -> dict:
-        return launch_suite_app(name)
-

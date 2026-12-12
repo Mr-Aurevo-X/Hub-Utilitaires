@@ -10,6 +10,10 @@ The Hub runs as administrator, so a script in the page must not get that far.
 ``install_bridge_guard()`` wraps the bridge: a name outside PAGE_CALLS, other than pywebview's
 own three internal calls, is refused and nothing runs.
 
+The names are exact strings, compared whole. A dotted name such as ``utilkit.tradx.translate_text``
+is one fixed path through public API namespaces, as pywebview itself publishes it; no part of a
+name sent by the page is resolved on its own, so ``_x.y``, ``__class__`` or ``utilkit.__dict__`` never match.
+
 tests/test_bridge_guard.py fails when the API publishes a method that is not listed here,
 or a public attribute that is not an API namespace. Adding a method for the page means
 adding its name here, on purpose.
@@ -18,6 +22,7 @@ from __future__ import annotations
 
 import inspect
 import logging
+import re
 import sys
 from typing import Any
 
@@ -146,6 +151,12 @@ PAGE_CALLS = frozenset({
 _log = logging.getLogger(__name__)
 
 
+def _safe_name(func_name: Any) -> str:
+    if not isinstance(func_name, str):
+        return f"<{type(func_name).__name__}>"
+    return re.sub(r"[^A-Za-z0-9_.]", "?", func_name[:80])
+
+
 def is_allowed(func_name: Any) -> bool:
     return isinstance(func_name, str) and (func_name in PAGE_CALLS or func_name in PYWEBVIEW_CALLS)
 
@@ -186,11 +197,12 @@ def install_bridge_guard() -> None:
 
     original = getattr(util.js_bridge_call, "_hub_original", util.js_bridge_call)
 
-    def guarded_js_bridge_call(window: Any, func_name: Any, param: Any, value_id: Any) -> None:
+    def guarded_js_bridge_call(window: Any, func_name: Any, *args: Any, **kwargs: Any) -> None:
         if not is_allowed(func_name):
-            _log.warning("bridge call refused: %r", str(func_name)[:120])
+            # Log a name only, cut and stripped of anything but name characters; never the parameters.
+            _log.warning("bridge call refused: %s", _safe_name(func_name))
             return None
-        return original(window, func_name, param, value_id)
+        return original(window, func_name, *args, **kwargs)
 
     guarded_js_bridge_call._hub_original = original  # type: ignore[attr-defined]
     util.js_bridge_call = guarded_js_bridge_call

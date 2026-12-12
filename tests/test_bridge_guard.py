@@ -68,6 +68,9 @@ class GuardTest(unittest.TestCase):
 
     def test_refuses_private_dunder_and_unknown_names(self) -> None:
         for name in (
+            "_x.y",
+            "__class__",
+            "unknown_method",
             "_window.destroy",
             "_confirm.__class__.__name__.upper",
             "utilkit.__class__.__init__.__globals__.update",
@@ -85,6 +88,44 @@ class GuardTest(unittest.TestCase):
         for name in ("dashboard.get_kpis", "utilkit.tradx.translate_text", "pywebviewMoveWindow"):
             self.util.js_bridge_call(None, name, [], "1")
         self.assertEqual(self.seen, ["dashboard.get_kpis", "utilkit.tradx.translate_text", "pywebviewMoveWindow"])
+
+    def test_every_allowed_method_still_goes_through_and_resolves(self) -> None:
+        api = Api()
+        for name in sorted(bridge_guard.PAGE_CALLS):
+            self.assertFalse(any(part.startswith("_") for part in name.split(".")), name)
+            obj = api
+            for part in name.split("."):
+                obj = getattr(obj, part)
+            self.assertTrue(callable(obj), name)
+            self.util.js_bridge_call(None, name, [], "1")
+        self.assertEqual(self.seen, sorted(bridge_guard.PAGE_CALLS))
+
+    def test_platform_backends_get_the_guard(self) -> None:
+        import types
+
+        # A backend imported before the guard (it holds the original by name) is patched...
+        before = types.ModuleType("webview.platforms._guard_test_before")
+        before.js_bridge_call = self.util.js_bridge_call._hub_original
+        sys.modules[before.__name__] = before
+        try:
+            bridge_guard.install_bridge_guard()
+            self.assertIs(before.js_bridge_call, self.util.js_bridge_call)
+        finally:
+            del sys.modules[before.__name__]
+        # ...and one imported after it (edgechromium, at webview.start) binds the guarded function.
+        after: dict = {}
+        exec("from webview.util import js_bridge_call", after)
+        self.assertIs(after["js_bridge_call"], self.util.js_bridge_call)
+        after["js_bridge_call"](None, "_x.y", [], "1")
+        self.assertEqual(self.seen, [])
+
+    def test_refused_call_logs_no_raw_input(self) -> None:
+        with self.assertLogs("bridge_guard", level="WARNING") as logs:
+            self.util.js_bridge_call(None, "_x.y\nsecret=" + "k" * 200, ["param-value"], "1")
+        text = "\n".join(logs.output)
+        self.assertNotIn("\nsecret", text)
+        self.assertNotIn("param-value", text)
+        self.assertLess(len(text), 200)
 
     def test_installing_twice_keeps_one_check(self) -> None:
         bridge_guard.install_bridge_guard()

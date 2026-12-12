@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 from typing import Any
 from security import powershell_exe, system_exe
@@ -56,8 +55,4 @@ def open_mmsys() -> dict:
         subprocess.Popen([system_exe("control.exe"), "mmsys.cpl"], creationflags=_CREATE_NO_WINDOW)
         return {"ok": True}
     except Exception as exc:  # noqa: BLE001
-        try:
-            os.startfile("mmsys.cpl")  # type: ignore[attr-defined]
-            return {"ok": True}
-        except Exception as exc2:  # noqa: BLE001
-            return {"ok": False, "error": str(exc2) or str(exc)}
+        return {"ok": False, "error": str(exc)}

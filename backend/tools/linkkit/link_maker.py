@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 from tools._pwsh import ps_escape
-from security import powershell_exe
+from security import powershell_exe, system_exe
 
 
 def path_exists(path: str) -> dict:
@@ -68,7 +68,7 @@ def create_junction(link_path: str, target: str) -> dict:
         if link.exists():
             return {"ok": False, "error": "Le chemin lien existe déjà"}
         proc = subprocess.run(
-            ["cmd", "/c", "mklink", "/J", str(link), str(tgt)],
+            [system_exe("cmd.exe"), "/c", "mklink", "/J", str(link), str(tgt)],
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -93,7 +93,7 @@ def create_symlink(link_path: str, target: str, is_dir: bool = False) -> dict:
             return {"ok": False, "error": "Le chemin lien existe déjà"}
         flags = ["/D"] if is_dir else []
         proc = subprocess.run(
-            ["cmd", "/c", "mklink", *flags, str(link), str(tgt)],
+            [system_exe("cmd.exe"), "/c", "mklink", *flags, str(link), str(tgt)],
             capture_output=True,
             text=True,
             encoding="utf-8",

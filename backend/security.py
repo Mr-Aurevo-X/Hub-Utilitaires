@@ -111,6 +111,52 @@ def system_exe(name: str) -> str:
     return os.path.join(system32(), name)
 
 
+def _known_folder(guid: str) -> str:
+    """Path of a Windows known folder (SHGetKnownFolderPath), "" if Windows cannot say."""
+    import uuid
+
+    class _GUID(ctypes.Structure):
+        _fields_ = [("data", ctypes.c_ubyte * 16)]
+
+    g = _GUID()
+    ctypes.memmove(g.data, uuid.UUID(guid).bytes_le, 16)
+    out = ctypes.c_wchar_p()
+    try:
+        hr = ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(g), 0, None, ctypes.byref(out))
+    except (AttributeError, OSError):
+        return ""
+    try:
+        return out.value or "" if hr == 0 else ""
+    finally:
+        ctypes.windll.ole32.CoTaskMemFree(out)
+
+
+def program_files_dirs() -> list[str]:
+    """Program Files folders, asked from Windows: the ProgramFiles variables can be set by the user."""
+    dirs = []
+    for guid in ("905e63b6-c1bf-494e-b29c-65b732d3d21a", "7c5a40ef-a0fb-4bfc-874a-c0f2e0b9fa8e"):
+        path = _known_folder(guid)
+        if path and path not in dirs:
+            dirs.append(path)
+    return dirs
+
+
+def is_protected_program(path: str | os.PathLike) -> bool:
+    """True for an existing file under Windows or Program Files, folders a normal user cannot write."""
+    try:
+        real = os.path.realpath(os.fspath(path))
+    except (OSError, ValueError):
+        return False
+    if not os.path.isfile(real):
+        return False
+    low = os.path.normcase(real)
+    for root in [windows_dir(), *program_files_dirs()]:
+        base = os.path.normcase(os.path.realpath(root)).rstrip("\\/") + os.sep
+        if low.startswith(base):
+            return True
+    return False
+
+
 def powershell_exe() -> str:
     return os.path.join(system32(), "WindowsPowerShell", "v1.0", "powershell.exe")
 

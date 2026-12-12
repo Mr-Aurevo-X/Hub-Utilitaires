@@ -32,7 +32,9 @@ if str(_HOST_DIR) not in sys.path:
 from security import (  # noqa: E402
     assert_extract_contained,
     collect_tree_paths,
+    is_protected_program,
     member_path_safe,
+    program_files_dirs,
     powershell_exe,
 )
 
@@ -45,21 +47,15 @@ CREATE_EXTS = {".zip", ".7z"}
 
 
 def find_7z() -> Path | None:
-    """Locate 7-Zip CLI (Program Files or PATH)."""
-    candidates: list[Path] = []
-    for env_key in ("ProgramFiles", "ProgramFiles(x86)", "PROGRAMW6432"):
-        root = os.environ.get(env_key)
-        if root:
-            candidates.append(Path(root) / "7-Zip" / "7z.exe")
-    which = shutil.which("7z") or shutil.which("7z.exe")
-    if which:
-        candidates.append(Path(which))
-    for p in candidates:
-        try:
-            if p.is_file():
-                return p
-        except OSError:
-            continue
+    """Locate the 7-Zip CLI installed in Program Files.
+
+    The hub runs as admin: a 7z.exe found on PATH could sit in a folder the user can write,
+    so only the Program Files copy is used.
+    """
+    for root in program_files_dirs():
+        p = Path(root) / "7-Zip" / "7z.exe"
+        if is_protected_program(p):
+            return p
     return None
 
 
@@ -68,11 +64,11 @@ def _seven_zip_missing_msg(lang: str | None = None) -> str:
     if lang == "en":
         return (
             "7-Zip is required for this format (.rar / .7z / .tar). "
-            "Install 7-Zip (Program Files\\7-Zip\\7z.exe) or add 7z to PATH."
+            "Install 7-Zip (Program Files\\7-Zip\\7z.exe)."
         )
     return (
         "7-Zip est requis pour ce format (.rar / .7z / .tar). "
-        "Installez 7-Zip (Program Files\\7-Zip\\7z.exe) ou ajoutez 7z au PATH."
+        "Installez 7-Zip (Program Files\\7-Zip\\7z.exe)."
     )
 
 

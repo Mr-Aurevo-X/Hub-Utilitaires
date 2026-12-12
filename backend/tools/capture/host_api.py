@@ -34,7 +34,7 @@ class CaptureHostApi(SuiteApiMixin):
         self._window: Any = None
         self._last_capture: Path | None = None
 
-    def set_window(self, window: Any) -> None:
+    def _bind_window(self, window: Any) -> None:
         self._window = window
 
     def get_suite_accent(self) -> dict:

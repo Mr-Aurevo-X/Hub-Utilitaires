@@ -20,8 +20,8 @@ from tools.linkkit import shortcut_fix as mod_shortcut_fix  # noqa: E402
 
 
 class LinkKitHostApi(ConfirmGateMixin, SuiteApiMixin):
-    APP_NAME = "LinkKit"
-    ACTIONS = ("delete_shortcut", "create_lnk", "create_junction", "create_symlink")
+    _APP_NAME = "LinkKit"
+    _ACTIONS = ("delete_shortcut", "create_lnk", "create_junction", "create_symlink")
 
     def __init__(self, gate=None) -> None:
         self._window: Any = None

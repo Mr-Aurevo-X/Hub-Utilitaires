@@ -27,8 +27,8 @@ from tools.inboxsort import store  # noqa: E402
 
 
 class InboxSortHostApi(ConfirmGateMixin, SuiteApiMixin):
-    APP_NAME = "InboxSort"
-    ACTIONS = ("apply_sort", "undo_last")
+    _APP_NAME = "InboxSort"
+    _ACTIONS = ("apply_sort", "undo_last")
 
     def __init__(self, gate=None) -> None:
         self._window: Any = None

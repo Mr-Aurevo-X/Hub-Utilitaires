@@ -204,8 +204,8 @@ def _archive_suffix(path: Path) -> str:
 
 
 class ZipToolsHostApi(ConfirmGateMixin, SuiteApiMixin):
-    APP_NAME = "ZipTools"
-    ACTIONS = ("create_archive", "extract_archive")
+    _APP_NAME = "ZipTools"
+    _ACTIONS = ("create_archive", "extract_archive")
 
     def __init__(self, gate=None) -> None:
         self._window: Any = None

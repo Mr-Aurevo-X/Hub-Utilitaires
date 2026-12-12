@@ -20,7 +20,7 @@ from tools.tradx import translate_engine as mod_engine  # noqa: E402
 
 
 class TradXHostApi(SuiteApiMixin):
-    APP_NAME = "Trad-X"
+    _APP_NAME = "Trad-X"
 
     def __init__(self) -> None:
         self._window: Any = None

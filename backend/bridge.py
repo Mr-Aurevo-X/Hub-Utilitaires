@@ -52,7 +52,7 @@ class _GateMixin:
 
     def prepare_action(self, action: str, payload: dict | None = None) -> dict:
         act = str(action or "").strip()
-        if act not in getattr(self, "ACTIONS", ()):
+        if act not in getattr(self, "_ACTIONS", ()):
             return {"ok": False, "error": f"action inconnue: {act}", "token": None}
         try:
             return {"ok": True, "token": self._confirm.prepare(act, payload or {})}
@@ -112,7 +112,7 @@ def _copy_text_clipboard(text: str) -> dict:
 # ── UtilKit nested APIs ──────────────────────────────────────────────────────
 
 class TextLabApi(SuiteApiMixin):
-    APP_NAME = "TextLab"
+    _APP_NAME = "TextLab"
 
     def __init__(self) -> None:
         self._window: Any = None
@@ -145,7 +145,7 @@ class TextLabApi(SuiteApiMixin):
         return mod_codec.new_uuid(version)
 
 class PassGenApi(SuiteApiMixin):
-    APP_NAME = "PassGen"
+    _APP_NAME = "PassGen"
 
     def __init__(self) -> None:
         self._window: Any = None
@@ -193,7 +193,7 @@ class PassGenApi(SuiteApiMixin):
         return _copy_text_clipboard(text)
 
 class HotkeyListApi(SuiteApiMixin):
-    APP_NAME = "HotkeyList"
+    _APP_NAME = "HotkeyList"
 
     def __init__(self) -> None:
         self._window: Any = None
@@ -204,7 +204,7 @@ class HotkeyListApi(SuiteApiMixin):
 class ShellKitApi(SuiteApiMixin):
     """ContextMenu (SendTo) + GodModeLite — open-only, no ConfirmGate mutators."""
 
-    APP_NAME = "ShellKit"
+    _APP_NAME = "ShellKit"
 
     def __init__(self) -> None:
         self._window: Any = None
@@ -216,8 +216,8 @@ class ShellKitApi(SuiteApiMixin):
         return mod_shellkit.open_tool(name)
 
 class FocusBlockApi(_GateMixin, SuiteApiMixin):
-    APP_NAME = "FocusBlock"
-    ACTIONS = ("enable_block", "disable_block", "set_config")
+    _APP_NAME = "FocusBlock"
+    _ACTIONS = ("enable_block", "disable_block", "set_config")
 
     def __init__(self, gate: ConfirmGate) -> None:
         _GateMixin.__init__(self, gate)
@@ -292,7 +292,7 @@ class FocusBlockApi(_GateMixin, SuiteApiMixin):
 class UtilKitApi:
     """Nested util APIs — Accueil sidebar UtilKit, segments = apps."""
 
-    APPS = [
+    _APPS = [
         "TextLab",
         "ClipBoard",
         "LinkKit",
@@ -320,9 +320,9 @@ class UtilKitApi:
         self.focusblock = FocusBlockApi(gate)
         self.hotkeylist = HotkeyListApi()
         self.shellkit = ShellKitApi()
-        self.apps = list(self.APPS)
+        self._apps = list(self._APPS)
 
-    def set_window(self, window: Any) -> None:
+    def _bind_window(self, window: Any) -> None:
         for name in (
             "textlab",
             "clipboard",
@@ -338,16 +338,16 @@ class UtilKitApi:
             "shellkit",
         ):
             child = getattr(self, name, None)
-            if child is not None and hasattr(child, "set_window"):
-                child.set_window(window)
+            if child is not None and hasattr(child, "_bind_window"):
+                child._bind_window(window)
 
     def list_apps(self) -> dict:
-        return {"ok": True, "module": "utilkit", "apps": self.apps}
+        return {"ok": True, "module": "utilkit", "apps": self._apps}
 
 # ── MediaKit nested APIs ─────────────────────────────────────────────────────
 
 class MonitorInfoApi(SuiteApiMixin):
-    APP_NAME = "MonitorInfo"
+    _APP_NAME = "MonitorInfo"
 
     def __init__(self) -> None:
         self._window: Any = None
@@ -356,7 +356,7 @@ class MonitorInfoApi(SuiteApiMixin):
         return mod_monitors.list_monitors()
 
 class AudioDeviceApi(SuiteApiMixin):
-    APP_NAME = "AudioDevice"
+    _APP_NAME = "AudioDevice"
 
     def __init__(self) -> None:
         self._window: Any = None
@@ -368,7 +368,7 @@ class AudioDeviceApi(SuiteApiMixin):
         return mod_audio.open_mmsys()
 
 class FontManagerApi(SuiteApiMixin):
-    APP_NAME = "FontManager"
+    _APP_NAME = "FontManager"
 
     def __init__(self) -> None:
         self._window: Any = None
@@ -392,8 +392,8 @@ class FontManagerApi(SuiteApiMixin):
             return {"ok": False, "error": str(exc)}
 
 class WallpaperPickApi(_GateMixin, SuiteApiMixin):
-    APP_NAME = "WallpaperPick"
-    ACTIONS = ("set_wallpaper",)
+    _APP_NAME = "WallpaperPick"
+    _ACTIONS = ("set_wallpaper",)
 
     def __init__(self, gate: ConfirmGate) -> None:
         _GateMixin.__init__(self, gate)
@@ -434,7 +434,7 @@ class WallpaperPickApi(_GateMixin, SuiteApiMixin):
 class MediaKitApi:
     """Nested media APIs — Accueil sidebar MediaKit, segments = apps."""
 
-    APPS = [
+    _APPS = [
         "Capture",
         "ImgBatch",
         "ColorPicker",
@@ -452,9 +452,9 @@ class MediaKitApi:
         self.monitorinfo = MonitorInfoApi()
         self.audiodevice = AudioDeviceApi()
         self.wallpaperpick = WallpaperPickApi(gate)
-        self.apps = list(self.APPS)
+        self._apps = list(self._APPS)
 
-    def set_window(self, window: Any) -> None:
+    def _bind_window(self, window: Any) -> None:
         for name in (
             "capture",
             "imgbatch",
@@ -465,11 +465,11 @@ class MediaKitApi:
             "wallpaperpick",
         ):
             child = getattr(self, name, None)
-            if child is not None and hasattr(child, "set_window"):
-                child.set_window(window)
+            if child is not None and hasattr(child, "_bind_window"):
+                child._bind_window(window)
 
     def list_apps(self) -> dict:
-        return {"ok": True, "module": "mediakit", "apps": self.apps}
+        return {"ok": True, "module": "mediakit", "apps": self._apps}
 
 HUB_TITLE = "PC Command | Utilities"
 HUB_ID = "utilitaires"
@@ -555,10 +555,10 @@ class Api(WindowChromeMixin):
         self.utilkit = UtilKitApi(self._confirm)
         self.mediakit = MediaKitApi(self._confirm)
 
-    def set_window(self, window: Any) -> None:
-        WindowChromeMixin.set_window(self, window)
-        self.utilkit.set_window(window)
-        self.mediakit.set_window(window)
+    def _bind_window(self, window: Any) -> None:
+        WindowChromeMixin._bind_window(self, window)
+        self.utilkit._bind_window(window)
+        self.mediakit._bind_window(window)
 
     def module_catalog(self) -> list[dict]:
         return [
@@ -566,13 +566,13 @@ class Api(WindowChromeMixin):
                 "id": "utilkit",
                 "label": "UtilKit",
                 "desc": "Text · Clip · Link · Pass · Trad · Pdf · Zip · Rename · Inbox · Focus · Hotkeys · Shell",
-                "apps": self.utilkit.apps,
+                "apps": self.utilkit._apps,
             },
             {
                 "id": "mediakit",
                 "label": "MediaKit",
                 "desc": "Capture · Img · Color · Font · Monitor · Audio · Wallpaper",
-                "apps": self.mediakit.apps,
+                "apps": self.mediakit._apps,
             },
         ]
 

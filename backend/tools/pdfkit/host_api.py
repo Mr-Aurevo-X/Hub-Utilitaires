@@ -25,7 +25,7 @@ ENV_LANG = "MRAUREVOX_LANG"
 
 
 class PdfKitHostApi(SuiteApiMixin):
-    APP_NAME = "PdfKit"
+    _APP_NAME = "PdfKit"
 
     def __init__(self) -> None:
         self._window: Any = None

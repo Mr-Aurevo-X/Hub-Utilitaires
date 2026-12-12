@@ -119,7 +119,7 @@ def _new_name(
 
 
 class RenamerHostApi(ConfirmGateMixin, SuiteApiMixin):
-    ACTIONS = ("apply_rename", "undo_last_rename")
+    _ACTIONS = ("apply_rename", "undo_last_rename")
 
     def __init__(self, gate=None) -> None:
         self._window: Any = None
@@ -127,7 +127,7 @@ class RenamerHostApi(ConfirmGateMixin, SuiteApiMixin):
         self._last_batch: list[dict[str, str]] = []
         self._confirm = gate
 
-    def set_window(self, window: Any) -> None:
+    def _bind_window(self, window: Any) -> None:
         self._window = window
 
     def get_suite_accent(self) -> dict:

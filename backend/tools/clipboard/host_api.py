@@ -238,7 +238,7 @@ class ClipBoardHostApi(SuiteApiMixin):
         self._load_pins()
         self._load_history()
 
-    def set_window(self, window: Any) -> None:
+    def _bind_window(self, window: Any) -> None:
         self._window = window
 
     def get_suite_accent(self) -> dict:
@@ -450,7 +450,7 @@ class ClipBoardHostApi(SuiteApiMixin):
         self._save_settings()
         return {"ok": True, "clearOnExit": self._clear_on_exit}
 
-    def on_closing(self) -> dict:
+    def _on_closing(self) -> dict:
         if self._clear_on_exit:
             self._items = [it for it in self._items if it.get("id") in self._pinned_ids]
             self._save_history()

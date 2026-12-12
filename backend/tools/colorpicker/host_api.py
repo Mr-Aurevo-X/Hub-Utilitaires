@@ -46,7 +46,7 @@ def _resolve_helper_python() -> list[str]:
 
 
 class ColorPickerHostApi(SuiteApiMixin):
-    APP_NAME = "ColorPicker"
+    _APP_NAME = "ColorPicker"
 
     def __init__(self) -> None:
         self._window: Any = None

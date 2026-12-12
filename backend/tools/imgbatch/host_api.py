@@ -29,7 +29,7 @@ _IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".tiff", ".tif"}
 
 
 class ImgBatchHostApi(SuiteApiMixin):
-    APP_NAME = "ImgBatch"
+    _APP_NAME = "ImgBatch"
 
     def __init__(self) -> None:
         self._window: Any = None

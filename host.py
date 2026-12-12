@@ -22,6 +22,7 @@ for _p in (_HUB_ROOT, _BACKEND):
         sys.path.insert(0, str(_p))
 
 from backend.bridge import HUB_TITLE, Api  # noqa: E402
+from bridge_guard import install_bridge_guard  # noqa: E402
 from security import windows_dir  # noqa: E402
 from window_chrome import create_tool_window  # noqa: E402
 
@@ -135,6 +136,7 @@ def main() -> None:
     if view:
         url = f"{url}#{view}"
     api = Api()
+    install_bridge_guard()
     create_tool_window(
         title=HUB_TITLE,
         url=url,
@@ -145,7 +147,7 @@ def main() -> None:
     )
     webview.start()
     # Honour the Clip "clear history on exit" setting (on by default).
-    api.utilkit.clipboard.on_closing()
+    api.utilkit.clipboard._on_closing()
 
 
 if __name__ == "__main__":

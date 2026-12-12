@@ -19,11 +19,11 @@ def is_admin() -> bool:
 
 
 class SuiteApiMixin:
-    """get_suite_* / is_admin / set_window — expected by embedded UIs via HubApiShim."""
+    """get_suite_* / is_admin / _bind_window — expected by embedded UIs via HubApiShim."""
 
     _window: Any
 
-    def set_window(self, window: Any) -> None:
+    def _bind_window(self, window: Any) -> None:
         self._window = window
 
     def get_suite_accent(self) -> dict:
@@ -46,14 +46,14 @@ class SuiteApiMixin:
 class ConfirmGateMixin:
     """prepare_action / consume for nested UtilKit host APIs."""
 
-    ACTIONS: tuple[str, ...] = ()
+    _ACTIONS: tuple[str, ...] = ()
     _confirm: Any = None
 
     def prepare_action(self, action: str, payload: dict | None = None) -> dict:
         if self._confirm is None:
             return {"ok": False, "error": "ConfirmGate indisponible", "token": None}
         act = str(action or "").strip()
-        if act not in self.ACTIONS:
+        if act not in self._ACTIONS:
             return {"ok": False, "error": f"action inconnue: {act}", "token": None}
         try:
             return {"ok": True, "token": self._confirm.prepare(act, payload or {})}

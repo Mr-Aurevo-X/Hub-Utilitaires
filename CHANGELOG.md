@@ -1,5 +1,23 @@
 # Changelog — PC Command | Utilities
 
+## 2.1.0
+
+- **License changed to GPL-3.0-or-later.** Versions 2.0.6 and earlier stay under the PolyForm Noncommercial License 1.0.0. The installer shows the GPL on its license page and installs `LICENSE`, `NOTICE`, `TRADEMARK.md` and `THIRD_PARTY_NOTICES.md`.
+- About shows the version, the licence, the link to the source code and "provided as is, without warranty"; legal texts, privacy page and notices rewritten.
+- Donations: the terms are stated in the app (voluntary, not a license fee, no refund, check the address and network); XRP needs no destination tag and XLM no memo.
+- French and English everywhere, including the messages from the tools; a check makes sure both languages hold the same texts.
+- Security, since the hub runs as administrator:
+  - Windows programs (PowerShell, Explorer, cmd, ipconfig) are started by their full path, and PowerShell no longer loads modules from your Documents folder.
+  - Links, PDFs and folders open without admin rights.
+  - The packaged exe serves only its bundled interface and ignores launchers in folders you can write.
+  - Paths are checked against system folders (InboxSort, extraction through junctions).
+  - Typographic quotes are escaped in PowerShell strings.
+  - The local metrics server no longer answers web pages and no longer shares its port with another hub.
+- Fixes: ImgBatch and the wallpaper file picker work again; the clipboard history is cleared when the hub closes; only known views open from `--view`.
+- The update check names the app and its version in its User-Agent; the exe carries Windows version information.
+- Build from this repository alone (`Build.cmd`, `Build.cmd setup`); Pillow and pypdf updated.
+- Code cleanup: dead code and redundant comments removed.
+
 ## 2.0.6
 
 - Clean build: the hub is now built from its own virtual environment with only its runtime dependencies (pywebview, psutil, deep-translator, beautifulsoup4, lxml, httpx, mss, Pillow, pypdf, pyperclip, nvidia-ml-py); build tools are no longer bundled.

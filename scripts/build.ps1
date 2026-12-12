@@ -87,6 +87,31 @@ foreach ($sub in @("ui", "backend")) {
 
 # ---- 3. PyInstaller ---------------------------------------------------------------
 New-Item -ItemType Directory -Force -Path $Dist, $Work | Out-Null
+
+# Windows version resource (Properties > Details of the exe), from version.json.
+$appVersion = [string]((Get-Content -Raw -LiteralPath (Join-Path $Root "version.json") | ConvertFrom-Json).suiteVersion)
+$appVersion = $appVersion.Trim().TrimStart("v", "V")
+if ($appVersion -notmatch '^\d+\.\d+\.\d+$') { throw "version.json suiteVersion must be vX.Y.Z (got '$appVersion')" }
+$verTuple = (($appVersion -split '\.') + @("0")) -join ", "
+$versionFile = Join-Path $Work "version_info.txt"
+$versionInfo = @"
+VSVersionInfo(
+  ffi=FixedFileInfo(filevers=($verTuple), prodvers=($verTuple), mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
+  kids=[
+    StringFileInfo([StringTable('040904B0', [
+      StringStruct('CompanyName', 'Mr-Aurevo-X'),
+      StringStruct('FileDescription', 'PC Command | Utilities'),
+      StringStruct('FileVersion', '$appVersion'),
+      StringStruct('InternalName', 'Hub-Utilitaires'),
+      StringStruct('LegalCopyright', 'Copyright (C) 2026 Mr-Aurevo-X. GPL-3.0-or-later.'),
+      StringStruct('OriginalFilename', '$OutName.exe'),
+      StringStruct('ProductName', 'PC Command | Utilities'),
+      StringStruct('ProductVersion', '$appVersion')])]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])
+  ]
+)
+"@
+[IO.File]::WriteAllText($versionFile, $versionInfo)
 $pyiArgs = @(
     "-m", "PyInstaller",
     "--noconfirm", "--clean",
@@ -101,6 +126,7 @@ $pyiArgs = @(
     "--hidden-import", "clr",
     "--collect-all", "webview",
     "--icon", (Join-Path $Root "ui\brand-icon.ico"),
+    "--version-file", $versionFile,
     "--distpath", $Dist,
     "--workpath", (Join-Path $Work "work"),
     "--specpath", $Work

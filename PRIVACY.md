@@ -1,38 +1,77 @@
-# Privacy Policy / GDPR — PC Command | Utilities
+# Privacy — PC Command | Utilities
 
-Publisher: Mr-Aurevo-X · Product: PC Command | Utilities  
-Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+This page describes exactly what PC Command | Utilities (repository `Mr-Aurevo-X/Hub-Utilitaires`)
+sends over the network, what it stores on your PC, and how to remove it.
 
-## 1. Publisher collection: none
+## Summary
 
-Mr-Aurevo-X does **not** collect personal data on its servers. There is **no** analytics tracker, **no** crash-reporting telemetry, **no** user account, and **no** background data mining operated by the publisher.
+- The publisher (Mr-Aurevo-X) runs **no server** for this app and receives **no data** from it.
+- There is **no telemetry**, no analytics, no crash reporting and no account.
+- Everything runs on your PC. The network is only used for the items listed below.
+- Any connection to the internet reveals at least your **public IP address** to the server that
+  is contacted, plus normal HTTP data (time of the request, User-Agent).
 
-Because the publisher does not gather, process, store, or transmit personal data to any Mr-Aurevo-X server, GDPR rights that assume a publisher-side filing (access / erasure on our servers) do not apply. You may uninstall the software and delete local settings at any time.
+## Network connections
 
-## 2. Architecture: local-first
+### Made automatically
 
-Execution is **local-first** on your machine (Windows; the interface is rendered by Microsoft Edge WebView2). Preferences live in the install folder and/or `%LOCALAPPDATA%\Mr-Aurevo-X`. Tool outputs are stored where you save them.
+| When | Host | What is sent | How to turn it off |
+|------|------|--------------|--------------------|
+| Each time the app starts | `api.github.com` | A request for the latest release of `Mr-Aurevo-X/Hub-Utilitaires`, with a User-Agent that names the app and its version. Nothing is downloaded: if a newer version exists, a banner offers to open the release page in your browser. | About → untick the update check, or set `"checkGithubUpdates": false` in `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json`. |
 
-Some Mr-Aurevo-X apps use the network for specific features when **you** use them. The table below covers the whole suite: only the features that PC Command | Utilities actually has apply to it, and its README says which ones.
+### Made only when you start them
 
-## 3. Network exceptions (not publisher telemetry)
+| Feature | Host | What is sent |
+|---------|------|--------------|
+| Trad-X (UtilKit) → Translate | `translate.google.com` | **The text you translate**, the source and target languages, your IP address and a generic User-Agent (`python-requests`). Long texts are sent in pieces of up to 4,500 characters. Trad-X uses Google's public translation page, not a paid API with an account: Google's own privacy policy applies to what it receives. Do not translate text you are not allowed to share with Google. |
 
-| Component | Why | With whom |
-|-----------|-----|-----------|
-| Release notice | Compare local version to GitHub Latest (no download) | `api.github.com` |
-| Trad-X | Translation you request | Google Translate via `deep_translator` — **text leaves this PC** |
-| Traffic reputation | Opt-in lookup | URLhaus / AbuseIPDB (plus browser links to VirusTotal / Talos) |
-| NetAdmin / NetMap tests | Diagnostics you start | Hosts **you** type |
-| Local metrics dashboard | Live KPIs on Accueil | `127.0.0.1` only |
-| Discord / crypto tip buttons | Optional contact or donation | Those operators’ sites and privacy policies |
+No other tool uses the network. TextLab, Clip, LinkKit, PassGen, PdfKit, ZipTools, Renamer,
+InboxSort, FocusBlock, HotkeyList, ShellKit and every MediaKit tool work offline.
 
-WifiKey shows keys already on the PC; they are not sent to Mr-Aurevo-X. Clipboard / cleanup / uninstall stay on local paths you confirm.
+### Opened in your browser (the app sends nothing itself)
 
-## 4. Support links
+`github.com` (release page, from the update banner) and `discord.com` (contact button). These
+sites apply their own privacy policies. Crypto donation addresses are only copied to your
+clipboard.
 
-Opening Discord is a **user-initiated** navigation under Discord’s policy. Crypto tip addresses are copied locally. This is not Mr-Aurevo-X telemetry.
+### Local only
 
-## 5. Contact
+- A small metrics server is bound to `127.0.0.1` (this PC only, port 8765 or a random port). It
+  sends no CORS header and refuses other host names, so web pages cannot read it.
+- The interface is shown by Microsoft Edge WebView2 in private mode: cookies and site storage are
+  not kept between runs.
 
-GitHub organization: https://github.com/Mr-Aurevo-X  
-Discord (optional): https://discord.com/users/406891052516114442
+## What is stored on your PC
+
+| Location | Content |
+|----------|---------|
+| `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` | Language, accent colour, update check on/off. Shared with other Mr-Aurevo-X apps. |
+| `%LOCALAPPDATA%\Mr-Aurevo-X\clipboard-history.json` | Clip: up to 100 texts you copied while Clip was open. Texts that look like passwords are not written. Cleared when the app closes, except pinned items, unless you turn off "clear on exit". |
+| `%LOCALAPPDATA%\Mr-Aurevo-X\clipboard-settings.json`, `clipboard-pins.json` | Clip settings and pinned items. |
+| `%LOCALAPPDATA%\Mr-Aurevo-X\SnipExpand\` | Your text snippets and whether live expansion is on. Live expansion is **off by default**; when on, the app watches your keystrokes **locally** to detect a snippet trigger. Keystrokes are not stored or sent. |
+| `%LOCALAPPDATA%\Mr-Aurevo-X\FocusBlock\` | Focus timer settings, the list of sites to block, and `hosts.bak`, a copy of your `hosts` file made before FocusBlock changes it. |
+| `%LOCALAPPDATA%\Mr-Aurevo-X\InboxSort\` | Sorting rules and the journal of the last moves (used by Undo): file names and paths. |
+| `%LOCALAPPDATA%\Mr-Aurevo-X\WallpaperPick\history.json` | The last 30 wallpapers you applied (file paths). |
+| `%LOCALAPPDATA%\Trad-X\settings.json` | Trad-X languages: last source and target, favourites, recent. No translated text. |
+| `%TEMP%\screenshot-annotate-*.png`, `%TEMP%\screenshot-annotated-*.png` | Captures taken with Capture, until Windows cleans the temporary folder. |
+| Files and folders you choose | Output of PdfKit, ImgBatch, ZipTools, Capture "Save", shortcuts made by LinkKit. |
+
+Changes the app makes to Windows **only when you ask for them**: the `hosts` file (FocusBlock,
+marked block that is removed when you stop it), the desktop wallpaper, moved or renamed files
+(InboxSort, Renamer), shortcuts created or deleted (LinkKit).
+
+## How to remove everything
+
+1. Stop FocusBlock if it is on, so that it removes its lines from the `hosts` file. A copy of
+   your previous `hosts` file is in `%LOCALAPPDATA%\Mr-Aurevo-X\FocusBlock\hosts.bak`.
+2. Uninstall the app from Windows Settings → Apps (installer version), or delete the folder that
+   contains `Launch-Hub-Utilitaires.exe` (portable version).
+3. Delete `%LOCALAPPDATA%\Trad-X\` and, in `%LOCALAPPDATA%\Mr-Aurevo-X\`: `clipboard-*.json`,
+   `SnipExpand\`, `FocusBlock\`, `InboxSort\` and `WallpaperPick\`.
+4. If you use no other Mr-Aurevo-X app, delete the whole `%LOCALAPPDATA%\Mr-Aurevo-X\` folder.
+5. Delete `%TEMP%\screenshot-annotate*.png` and any file you saved with the tools.
+
+## Contact
+
+Questions: open an issue on <https://github.com/Mr-Aurevo-X/Hub-Utilitaires/issues>. Security
+problems: see [SECURITY.md](SECURITY.md).

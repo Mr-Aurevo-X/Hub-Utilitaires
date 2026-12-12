@@ -14,3 +14,7 @@ secrets.json
 *.key
 installer.token
 .ruff_cache/
+
+# Local captures and screenshots made while testing the UI
+ui/embedded/capture/_last_capture.png
+_last_capture*.png

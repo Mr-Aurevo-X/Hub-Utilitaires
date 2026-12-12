@@ -37,8 +37,19 @@ intended admin features themselves (they change what you ask them to change), mo
 from other sources, text you choose to send to your translation provider through Trad-X, and the
 SmartScreen warning on unsigned builds.
 
+## Use the installer
+
+The Hub runs as administrator and loads its code, interface and DLLs from its own folder. The
+installer puts that folder in `C:\Program Files\Hub-Utilitaires\`, where only administrators can
+write. **Use the installer.** The portable zip is kept for convenience only: unzipped into a
+folder your user account can write to (Downloads, Desktop, a USB stick), it lets any program
+running as you replace those files and gain administrator rights the next time you start the Hub.
+Reports that need such a writable copy of the portable version are out of scope.
+
 ## Design notes
 
+- The Hub is built as a folder (PyInstaller onedir), not as a onefile exe: nothing is unpacked
+  to `%TEMP%` at start, and the installed copy reads only from its Program Files folder.
 - Values placed in PowerShell scripts are quoted by `backend/tools/_pwsh.py`, which also
   doubles the typographic quotes PowerShell accepts as string ends.
 - Actions that change or delete things need a short-lived confirmation token issued by the

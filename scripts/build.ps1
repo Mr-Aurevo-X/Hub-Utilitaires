@@ -10,8 +10,11 @@
     1. Creates .venv (gitignored) from the base Python and installs requirements.txt only,
        so nothing from the global site-packages ends up in the exe.
     2. Stages the git-tracked files of ui/ and backend/ (ignored local data never ships).
-    3. Runs PyInstaller (--onefile --noconsole --uac-admin) -> dist\Launch-Hub-Utilitaires.exe
-    4. Packs dist\Launch-Hub-Utilitaires.zip (exe + version.json + legal files).
+    3. Runs PyInstaller (--onedir --noconsole --uac-admin) -> dist\Launch-Hub-Utilitaires\
+       The hub runs as administrator, so it is built as a folder (onedir), never as a onefile exe
+       that would unpack its code into %TEMP% at each start. The installer puts this folder in
+       Program Files, where only administrators can write.
+    4. Packs dist\Launch-Hub-Utilitaires.zip (that folder + version.json + legal files).
     5. With -Setup, runs installer\Build-Installer.ps1 -> dist\Hub-Utilitaires-Setup-<version>.exe
 
 .PARAMETER Setup
@@ -87,6 +90,9 @@ foreach ($sub in @("ui", "backend")) {
 
 # ---- 3. PyInstaller ---------------------------------------------------------------
 New-Item -ItemType Directory -Force -Path $Dist, $Work | Out-Null
+# A onefile exe left by an older build must not ship by mistake.
+$staleExe = Join-Path $Dist "$OutName.exe"
+if (Test-Path -LiteralPath $staleExe) { Remove-Item -LiteralPath $staleExe -Force }
 
 # Windows version resource (Properties > Details of the exe), from version.json.
 $appVersion = [string]((Get-Content -Raw -LiteralPath (Join-Path $Root "version.json") | ConvertFrom-Json).suiteVersion)
@@ -115,7 +121,7 @@ VSVersionInfo(
 $pyiArgs = @(
     "-m", "PyInstaller",
     "--noconfirm", "--clean",
-    "--onefile", "--noconsole", "--uac-admin", "--noupx",
+    "--onedir", "--noconsole", "--uac-admin", "--noupx",
     "--name", $OutName,
     "--paths", $Root,
     "--paths", (Join-Path $Root "backend"),
@@ -146,16 +152,18 @@ try {
 } finally {
     $env:PYINSTALLER_CONFIG_DIR = $prevCfg
 }
-$exe = Join-Path $Dist "$OutName.exe"
+$appOut = Join-Path $Dist $OutName
+$exe = Join-Path $appOut "$OutName.exe"
 if (-not (Test-Path -LiteralPath $exe)) { throw "Expected output missing: $exe" }
-Write-Host ("OK {0} ({1:N1} MB)" -f $exe, ((Get-Item -LiteralPath $exe).Length / 1MB))
+$appBytes = (Get-ChildItem -LiteralPath $appOut -Recurse -File | Measure-Object -Property Length -Sum).Sum
+Write-Host ("OK {0} ({1:N1} MB in the folder)" -f $exe, ($appBytes / 1MB))
 
 # ---- 4. portable zip --------------------------------------------------------------
 $zip = Join-Path $Dist "$OutName.zip"
 $zipStage = Join-Path $Work "zipstage"
 if (Test-Path -LiteralPath $zipStage) { Remove-Item -LiteralPath $zipStage -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $zipStage | Out-Null
-Copy-Item -LiteralPath $exe -Destination $zipStage -Force
+Copy-Item -Path (Join-Path $appOut "*") -Destination $zipStage -Recurse -Force
 foreach ($name in $ZipExtras) {
     $src = Join-Path $Root $name
     if (-not (Test-Path -LiteralPath $src)) { throw "$name missing: it must ship in the zip" }

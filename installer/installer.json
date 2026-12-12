@@ -3,8 +3,8 @@
   "appName": "Hub-Utilitaires",
   "appId": "178C4145-F2D5-475D-9686-88ECA30EE3E2",
   "exeName": "Launch-Hub-Utilitaires.exe",
-  "layout": "onefile",
-  "source": "dist/Launch-Hub-Utilitaires.exe",
+  "layout": "onedir",
+  "source": "dist/Launch-Hub-Utilitaires",
   "icon": "brand-icon.ico",
   "privileges": "admin",
   "url": "https://github.com/Mr-Aurevo-X/Hub-Utilitaires",
@@ -21,5 +21,6 @@
   "prerequisites": {
     "webview2": false
   },
-  "closeRunningApp": true
+  "closeRunningApp": true,
+  "customIss": "installer/program-files-only.iss"
 }

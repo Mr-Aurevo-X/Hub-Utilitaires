@@ -8,7 +8,7 @@
  *           LinkKit · Trad-X · PdfKit · ZipTools · Renamer · InboxSort · ShellKit
  */
 import { mountModuleShell, waitNs, esc, apiNs } from "./_in_hub.js";
-import { t } from "../i18n.js";
+import { t, trBackend, locale } from "../i18n.js";
 
 const SEGMENTS = [
   { id: "textlab",   label: "TextLab" },
@@ -726,7 +726,7 @@ async function renderTradX(body, setStatus) {
   body.innerHTML = `
     <div class="panel">
       <div class="toolbar-row" style="margin-bottom:8px;">
-        <select id="txSrc" style="width:120px;"><option value="auto">Auto</option></select>
+        <select id="txSrc" style="width:120px;"><option value="auto">${esc(t("ukTxAuto"))}</option></select>
         <span style="color:var(--muted);">→</span>
         <select id="txDst" style="width:120px;"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option></select>
         <button class="btn accent" id="txTranslate" style="margin-left:auto;">${esc(t("ukTxTranslate"))}</button>
@@ -749,10 +749,17 @@ async function renderTradX(body, setStatus) {
     if (!api) return;
     try {
       const res = await api.list_languages();
-      const langs = res?.languages || res?.all || [];
+      const langs = (res?.languages || res?.all || []).filter((l) => (l.code || l.id || l) !== "auto");
       if (langs.length) {
-        const opts = langs.map(l => `<option value="${esc(l.code||l.id||l)}">${esc(l.name||l.label||l)}</option>`).join("");
-        srcEl.innerHTML = '<option value="auto">Auto</option>' + opts;
+        let names = null;
+        try { names = new Intl.DisplayNames([locale()], { type: "language" }); } catch (_) {}
+        const nameOf = (l) => {
+          const code = String(l.code || l.id || l);
+          const n = names?.of(code);
+          return n && n !== code ? n.charAt(0).toLocaleUpperCase(locale()) + n.slice(1) : (l.name || l.label || code);
+        };
+        const opts = langs.map(l => `<option value="${esc(l.code||l.id||l)}">${esc(nameOf(l))}</option>`).join("");
+        srcEl.innerHTML = `<option value="auto">${esc(t("ukTxAuto"))}</option>` + opts;
         dstEl.innerHTML = opts;
         dstEl.value = "fr";
       }
@@ -1210,7 +1217,7 @@ async function renderRenamer(body, setStatus) {
             <td class="meta wrap">${esc(oldN)}</td>
             <td style="color:var(--muted);text-align:center;">→</td>
             <td class="meta wrap">${skip ? esc(newN) : highlightDiff(oldN, newN)}</td>
-            <td class="meta">${esc(r.reason || "")}</td>
+            <td class="meta">${esc(trBackend(r.reason || ""))}</td>
           </tr>`;
           })
           .join("")}

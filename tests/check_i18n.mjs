@@ -70,6 +70,18 @@ for (const file of files) {
   }
 }
 
+// Backend messages are mapped to keys in i18n.js (BACKEND_EXACT / BACKEND_PREFIX).
+for (const table of ["BACKEND_EXACT", "BACKEND_PREFIX"]) {
+  const m = i18nSrc.match(new RegExp(`const ${table} = \\{([\\s\\S]*?)\\n\\};`));
+  if (!m) {
+    fail(`ui/i18n.js: ${table} not found`);
+    continue;
+  }
+  for (const v of m[1].matchAll(/:\s*"([A-Za-z0-9_]+)"/g)) {
+    if (!keys.has(v[1])) fail(`ui/i18n.js: ${table} uses "${v[1]}", which is not in the dictionaries`);
+  }
+}
+
 if (failures) {
   console.error(`${failures} problem(s)`);
   process.exit(1);

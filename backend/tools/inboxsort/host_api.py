@@ -16,8 +16,6 @@ from tools._suite_api import ConfirmGateMixin, SuiteApiMixin, reject_system_path
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
 
 
-import os
-import subprocess
 
 try:
     import webview
@@ -58,12 +56,6 @@ class InboxSortHostApi(ConfirmGateMixin, SuiteApiMixin):
             saved = store.save_config(cfg or {})
             self._preview_items = []
             return {"ok": True, "config": saved}
-        except Exception as exc:
-            return {"ok": False, "error": str(exc)}
-
-    def list_sources_status(self) -> dict:
-        try:
-            return {"ok": True, "sources": engine.sources_status()}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
@@ -155,23 +147,6 @@ class InboxSortHostApi(ConfirmGateMixin, SuiteApiMixin):
             path = result[0] if isinstance(result, (list, tuple)) else result
             return {"ok": True, "path": str(path)}
         except Exception as exc:
-            return {"ok": False, "error": str(exc)}
-
-    def open_path(self, path: str | None = None) -> dict:
-        target = str(path or "").strip()
-        if not target:
-            return {"ok": False, "error": "Chemin vide"}
-        p = Path(target)
-        try:
-            if p.is_file():
-                subprocess.Popen(["explorer", "/select,", str(p)], shell=False)
-            else:
-                folder = p if p.is_dir() else p.parent
-                if not folder.is_dir():
-                    return {"ok": False, "error": "Dossier introuvable"}
-                os.startfile(str(folder))
-            return {"ok": True}
-        except OSError as exc:
             return {"ok": False, "error": str(exc)}
 
     def launch_suite_app(self, name: str) -> dict:

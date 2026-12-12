@@ -194,24 +194,6 @@ def translate_text(text: str, source: str = "auto", target: str = "fr") -> dict[
         return {"ok": False, "error": f"Traduction échouée: {exc}"}
 
 
-def detect_language(text: str) -> dict[str, Any]:
-    raw = (text or "").strip()
-    if not raw:
-        return {"ok": False, "error": "Texte vide."}
-    try:
-        # GoogleTranslator has no dedicated detect in all versions; translate via auto and use source
-        sample = raw[:500]
-        # deep-translator: use GoogleTranslator with source auto — detect via MyMemory or langdetect fallback
-        from deep_translator.google import GoogleTranslator as GT
-
-        # Attempt: google detect via unofficial endpoint used by library
-        detected = GT(source="auto", target="en").translate(sample)
-        _ = detected
-        return {"ok": True, "language": "auto", "note": "Détection gérée à la traduction."}
-    except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": str(exc)}
-
-
 def easyocr_langs_for(source: str) -> list[str]:
     src = (source or "auto").strip().lower()
     if src == "auto":

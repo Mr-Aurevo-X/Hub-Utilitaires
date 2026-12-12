@@ -43,19 +43,6 @@ EXTRACT_EXTS = {".zip", ".rar", ".7z", ".tar", ".tgz", ".gz", ".bz2", ".xz"}
 CREATE_EXTS = {".zip", ".7z"}
 
 
-
-
-
-
-def _local_appdata() -> Path:
-    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    return Path(local) / "Mr-Aurevo-X"
-
-
-
-
-
-
 def find_7z() -> Path | None:
     """Locate 7-Zip CLI (Program Files or PATH)."""
     candidates: list[Path] = []
@@ -351,13 +338,6 @@ class ZipToolsHostApi(ConfirmGateMixin, SuiteApiMixin):
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
-    def create_zip(self, zip_path: str, folder_path: str, token: str | None = None) -> dict:
-        """Backward-compatible alias → create_archive."""
-        res = self.create_archive(zip_path, folder_path, token=token)
-        if res.get("ok") and "archivePath" in res:
-            res["zipPath"] = res["archivePath"]
-        return res
-
     def extract_archive(
         self, archive_path: str, dest_folder: str, token: str | None = None
     ) -> dict:
@@ -441,10 +421,6 @@ Expand-Archive -LiteralPath '{ps_escape(ap)}' -DestinationPath '{ps_escape(dest)
             return _finish_extract(dest, suffix.lstrip("."), existing)
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
-
-    def extract_zip(self, zip_path: str, dest_folder: str) -> dict:
-        """Backward-compatible alias → extract_archive."""
-        return self.extract_archive(zip_path, dest_folder)
 
     def open_dedicated(self) -> dict:
         return launch_suite_app("ZipTools")

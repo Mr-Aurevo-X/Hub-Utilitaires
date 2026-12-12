@@ -25,13 +25,6 @@ ENV_ACCENT = "MRAUREVOX_ACCENT"
 ENV_LANG = "MRAUREVOX_LANG"
 
 
-
-def _local_appdata() -> Path:
-    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    return Path(local) / "Mr-Aurevo-X"
-
-
-
 class PdfKitHostApi(SuiteApiMixin):
     APP_NAME = "PdfKit"
 
@@ -40,8 +33,6 @@ class PdfKitHostApi(SuiteApiMixin):
         self._maximized = False
 
     def open_folder(self, path: str) -> dict:
-        import os
-
         from security import safe_open_path
 
         p, err = safe_open_path(path, deny_exec=True)
@@ -147,32 +138,6 @@ class PdfKitHostApi(SuiteApiMixin):
             with out.open("wb") as f:
                 writer.write(f)
             return {"ok": True, "path": str(out), "srcSize": src.stat().st_size, "dstSize": out.stat().st_size}
-        except Exception as exc:
-            return {"ok": False, "error": str(exc)}
-    def rotate_pdf(self, path: str, degrees: int, out_path: str) -> dict:
-        try:
-            from pypdf import PdfReader, PdfWriter
-            from security import safe_resolve_under
-            src = safe_resolve_under(path)
-            if src is None or not src.is_file() or src.suffix.lower() != ".pdf":
-                return {"ok": False, "error": "invalid pdf"}
-            out = safe_resolve_under(out_path)
-            if out is None:
-                return {"ok": False, "error": "invalid output path"}
-            if out.suffix.lower() != ".pdf":
-                out = out.with_suffix(".pdf")
-            deg = int(degrees) % 360
-            if deg not in (0, 90, 180, 270):
-                return {"ok": False, "error": "degrees must be 0/90/180/270"}
-            reader = PdfReader(str(src))
-            writer = PdfWriter()
-            for page in reader.pages:
-                page.rotate(deg)
-                writer.add_page(page)
-            out.parent.mkdir(parents=True, exist_ok=True)
-            with out.open("wb") as f:
-                writer.write(f)
-            return {"ok": True, "path": str(out)}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 

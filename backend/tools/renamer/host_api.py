@@ -32,24 +32,12 @@ _HOST_DIR = Path(__file__).resolve().parent
 if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
-from tools.renamer import filedates as mod_dates  # noqa: E402
-
-
 
 DEFAULT_ACCENT = "#e03545"
 ENV_ACCENT = "MRAUREVOX_ACCENT"
 ENV_LANG = "MRAUREVOX_LANG"
 _MODES = {"prefix_suffix", "replace", "regex", "date_prefix", "numbering"}
 _N_TOKEN = re.compile(r"\{n(?::(\d+)d)?\}")
-
-
-
-
-
-
-
-
-
 
 
 def _list_files(folder: Path) -> list[Path]:
@@ -155,20 +143,8 @@ class RenamerHostApi(ConfirmGateMixin, SuiteApiMixin):
     def get_suite_language(self) -> dict:
         return {"ok": True, "language": resolve_suite_language()}
 
-    def get_file_dates(self, path: str) -> dict:
-        return mod_dates.get_dates(path)
-
-    def set_file_dates(self, path: str, modified: str = "", accessed: str = "") -> dict:
-        return mod_dates.set_dates(path, modified, accessed)
-
-    def hub_module_status(self) -> dict:
-        return {"ok": True, "modules": {"filedates": True}}
-
-
-
     def open_suite_app(self, name: str) -> dict:
         return launch_suite_app(name)
-
 
 
     def pick_folder(self) -> dict:

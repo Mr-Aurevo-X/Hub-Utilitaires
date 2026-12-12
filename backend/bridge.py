@@ -5,19 +5,15 @@
 from __future__ import annotations
 
 import ctypes
-
 import subprocess
-
-from pathlib import Path
 import sys
+from pathlib import Path
 
 _BACKEND = Path(__file__).resolve().parent
 if str(_BACKEND) not in sys.path:
     sys.path.insert(0, str(_BACKEND))
 
 import os
-import sys
-from pathlib import Path
 from typing import Any
 
 from security import ConfirmGate, sanitize_domains
@@ -225,15 +221,8 @@ class ShellKitApi(SuiteApiMixin):
     def list_tools(self) -> dict:
         return mod_shellkit.list_tools()
 
-    def list_hub_tools(self) -> dict:
-        """Alias SoT ShellKit UI."""
-        return self.list_tools()
-
     def open_tool(self, name: str = "") -> dict:
         return mod_shellkit.open_tool(name)
-
-    def open_hub_tool(self, name: str = "") -> dict:
-        return self.open_tool(name)
 
     def open_suite_app(self, name: str = "") -> dict:
         return self.open_tool(name)
@@ -248,10 +237,6 @@ class FocusBlockApi(_GateMixin, SuiteApiMixin):
     def __init__(self, gate: ConfirmGate) -> None:
         _GateMixin.__init__(self, gate)
         self._window: Any = None
-
-    def prepare_hosts_action(self, action: str, payload: dict | None = None) -> dict:
-        """Alias attendu par l'UI FocusBlock embarquée."""
-        return self.prepare_action(action, payload)
 
     def status(self) -> dict:
         cfg = mod_focus.load_cfg()

@@ -41,12 +41,6 @@ def app_dir() -> Path:
     return Path(__file__).resolve().parents[3]
 
 
-
-
-
-
-
-
 def _suite_candidate_roots() -> list[Path]:
     if getattr(sys, "frozen", False):
         # Same rule as suite_launch: no user-writable launcher roots for the elevated exe.
@@ -184,12 +178,6 @@ class CaptureHostApi(SuiteApiMixin):
             self._window.show()
         except Exception:
             pass
-
-    def _save_capture(self, img: Any) -> dict:
-        result = mod_annotate.capture_result(img)
-        if result.get("ok"):
-            self._last_capture = Path(result["path"])
-        return result
 
     def _python_argv(self) -> list[str]:
         """Interpreter for helpers: the hub exe itself when frozen, else this CPython."""

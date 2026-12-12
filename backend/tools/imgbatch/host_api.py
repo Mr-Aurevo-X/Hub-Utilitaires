@@ -13,9 +13,7 @@ if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
 from tools._suite_api import SuiteApiMixin  # noqa: E402
-from suite_launch import launch_suite_app  # noqa: E402
 
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -27,19 +25,6 @@ ENV_ACCENT = "MRAUREVOX_ACCENT"
 ENV_LANG = "MRAUREVOX_LANG"
 
 _IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".tiff", ".tif"}
-
-
-
-
-
-
-def _local_appdata() -> Path:
-    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    return Path(local) / "Mr-Aurevo-X"
-
-
-
-
 
 
 class ImgBatchHostApi(SuiteApiMixin):
@@ -196,6 +181,3 @@ def _ext_to_pillow_fmt(ext: str) -> str:
         ".tiff": "TIFF",
         ".tif": "TIFF",
     }.get(ext.lower(), "PNG")
-
-    def open_dedicated(self) -> dict:
-        return launch_suite_app("ImgBatch")

@@ -55,11 +55,11 @@ const DICT = {
     aboutClose: "Fermer",
     aboutOptional: "(optionnel)",
     aboutPathFallback: "Chemin",
-    aboutPathVersion: "Métadonnées / version",
+    aboutPathData: "Données du Hub",
     aboutPathSettings: "Préférences (accent, langue, vérif. maj)",
     aboutPathInstall: "Install (dossier de l’exe)",
-    aboutPathVersionHint: "version.json et métadonnées suite.",
-    aboutPathSettingsHint: "Fichier partagé Mr-Aurevo-X — à garder si d’autres apps l’utilisent.",
+    aboutPathDataHint: "Presse-papiers, SnipExpand, FocusBlock, InboxSort, Wallpaper, Trad-X. En administrateur : dossier protégé sous %ProgramData%.",
+    aboutPathSettingsHint: "Fichier partagé Mr-Aurevo-X — à garder si d’autres apps l’utilisent. En administrateur, le Hub écrit le sien dans son dossier protégé ; il passe devant le fichier partagé.",
     aboutPathInstallHint: "Dossier réel de l’exe lancé (Bureau, USB, Downloads…) — à supprimer pour désinstaller.",
     aboutPathInstallHintMissing:
       "Emplacement typique après extraction du zip Releases (absent en mode Lancer.cmd / SoT).",
@@ -582,11 +582,11 @@ const DICT = {
     aboutClose: "Close",
     aboutOptional: "(optional)",
     aboutPathFallback: "Path",
-    aboutPathVersion: "Metadata / version",
+    aboutPathData: "Hub data",
     aboutPathSettings: "Preferences (accent, language, update check)",
     aboutPathInstall: "Install (exe folder)",
-    aboutPathVersionHint: "version.json and suite metadata.",
-    aboutPathSettingsHint: "Shared Mr-Aurevo-X file — keep if other apps still use it.",
+    aboutPathDataHint: "Clipboard, SnipExpand, FocusBlock, InboxSort, Wallpaper, Trad-X. As administrator: a protected folder under %ProgramData%.",
+    aboutPathSettingsHint: "Shared Mr-Aurevo-X file — keep if other apps still use it. As administrator, the Hub writes its own in its protected folder; it wins over the shared file.",
     aboutPathInstallHint: "Real folder of the running exe (Desktop, USB, Downloads…) — delete to uninstall.",
     aboutPathInstallHintMissing:
       "Typical location after extracting the Releases zip (missing in Lancer.cmd / SoT mode).",
@@ -1161,7 +1161,7 @@ export function legalFile(base) {
 export function pathLabelFor(entry) {
   const id = entry?.id || "";
   const map = {
-    version: "aboutPathVersion",
+    data: "aboutPathData",
     settings: "aboutPathSettings",
     app: "aboutPathInstall",
   };
@@ -1176,7 +1176,7 @@ export function pathHintFor(entry) {
     return t("aboutPathInstallHintMissing");
   }
   const map = {
-    version: "aboutPathVersionHint",
+    data: "aboutPathDataHint",
     settings: "aboutPathSettingsHint",
     app: "aboutPathInstallHint",
   };

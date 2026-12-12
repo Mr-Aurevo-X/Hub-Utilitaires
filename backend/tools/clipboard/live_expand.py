@@ -8,11 +8,12 @@ from __future__ import annotations
 import ctypes
 import ctypes.wintypes as wt
 import json
-import os
 import threading
 import time
 from pathlib import Path
 from typing import Callable
+
+import hub_data
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -122,8 +123,7 @@ WM_QUIT = 0x0012
 
 
 def _settings_path() -> Path:
-    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    p = Path(local) / "Mr-Aurevo-X" / "SnipExpand"
+    p = hub_data.data_root() / "SnipExpand"
     p.mkdir(parents=True, exist_ok=True)
     return p / "settings.json"
 

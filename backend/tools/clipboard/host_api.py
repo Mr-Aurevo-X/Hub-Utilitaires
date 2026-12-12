@@ -17,13 +17,13 @@ from suite_launch import resolve_suite_accent, resolve_suite_language  # noqa: E
 
 import hashlib
 import json
-import os
 import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
 
+import hub_data  # noqa: E402
 from tools.clipboard.live_expand import get_expander  # noqa: E402
 DEFAULT_ACCENT = "#e03545"
 ENV_ACCENT = "MRAUREVOX_ACCENT"
@@ -34,8 +34,7 @@ _GMEM_MOVEABLE = 0x0002
 
 
 def _snippets_path() -> Path:
-    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    p = Path(local) / "Mr-Aurevo-X" / "SnipExpand"
+    p = hub_data.data_root() / "SnipExpand"
     p.mkdir(parents=True, exist_ok=True)
     return p / "snippets.json"
 
@@ -87,8 +86,7 @@ def save_snippets(items: list[dict[str, Any]]) -> None:
 
 
 def _appdata_dir() -> Path:
-    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    folder = Path(local) / "Mr-Aurevo-X"
+    folder = hub_data.data_root()
     folder.mkdir(parents=True, exist_ok=True)
     return folder
 

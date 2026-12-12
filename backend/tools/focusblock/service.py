@@ -5,23 +5,25 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import subprocess
 from pathlib import Path
 from typing import Any
-from security import system_exe
+import hub_data
+from security import system32, system_exe
 
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 MARK_B = "# Mr-Aurevo-X FocusBlock BEGIN"
 MARK_E = "# Mr-Aurevo-X FocusBlock END"
-HOSTS = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "drivers" / "etc" / "hosts"
+# Asked from Windows: SystemRoot comes from the user's environment, and this module is loaded
+# before the Hub resets it (an admin write of "hosts" where the user chooses).
+HOSTS = Path(system32()) / "drivers" / "etc" / "hosts"
 
 
 def _local_appdata() -> Path:
-    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    return Path(local) / "Mr-Aurevo-X"
+    """The Hub's data folder (protected when elevated, see hub_data)."""
+    return hub_data.data_root()
 
 
 def cfg_path() -> Path:

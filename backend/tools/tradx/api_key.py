@@ -3,8 +3,9 @@
 
 """The user's own translation API key, kept on this PC and encrypted for their Windows account.
 
-The key is stored in %LOCALAPPDATA%\\Trad-X\\api-key.bin with Windows DPAPI (CryptProtectData):
-only the same Windows user on the same PC can read it back. It is never returned to the page,
+The key is stored in Trad-X\\api-key.bin in the Hub's data folder (see hub_data; elevated, that is
+%ProgramData%\\Mr-Aurevo-X\\Hub-Utilitaires\\Data\\<user SID>, which other users cannot read) with
+Windows DPAPI (CryptProtectData): only the same Windows user on the same PC can read it back. It is never returned to the page,
 never logged, and the user can delete it.
 """
 

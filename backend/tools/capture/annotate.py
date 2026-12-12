@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 
 from PIL import Image, ImageGrab, ImageTk
+import hub_data
 from security import powershell_exe
 
 _DATA_URL_RE = re.compile(
@@ -173,7 +174,8 @@ def png_to_data_url(path: Path) -> str:
 
 
 def save_png_temp(img: Image.Image, prefix: str = "screenshot-annotate-") -> Path:
-    fd, tmp = tempfile.mkstemp(prefix=prefix, suffix=".png")
+    # Elevated: in the protected data folder, never in %TEMP% (see hub_data).
+    fd, tmp = tempfile.mkstemp(prefix=prefix, suffix=".png", dir=hub_data.temp_dir())
     os.close(fd)
     path = Path(tmp)
     img.save(path, format="PNG")
@@ -182,7 +184,7 @@ def save_png_temp(img: Image.Image, prefix: str = "screenshot-annotate-") -> Pat
 
 def write_data_url_temp(data_url: str, prefix: str = "screenshot-annotated-") -> Path:
     data = decode_data_url(data_url)
-    fd, tmp = tempfile.mkstemp(prefix=prefix, suffix=".png")
+    fd, tmp = tempfile.mkstemp(prefix=prefix, suffix=".png", dir=hub_data.temp_dir())
     os.close(fd)
     path = Path(tmp)
     path.write_bytes(data)

@@ -10,21 +10,14 @@ from __future__ import annotations
 import json
 import os
 import sys
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
+import hub_data
 from security import open_unelevated
 
-try:
-    import msvcrt
-except ImportError:  # pragma: no cover — hubs are Windows-only
-    msvcrt = None  # type: ignore[assignment]
-
-_LOCK_TIMEOUT_S = 5.0
 
 SUPPORT_URLS: dict[str, str] = {
     "discord": "https://discord.com/users/406891052516114442",
@@ -77,26 +70,15 @@ def localappdata_root() -> Path:
     return Path(os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local"))
 
 def user_settings_path() -> Path:
-    return localappdata_root() / "Mr-Aurevo-X" / "user-settings.json"
+    """The user-settings.json the Hub writes (its own one when elevated, see hub_data)."""
+    return hub_data.settings_path()
 
 def read_user_settings() -> dict[str, Any]:
-    path = user_settings_path()
-    if not path.is_file():
-        return {}
-    try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
-    except (OSError, json.JSONDecodeError):
-        return {}
-    return data if isinstance(data, dict) else {}
+    return hub_data.read_user_settings()
 
 def write_user_settings_merge(patch: dict[str, Any]) -> dict[str, Any]:
-    """Merge keys into %LOCALAPPDATA%/Mr-Aurevo-X/user-settings.json (preserves accent/language)."""
-    current = read_user_settings()
-    current.update(patch or {})
-    path = user_settings_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(current, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return current
+    """Merge keys into the Hub's user-settings.json (preserves accent/language)."""
+    return hub_data.write_user_settings_merge(patch)
 
 def is_github_update_check_enabled() -> bool:
     """Default True — opt-out via user-settings.checkGithubUpdates = false."""
@@ -224,14 +206,19 @@ def about_local_paths(app_dir: Path, *, hub_id: str | None = None) -> dict[str, 
             }
         )
 
-    entries.append(
-        {
-            "id": "version",
-            "label": "Métadonnées / version",
-            "path": str(default_install_dir()),
-            "hint": r"%LOCALAPPDATA%\PCCommand — version.json et métadonnées suite.",
-        }
-    )
+    try:
+        data_dir = str(hub_data.data_root())
+    except OSError:
+        data_dir = ""
+    if data_dir:
+        entries.append(
+            {
+                "id": "data",
+                "label": "Données du Hub",
+                "path": data_dir,
+                "hint": "Presse-papiers, SnipExpand, FocusBlock, InboxSort, Wallpaper, Trad-X.",
+            }
+        )
     entries.append(
         {
             "id": "settings",
@@ -683,64 +670,3 @@ def title_with_version(base_title: str, version: str | None, *, module: str | No
     if ver:
         return f"{base} [{ver}]"
     return base
-
-@contextmanager
-def _version_lock(install_dir: Path) -> Iterator[None]:
-    Path(install_dir).mkdir(parents=True, exist_ok=True)
-    lock_path = Path(install_dir) / ".version.lock"
-    fh = lock_path.open("a+b")
-    if fh.seek(0, 2) == 0:
-        fh.write(b"\0")
-        fh.flush()
-    locked = False
-    deadline = time.monotonic() + _LOCK_TIMEOUT_S
-    try:
-        if msvcrt is None:
-            yield
-            return
-        while True:
-            try:
-                fh.seek(0)
-                msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
-                locked = True
-                break
-            except OSError:
-                if time.monotonic() >= deadline:
-                    raise RuntimeError("Timeout verrou version.json")
-                time.sleep(0.05)
-        yield
-    finally:
-        if locked and msvcrt is not None:
-            try:
-                fh.seek(0)
-                msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
-            except OSError:
-                pass
-        fh.close()
-
-def write_pack_stamp(
-    install_dir: Path,
-    pack_id: str | None,
-    tag: str,
-    catalog: dict | None = None,
-) -> None:
-    path = Path(install_dir) / "version.json"
-    with _version_lock(install_dir):
-        existing: dict = {}
-        if path.is_file():
-            loaded = _load_version_json(path)
-            if loaded:
-                existing = loaded
-        suite = str((catalog or {}).get("suiteVersion") or tag or "").strip() or tag
-        payload = dict(existing)
-        payload["tag"] = tag
-        payload["suiteVersion"] = suite
-        packs = payload.get("packs")
-        if not isinstance(packs, dict):
-            packs = {}
-        else:
-            packs = dict(packs)
-        if pack_id:
-            packs[str(pack_id).lower()] = suite
-        payload["packs"] = packs
-        path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")

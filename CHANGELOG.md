@@ -2,6 +2,7 @@
 
 ## 2.1.0
 
+- Running as administrator, the Hub writes nothing under `%LOCALAPPDATA%` or `%TEMP%` any more: its files (settings, clipboard, SnipExpand, FocusBlock, InboxSort, Wallpaper history, Trad-X settings and key, captures) go to `%ProgramData%\Mr-Aurevo-X\Hub-Utilitaires\Data\<account ID>\`, which only administrators can change. Files from an older version are copied there once, without following links, and left in place. FocusBlock finds the `hosts` file through Windows, not the `SystemRoot` variable.
 - **License changed to GPL-3.0-or-later.** Versions 2.0.6 and earlier stay under the PolyForm Noncommercial License 1.0.0. The installer shows the GPL on its license page and installs `LICENSE`, `NOTICE`, `TRADEMARK.md` and `THIRD_PARTY_NOTICES.md`.
 - About shows the version, the licence, the link to the source code and "provided as is, without warranty"; legal texts, privacy page and notices rewritten.
 - Donations: the terms are stated in the app (voluntary, not a license fee, no refund, check the address and network); XRP needs no destination tag and XLM no memo.

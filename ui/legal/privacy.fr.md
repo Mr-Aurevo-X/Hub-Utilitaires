@@ -14,16 +14,18 @@ Réseau
 - Le Hub n'ouvre aucun port réseau.
 - WebView2 travaille en mode privé dans %ProgramData%\Mr-Aurevo-X\Hub-Utilitaires\WebView2\<identifiant de votre compte Windows>, dans des dossiers que seuls les administrateurs peuvent modifier, sauf ce dernier, où WebView2 doit pouvoir écrire. Il reste après la fermeture et après la désinstallation : supprimez-le avec les droits administrateur pour l’effacer.
 
-Stocké sur ton PC (%LOCALAPPDATA%)
-- Mr-Aurevo-X\user-settings.json : langue, couleur d'accent, vérif. de version. Partagé avec les autres apps Mr-Aurevo-X.
-- Mr-Aurevo-X\clipboard-history.json : historique de Clip (jusqu'à 100 textes copiés pendant que Clip est ouvert, sauf ceux qui ressemblent à des mots de passe), vidé à la fermeture sauf si tu le désactives ; clipboard-settings.json, clipboard-pins.json.
-- Mr-Aurevo-X\SnipExpand\ : tes raccourcis texte. L'expansion en direct est désactivée par défaut ; activée, elle surveille les touches en local pour repérer un déclencheur, sans jamais les enregistrer ni les envoyer.
-- Mr-Aurevo-X\FocusBlock\ : réglages, sites à bloquer, hosts.bak (copie de ton fichier hosts).
-- Mr-Aurevo-X\InboxSort\ : règles de tri et journal des derniers déplacements.
-- Mr-Aurevo-X\WallpaperPick\history.json : derniers fonds d'écran appliqués.
-- Trad-X\settings.json : langues seulement, aucun texte traduit.
-- Trad-X\api-key.bin : ta clé API, chiffrée pour ton compte Windows (DPAPI), jamais affichée ni écrite dans un journal. « Effacer la clé » dans Trad-X supprime ce fichier.
-- %TEMP%\screenshot-annotate*.png : captures, jusqu'au nettoyage du dossier temporaire par Windows.
+Stocké sur ton PC
+Le Hub tourne en administrateur : il range donc ses fichiers dans %ProgramData%\Mr-Aurevo-X\Hub-Utilitaires\Data\<identifiant de ton compte Windows> (« Data ») : seuls les administrateurs peuvent le modifier, ton compte peut le lire, les autres comptes n'y ont pas accès.
+- %LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json : langue, couleur d'accent, vérif. de version. Partagé avec les autres apps Mr-Aurevo-X ; lu seulement. Ce que tu changes dans le Hub va dans Data\user-settings.json et passe devant.
+- Data\clipboard-history.json : historique de Clip (jusqu'à 100 textes copiés pendant que Clip est ouvert, sauf ceux qui ressemblent à des mots de passe), vidé à la fermeture sauf si tu le désactives ; clipboard-settings.json, clipboard-pins.json.
+- Data\SnipExpand\ : tes raccourcis texte. L'expansion en direct est désactivée par défaut ; activée, elle surveille les touches en local pour repérer un déclencheur, sans jamais les enregistrer ni les envoyer.
+- Data\FocusBlock\ : réglages, sites à bloquer, hosts.bak (copie de ton fichier hosts).
+- Data\InboxSort\ : règles de tri et journal des derniers déplacements.
+- Data\WallpaperPick\history.json : derniers fonds d'écran appliqués.
+- Data\Trad-X\settings.json : langues seulement, aucun texte traduit.
+- Data\Trad-X\api-key.bin : ta clé API, chiffrée pour ton compte Windows (DPAPI), dans un dossier que les autres comptes ne peuvent pas lire, jamais affichée ni écrite dans un journal. « Effacer la clé » dans Trad-X supprime ce fichier.
+- Data\Temp\screenshot-annotate*.png : captures.
+- Les anciennes versions rangeaient ces fichiers dans %LOCALAPPDATA%\Mr-Aurevo-X et %LOCALAPPDATA%\Trad-X. Ils sont copiés une fois dans Data (sans suivre de lien) et laissés tels quels ; le Hub ne s'en sert plus.
 
 Tout supprimer
-Arrête d'abord FocusBlock, désinstalle l'application (ou supprime le dossier portable), puis supprime les dossiers ci-dessus. Supprime %LOCALAPPDATA%\Mr-Aurevo-X en entier seulement si aucune autre app Mr-Aurevo-X ne l'utilise.
+Arrête d'abord FocusBlock, désinstalle l'application (ou supprime le dossier portable), puis supprime %ProgramData%\Mr-Aurevo-X\Hub-Utilitaires avec les droits administrateur. Anciens fichiers : supprime %LOCALAPPDATA%\Trad-X et les fichiers du Hub dans %LOCALAPPDATA%\Mr-Aurevo-X (le dossier entier seulement si aucune autre app Mr-Aurevo-X ne l'utilise).

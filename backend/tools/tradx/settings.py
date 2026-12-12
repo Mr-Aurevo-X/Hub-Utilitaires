@@ -1,18 +1,18 @@
 # Copyright (C) 2026 Mr-Aurevo-X
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Local settings for Trad-X (%LOCALAPPDATA%/Trad-X/settings.json)."""
+"""Local settings for Trad-X (Trad-X\\settings.json in the Hub's data folder, see hub_data)."""
 from __future__ import annotations
 
 import json
-import os
 from pathlib import Path
 from typing import Any
 
+import hub_data
+
 
 def settings_dir() -> Path:
-    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    path = Path(local) / "Trad-X"
+    path = hub_data.tradx_dir()
     path.mkdir(parents=True, exist_ok=True)
     return path
 

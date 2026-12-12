@@ -6,15 +6,16 @@ from __future__ import annotations
 
 import ctypes
 import json
-import os
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+import hub_data
+
 
 def _local_appdata() -> Path:
-    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    return Path(local) / "Mr-Aurevo-X"
+    """The Hub's data folder (protected when elevated, see hub_data)."""
+    return hub_data.data_root()
 
 
 def history_path() -> Path:

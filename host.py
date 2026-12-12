@@ -22,6 +22,7 @@ for _p in (_HUB_ROOT, _BACKEND):
         sys.path.insert(0, str(_p))
 
 from backend.bridge import HUB_TITLE, Api  # noqa: E402
+import hub_data  # noqa: E402
 from bridge_guard import install_bridge_guard  # noqa: E402
 from security import windows_dir  # noqa: E402
 from webview_storage import (  # noqa: E402
@@ -156,6 +157,13 @@ def main() -> None:
         storage = prepare_webview_data_dir(elevated=elevated)
     except OSError as exc:
         _startup_error(f"WebView2 data folder refused: {exc}")
+        raise SystemExit(f"{HUB_TITLE}: {exc}") from exc
+    try:
+        # Elevated: the Hub's own files go to %ProgramData%\...\Data\<SID>; files an older
+        # version left under %LOCALAPPDATA% are copied there once (see backend/hub_data.py).
+        hub_data.copy_old_files()
+    except OSError as exc:
+        _startup_error(f"Hub data folder refused: {exc}")
         raise SystemExit(f"{HUB_TITLE}: {exc}") from exc
     api = Api()
     install_bridge_guard()

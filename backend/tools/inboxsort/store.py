@@ -5,19 +5,19 @@
 from __future__ import annotations
 
 import json
-import os
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+import hub_data
 
 
 APP_DIR_NAME = "InboxSort"
 
 
 def data_dir() -> Path:
-    local = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    path = Path(local) / "Mr-Aurevo-X" / APP_DIR_NAME
+    path = hub_data.data_root() / APP_DIR_NAME
     path.mkdir(parents=True, exist_ok=True)
     return path
 

@@ -433,10 +433,6 @@ function wireAboutDialog() {
     if (!paths.length) {
       paths = [
         {
-          id: "version",
-          path: "%LOCALAPPDATA%\\PCCommand",
-        },
-        {
           id: "settings",
           path: "%LOCALAPPDATA%\\Mr-Aurevo-X\\user-settings.json",
         },

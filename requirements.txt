@@ -1,17 +1,12 @@
 # Copyright (C) 2026 Mr-Aurevo-X
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Runtime dependencies bundled in the Windows build (scripts/build.ps1 installs
-# exactly these into .venv). Trad-X image OCR (easyocr/torch/numpy) is intentionally NOT listed:
-# it stays optional and is excluded from the hub build. GPUtil is optional too (nvidia-ml-py is used).
+# exactly these into .venv). GPUtil is not needed: nvidia-ml-py is used.
 pywebview==5.4
 psutil==6.1.1
-# Trad-X: text, URL and screen translation
+# Trad-X: text translation
 deep-translator==1.11.4
-beautifulsoup4==4.15.0
-lxml==6.1.1
-httpx==0.28.1
-mss==10.2.0
-# Capture, image batch, Trad-X screenshots
+# Capture, image batch
 pillow==13.0.0
 # PdfKit
 pypdf==6.21.4

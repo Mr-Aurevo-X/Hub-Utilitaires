@@ -131,8 +131,8 @@ $pyiArgs = @(
     "--workpath", (Join-Path $Work "work"),
     "--specpath", $Work
 )
-# Build-time packages pulled in by pywebview's hook folder, and the optional Trad-X OCR stack
-# (torch/easyocr, hundreds of MB): never shipped in the hub.
+# Build-time packages pulled in by pywebview's hook folder, and heavy machine-learning packages
+# a shared interpreter may carry (hundreds of MB): never shipped in the hub.
 foreach ($mod in @("PyInstaller", "_pyinstaller_hooks_contrib", "altgraph", "pefile", "ordlookup", "setuptools", "pkg_resources",
         "torch", "torchvision", "torchaudio", "easyocr", "cv2", "opencv", "skimage", "sklearn", "scipy")) {
     $pyiArgs += @("--exclude-module", $mod)

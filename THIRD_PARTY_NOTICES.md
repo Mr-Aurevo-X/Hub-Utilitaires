@@ -32,14 +32,6 @@ The versions are the ones pinned in `requirements.txt` at build time.
 | charset-normalizer | (requests dependency) | MIT | https://github.com/jawah/charset_normalizer |
 | idna | (dependency) | BSD-3-Clause | https://github.com/kjd/idna |
 | certifi | (dependency) | MPL-2.0 | https://github.com/certifi/python-certifi |
-| beautifulsoup4 | 4.15.0 | MIT | https://www.crummy.com/software/BeautifulSoup/ |
-| soupsieve | (beautifulsoup4 dependency) | MIT | https://github.com/facelessuser/soupsieve |
-| lxml | 6.1.1 | BSD-3-Clause | https://lxml.de/ |
-| httpx | 0.28.1 | BSD-3-Clause | https://github.com/encode/httpx |
-| httpcore | (httpx dependency) | BSD-3-Clause | https://github.com/encode/httpcore |
-| h11 | (httpcore dependency) | MIT | https://github.com/python-hyper/h11 |
-| anyio | (httpx dependency) | MIT | https://github.com/agronholm/anyio |
-| mss | 10.2.0 | MIT | https://github.com/BoboTiG/python-mss |
 | Pillow | 13.0.0 | MIT-CMU | https://python-pillow.org/ |
 | pypdf | 6.21.4 | BSD-3-Clause | https://github.com/py-pdf/pypdf |
 | pyperclip | 1.9.0 | BSD-3-Clause | https://github.com/asweigart/pyperclip |

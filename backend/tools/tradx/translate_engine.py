@@ -67,48 +67,6 @@ GROUP_LABELS_FR = {
 
 FAVORITE_DEFAULT = ["fr", "en", "de", "es", "it", "pt", "nl", "pl"]
 
-# EasyOCR language codes (subset that EasyOCR supports well)
-EASYOCR_MAP: dict[str, str] = {
-    "fr": "fr",
-    "en": "en",
-    "de": "de",
-    "es": "es",
-    "it": "it",
-    "pt": "pt",
-    "nl": "nl",
-    "pl": "pl",
-    "cs": "cs",
-    "sk": "sk",
-    "sl": "sl",
-    "hr": "hr",
-    "sr": "rs_latin",
-    "bs": "bs",
-    "mk": "mk",
-    "bg": "bg",
-    "uk": "uk",
-    "ru": "ru",
-    "be": "be",
-    "sv": "sv",
-    "no": "no",
-    "da": "da",
-    "fi": "fi",
-    "is": "is",
-    "lt": "lt",
-    "lv": "lv",
-    "et": "et",
-    "el": "el",
-    "hu": "hu",
-    "sq": "sq",
-    "mt": "mt",
-    "ga": "ga",
-    "cy": "cy",
-    "eu": "eu",
-    "tr": "tr",
-    "ro": "ro",
-    "ca": "ca",
-}
-
-
 def list_languages(favorites: list[str] | None = None, recent: list[str] | None = None) -> dict[str, Any]:
     fav = favorites or FAVORITE_DEFAULT
     rec = recent or []
@@ -192,17 +150,3 @@ def translate_text(text: str, source: str = "auto", target: str = "fr") -> dict[
         }
     except Exception as exc:  # noqa: BLE001 — surface engine errors to UI
         return {"ok": False, "error": f"Traduction échouée: {exc}"}
-
-
-def easyocr_langs_for(source: str) -> list[str]:
-    src = (source or "auto").strip().lower()
-    if src == "auto":
-        # Keep small for first-load speed; still covers most EU Latin text
-        return ["en", "fr"]
-    mapped = EASYOCR_MAP.get(src)
-    if mapped:
-        langs = [mapped]
-        if mapped != "en":
-            langs.append("en")
-        return langs
-    return ["en", "fr"]

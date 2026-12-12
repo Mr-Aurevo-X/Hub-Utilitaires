@@ -1,42 +1,55 @@
 # Copyright (C) 2026 Mr-Aurevo-X
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Where WebView2 keeps its data for the Hub: per user, under %LOCALAPPDATA%.
+"""Where WebView2 keeps its data for the Hub. Never in %TEMP%.
 
-Without ``storage_path``, pywebview 5.4 in private mode gives WebView2 a random folder in
-%TEMP%. The Hub passes a fixed folder instead, never next to the exe (Program Files is
-read-only for the user) and never in %TEMP%:
+- Elevated (the normal case: the Hub always runs as administrator): ``WebView2`` next to the
+  exe. Installed, that is ``C:\\Program Files\\Hub-Utilitaires\\WebView2``, where only
+  administrators can write. An admin process must not write and delete in a folder the user
+  can change (a junction there would redirect it), so %LOCALAPPDATA% and %TEMP% are out.
+- Not elevated (only the HUB_CAPTURE test mode starts the Hub without admin rights; Program
+  Files is then read-only): ``%LOCALAPPDATA%\\Mr-Aurevo-X\\Hub-Utilitaires\\WebView2``.
 
-    %LOCALAPPDATA%\\Mr-Aurevo-X\\Hub-Utilitaires\\WebView2
-
-Private mode stays on: cookies are cleared and pywebview deletes this folder when the
-window closes.
+Without this, pywebview 5.4 in private mode gives WebView2 a random folder in %TEMP%.
+Private mode stays on: cookies are cleared and pywebview deletes the folder when the window
+closes. What a crashed run left behind is removed before WebView2 starts, and no part of the
+path below its base may be a junction or a link. The uninstaller deletes ``{app}\\WebView2``.
 
 ``storage_path`` is not used: in pywebview 5.4 it makes edgechromium create the WebView2
 environment without the creation properties, so private mode and
 ``--allow-file-access-from-files`` are lost and the interface's modules no longer load from
 ``file://``. ``use_webview_data_dir`` replaces ``winforms.init_storage``, the one function
 that picks the folder, and leaves the rest of pywebview's start unchanged.
-
-The Hub runs as administrator and the folder is writable by the user, so no part of the path below %LOCALAPPDATA% may be a junction or a link, and what an earlier
-run left behind (after a crash) is removed before WebView2 starts.
 """
 from __future__ import annotations
 
 import os
 import shutil
 import stat
+import sys
 from pathlib import Path
 
-PARTS = ("Mr-Aurevo-X", "Hub-Utilitaires", "WebView2")
+USER_PARTS = ("Mr-Aurevo-X", "Hub-Utilitaires", "WebView2")
+APP_PARTS = ("WebView2",)
 
 
 def local_appdata() -> Path:
     return Path(os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local"))
 
 
-def webview_data_dir() -> Path:
-    return local_appdata().joinpath(*PARTS)
+def app_dir() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parents[1]
+
+
+def _base_and_parts(elevated: bool) -> tuple[Path, tuple[str, ...]]:
+    return (app_dir(), APP_PARTS) if elevated else (local_appdata(), USER_PARTS)
+
+
+def webview_data_dir(elevated: bool) -> Path:
+    base, parts = _base_and_parts(elevated)
+    return base.joinpath(*parts)
 
 
 def _is_link(path: Path) -> bool:
@@ -48,10 +61,10 @@ def _is_link(path: Path) -> bool:
     return stat.S_ISLNK(st.st_mode) or bool(attrs & stat.FILE_ATTRIBUTE_REPARSE_POINT)
 
 
-def prepare_webview_data_dir() -> Path:
+def prepare_webview_data_dir(elevated: bool) -> Path:
     """Return a fresh, empty WebView2 folder, or raise OSError if the path is redirected."""
-    path = local_appdata()
-    for part in PARTS:
+    path, parts = _base_and_parts(elevated)
+    for part in parts:
         path = path / part
         if _is_link(path):
             raise OSError(f"{path} is a junction or a link: refused")

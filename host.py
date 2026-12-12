@@ -137,7 +137,8 @@ def main() -> None:
     if view:
         url = f"{url}#{view}"
     try:
-        storage = prepare_webview_data_dir()
+        # Elevated: {app}\WebView2 (admins only). Not elevated (HUB_CAPTURE): %LOCALAPPDATA%.
+        storage = prepare_webview_data_dir(elevated=is_admin())
     except OSError as exc:
         raise SystemExit(f"{HUB_TITLE}: {exc}") from exc
     api = Api()
@@ -150,7 +151,7 @@ def main() -> None:
         height=DEFAULT_HEIGHT,
         background_color="#030304",
     )
-    # WebView2 data per user under %LOCALAPPDATA%, never next to the exe or in %TEMP%.
+    # WebView2 data never in %TEMP% (see backend/webview_storage.py).
     use_webview_data_dir(storage)
     webview.start(private_mode=True)
     # Honour the Clip "clear history on exit" setting (on by default).

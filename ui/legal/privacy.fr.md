@@ -12,6 +12,7 @@ Réseau
 - Aucun autre outil n'utilise le réseau.
 - Ouverts dans ton navigateur, seulement si tu cliques : github.com (page de la version), discord.com (contact). Les adresses crypto sont seulement copiées dans le presse-papiers.
 - Le Hub n'ouvre aucun port réseau.
+- WebView2 travaille en mode privé dans un dossier WebView2 placé dans le dossier du Hub (Program Files une fois installé), supprimé à la fermeture.
 
 Stocké sur ton PC (%LOCALAPPDATA%)
 - Mr-Aurevo-X\user-settings.json : langue, couleur d'accent, vérif. de version. Partagé avec les autres apps Mr-Aurevo-X.
@@ -22,7 +23,6 @@ Stocké sur ton PC (%LOCALAPPDATA%)
 - Mr-Aurevo-X\WallpaperPick\history.json : derniers fonds d'écran appliqués.
 - Trad-X\settings.json : langues seulement, aucun texte traduit.
 - Trad-X\api-key.bin : ta clé API, chiffrée pour ton compte Windows (DPAPI), jamais affichée ni écrite dans un journal. « Effacer la clé » dans Trad-X supprime ce fichier.
-- Mr-Aurevo-X\Hub-Utilitaires\WebView2\ : dossier de travail de WebView2 pendant que le Hub est ouvert, supprimé à la fermeture.
 - %TEMP%\screenshot-annotate*.png : captures, jusqu'au nettoyage du dossier temporaire par Windows.
 
 Tout supprimer

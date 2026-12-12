@@ -1,4 +1,8 @@
-﻿[Code]
+﻿[UninstallDelete]
+; WebView2's working folder: private mode, normally deleted when the Hub closes.
+Type: filesandordirs; Name: "{app}\WebView2"
+
+[Code]
 // Copyright (C) 2026 Mr-Aurevo-X
 // SPDX-License-Identifier: GPL-3.0-or-later
 //

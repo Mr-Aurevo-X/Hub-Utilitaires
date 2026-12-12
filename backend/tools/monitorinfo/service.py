@@ -8,6 +8,7 @@ import ctypes
 import json
 import subprocess
 from typing import Any
+from security import powershell_exe
 
 _CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -21,7 +22,7 @@ def _is_admin() -> bool:
 
 def _ps_json(script: str, timeout: int = 45) -> Any:
     proc = subprocess.run(
-        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+        [powershell_exe(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
         capture_output=True,
         text=True,
         encoding="utf-8",

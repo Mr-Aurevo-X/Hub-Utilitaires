@@ -33,6 +33,7 @@ from security import (  # noqa: E402
     assert_extract_contained,
     collect_tree_paths,
     member_path_safe,
+    powershell_exe,
 )
 
 DEFAULT_ACCENT = "#e03545"
@@ -161,7 +162,7 @@ def _finish_extract(dest: Path, fmt: str, existing: set[str] | None = None) -> d
 
 def _run_ps(script: str, timeout: int = 600) -> tuple[int, str, str]:
     cmd = [
-        "powershell",
+        powershell_exe(),
         "-NoProfile",
         "-ExecutionPolicy",
         "Bypass",

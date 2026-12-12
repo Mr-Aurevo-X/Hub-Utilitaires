@@ -28,6 +28,7 @@ if str(_CAPTURE_DIR) not in sys.path:
 from tools._suite_api import SuiteApiMixin  # noqa: E402
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language  # noqa: E402
 from tools.capture import annotate as mod_annotate  # noqa: E402
+from security import system_exe
 
 DEFAULT_ACCENT = "#e03545"
 ENV_ACCENT = "MRAUREVOX_ACCENT"
@@ -119,7 +120,7 @@ def launch_colorpicker() -> dict:
     try:
         no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) if sys.platform == "win32" else 0
         subprocess.Popen(
-            ["cmd.exe", "/d", "/c", str(target)],
+            [system_exe("cmd.exe"), "/d", "/c", str(target)],
             cwd=str(target.parent),
             shell=False,
             env=child_env,

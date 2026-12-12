@@ -8,13 +8,14 @@ import json
 import os
 import subprocess
 from typing import Any
+from security import powershell_exe, system_exe
 
 _CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def _ps_json(script: str, timeout: int = 60) -> Any:
     proc = subprocess.run(
-        ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+        [powershell_exe(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -52,7 +53,7 @@ $devs | ConvertTo-Json -Compress -Depth 3
 
 def open_mmsys() -> dict:
     try:
-        subprocess.Popen(["mmsys.cpl"], creationflags=_CREATE_NO_WINDOW)
+        subprocess.Popen([system_exe("control.exe"), "mmsys.cpl"], creationflags=_CREATE_NO_WINDOW)
         return {"ok": True}
     except Exception as exc:  # noqa: BLE001
         try:

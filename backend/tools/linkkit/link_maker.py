@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 from tools._pwsh import ps_escape
+from security import powershell_exe
 
 
 def path_exists(path: str) -> dict:
@@ -42,7 +43,7 @@ $sc.Save()
 'OK'
 """
         proc = subprocess.run(
-            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+            [powershell_exe(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
             capture_output=True,
             text=True,
             encoding="utf-8",

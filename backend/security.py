@@ -4,12 +4,14 @@
 # Shared security helpers for Suite tools (ASCII module text applied per-app).
 from __future__ import annotations
 
+import ctypes
 import hashlib
 import hmac
 import os
 import re
 import secrets
 import shlex
+import subprocess
 import time
 from pathlib import Path
 from typing import Any
@@ -83,9 +85,60 @@ _SYSTEM_ROOT_PREFIXES = (
 )
 
 
+def windows_dir() -> str:
+    """Windows folder, asked from Windows: SystemRoot / WINDIR can be set by the user."""
+    buf = ctypes.create_unicode_buffer(260)
+    try:
+        n = ctypes.windll.kernel32.GetWindowsDirectoryW(buf, 260)
+    except (AttributeError, OSError):
+        n = 0
+    return buf.value if 0 < n < 260 else r"C:\Windows"
+
+
+def system32() -> str:
+    """System32 folder, asked from Windows."""
+    buf = ctypes.create_unicode_buffer(260)
+    try:
+        n = ctypes.windll.kernel32.GetSystemDirectoryW(buf, 260)
+    except (AttributeError, OSError):
+        n = 0
+    return buf.value if 0 < n < 260 else os.path.join(windows_dir(), "System32")
+
+
+def system_exe(name: str) -> str:
+    """Full path of a System32 program. A bare name is looked up in the exe folder and the
+    current folder first, where a same-named file would run with the hub's admin rights."""
+    return os.path.join(system32(), name)
+
+
+def powershell_exe() -> str:
+    return os.path.join(system32(), "WindowsPowerShell", "v1.0", "powershell.exe")
+
+
+def explorer_exe() -> str:
+    return os.path.join(windows_dir(), "explorer.exe")
+
+
+def open_unelevated(target: str) -> None:
+    """Open a folder, a file or an https link with its default app, without admin rights.
+
+    explorer.exe hands the request to the desktop shell, which runs with the user's normal
+    rights; os.startfile from the elevated hub would start the browser or viewer as admin.
+    """
+    try:
+        elevated = bool(ctypes.windll.shell32.IsUserAnAdmin())
+    except (AttributeError, OSError):
+        elevated = False
+    if not elevated:
+        os.startfile(target)  # type: ignore[attr-defined]
+        return
+    subprocess.Popen([explorer_exe(), target], shell=False)
+
+
 def _system_roots() -> set[str]:
     """Default roots plus the real ones when Windows is not on C:."""
     roots = set(_SYSTEM_ROOT_PREFIXES)
+    roots.add(windows_dir().rstrip("\\/").lower())
     for var in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"):
         val = (os.environ.get(var) or "").strip().rstrip("\\/")
         if len(val) > 3:

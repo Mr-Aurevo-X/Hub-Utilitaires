@@ -10,11 +10,12 @@ from pathlib import Path
 from typing import Any
 
 from tools._pwsh import ps_escape
+from security import powershell_exe
 
 
 def _ps_json(script: str, timeout: int = 60) -> Any:
     cmd = [
-        "powershell",
+        powershell_exe(),
         "-NoProfile",
         "-ExecutionPolicy",
         "Bypass",
@@ -112,7 +113,7 @@ def delete_shortcut(path: str) -> dict:
             f"$folder.MoveHere((Resolve-Path -LiteralPath '{safe}').Path); 'OK'"
         )
         proc = subprocess.run(
-            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
+            [powershell_exe(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
             capture_output=True,
             text=True,
             encoding="utf-8",

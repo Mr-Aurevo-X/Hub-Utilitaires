@@ -16,7 +16,7 @@ if str(_BACKEND) not in sys.path:
 import os
 from typing import Any
 
-from security import ConfirmGate, sanitize_domains
+from security import ConfirmGate, open_unelevated, powershell_exe, sanitize_domains
 from suite_launch import launch_suite_app, resolve_suite_accent, resolve_suite_language
 
 # _BACKEND is already on sys.path, so tools.* imports resolve.
@@ -416,7 +416,7 @@ class FontManagerApi(SuiteApiMixin):
             folder = p if p.is_dir() else p.parent
             if not folder.is_dir():
                 return {"ok": False, "error": "Dossier introuvable"}
-            os.startfile(str(folder))  # noqa: S606
+            open_unelevated(str(folder))
             return {"ok": True, "path": str(folder)}
         except OSError as exc:
             return {"ok": False, "error": str(exc)}
@@ -527,7 +527,7 @@ def is_admin() -> bool:
 
 def _ps_json(script: str, timeout: int = 20) -> Any:
     cmd = [
-        "powershell",
+        powershell_exe(),
         "-NoProfile",
         "-ExecutionPolicy",
         "Bypass",

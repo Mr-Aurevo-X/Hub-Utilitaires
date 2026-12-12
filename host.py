@@ -22,6 +22,7 @@ for _p in (_HUB_ROOT, _BACKEND):
         sys.path.insert(0, str(_p))
 
 from backend.bridge import HUB_TITLE, Api  # noqa: E402
+from security import windows_dir  # noqa: E402
 from window_chrome import create_tool_window  # noqa: E402
 
 DEFAULT_WIDTH = 1120
@@ -119,6 +120,22 @@ def _run_helper(argv: list[str]) -> int | None:
     return int(module.main() or 0)
 
 
+def _trust_windows_tools() -> None:
+    """Make the programs the admin hub starts come from Windows, not from folders the user can write.
+
+    Windows PowerShell 5.1 loads modules from the user's Documents folder first; with
+    PSModulePath set for the process it keeps only $PSHOME and Program Files. Windows folders
+    go first on PATH, so a program started by its bare name is the system one.
+    """
+    windir = windows_dir()
+    os.environ["SystemRoot"] = os.environ["windir"] = windir
+    sys32 = os.path.join(windir, "System32")
+    os.environ["PSModulePath"] = os.path.join(sys32, "WindowsPowerShell", "v1.0", "Modules")
+    first = [sys32, windir, os.path.join(sys32, "Wbem"), os.path.join(sys32, "WindowsPowerShell", "v1.0")]
+    rest = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p and p not in first]
+    os.environ["PATH"] = os.pathsep.join(first + rest)
+
+
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--view", default="", help="Boot module view id (hash deep-link)")
@@ -126,6 +143,7 @@ def _parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
+    _trust_windows_tools()
     helper_rc = _run_helper(sys.argv)
     if helper_rc is not None:
         raise SystemExit(helper_rc)

@@ -15,10 +15,10 @@ if str(_HOST_DIR) not in sys.path:
 from tools._suite_api import SuiteApiMixin  # noqa: E402
 from suite_launch import launch_suite_app  # noqa: E402
 
-import os
 import sys
 from pathlib import Path
 import webview
+from security import open_unelevated
 
 DEFAULT_ACCENT = "#e03545"
 ENV_ACCENT = "MRAUREVOX_ACCENT"
@@ -39,7 +39,7 @@ class PdfKitHostApi(SuiteApiMixin):
         if p is None:
             return {"ok": False, "error": "missing" if err == "path not found" else err}
         try:
-            os.startfile(str(p))
+            open_unelevated(str(p))
             return {"ok": True}
         except OSError as exc:
             return {"ok": False, "error": str(exc)}

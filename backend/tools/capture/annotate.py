@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 
 from PIL import Image, ImageGrab, ImageTk
+from security import powershell_exe
 
 _DATA_URL_RE = re.compile(
     r"^data:image/(?:png|jpeg|jpg);base64,(.+)$",
@@ -200,7 +201,7 @@ def copy_file_clipboard(path: Path) -> bool:
         )
         proc = subprocess.run(
             [
-                "powershell.exe",
+                powershell_exe(),
                 "-NoProfile",
                 "-ExecutionPolicy",
                 "Bypass",

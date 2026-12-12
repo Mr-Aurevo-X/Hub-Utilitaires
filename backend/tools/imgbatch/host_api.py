@@ -19,6 +19,7 @@ import sys
 from pathlib import Path
 
 import webview
+from security import explorer_exe
 
 DEFAULT_ACCENT = "#e03545"
 ENV_ACCENT = "MRAUREVOX_ACCENT"
@@ -164,7 +165,7 @@ class ImgBatchHostApi(SuiteApiMixin):
         try:
             p = Path(str(path))
             target = p if p.is_dir() else p.parent
-            subprocess.Popen(["explorer", str(target)], shell=False)
+            subprocess.Popen([explorer_exe(), str(target)], shell=False)
             return {"ok": True}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}

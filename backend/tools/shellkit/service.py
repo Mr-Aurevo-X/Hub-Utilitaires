@@ -8,6 +8,7 @@ import os
 import subprocess
 from pathlib import Path
 from typing import Any
+from security import explorer_exe
 
 HUB_TOOLS = [
     {
@@ -46,19 +47,19 @@ def open_tool(name: str = "") -> dict[str, Any]:
     try:
         if name in ("GodModeLite", "GodMode"):
             target = "shell:::{ED7BA470-8E54-465E-825C-99712043E01C}"
-            subprocess.Popen(["explorer", target], shell=False, creationflags=_CREATE_NO_WINDOW)
+            subprocess.Popen([explorer_exe(), target], shell=False, creationflags=_CREATE_NO_WINDOW)
             return {"ok": True, "path": target, "id": "GodModeLite"}
         if name == "ContextMenu":
             sendto = Path(os.environ.get("APPDATA") or "") / "Microsoft" / "Windows" / "SendTo"
             if sendto.is_dir():
                 subprocess.Popen(
-                    ["explorer", str(sendto)],
+                    [explorer_exe(), str(sendto)],
                     shell=False,
                     creationflags=_CREATE_NO_WINDOW,
                 )
                 return {"ok": True, "path": str(sendto), "id": "ContextMenu"}
             subprocess.Popen(
-                ["explorer", "shell:sendto"],
+                [explorer_exe(), "shell:sendto"],
                 shell=False,
                 creationflags=_CREATE_NO_WINDOW,
             )

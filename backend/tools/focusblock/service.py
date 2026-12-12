@@ -10,6 +10,7 @@ import re
 import subprocess
 from pathlib import Path
 from typing import Any
+from security import system_exe
 
 CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -72,7 +73,7 @@ def enable_block(domains: list[str]) -> dict[str, Any]:
         HOSTS.write_text(text, encoding="utf-8")
     except OSError as exc:
         return {"ok": False, "error": str(exc) + " (try Elevate)"}
-    subprocess.run(["ipconfig", "/flushdns"], capture_output=True, creationflags=CREATE_NO_WINDOW)
+    subprocess.run([system_exe("ipconfig.exe"), "/flushdns"], capture_output=True, creationflags=CREATE_NO_WINDOW)
     return {"ok": True, "blocked": True, "count": len(domains)}
 
 
@@ -86,5 +87,5 @@ def disable_block() -> dict[str, Any]:
         HOSTS.write_text(text2, encoding="utf-8")
     except OSError as exc:
         return {"ok": False, "error": str(exc) + " (try Elevate)"}
-    subprocess.run(["ipconfig", "/flushdns"], capture_output=True, creationflags=CREATE_NO_WINDOW)
+    subprocess.run([system_exe("ipconfig.exe"), "/flushdns"], capture_output=True, creationflags=CREATE_NO_WINDOW)
     return {"ok": True, "blocked": False}

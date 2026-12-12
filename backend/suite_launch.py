@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from security import system_exe
 
 DEFAULT_ACCENT = "#e03545"
 ENV_ACCENT = "MRAUREVOX_ACCENT"
@@ -233,7 +234,7 @@ def launch_suite_app(name: str) -> dict:
     if cmd is not None:
         try:
             subprocess.Popen(
-                ["cmd.exe", "/c", str(cmd)],
+                [system_exe("cmd.exe"), "/c", str(cmd)],
                 cwd=str(cmd.parent),
                 shell=False,
                 env=child_env,

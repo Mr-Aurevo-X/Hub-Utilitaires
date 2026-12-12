@@ -12,7 +12,7 @@
   - The packaged exe serves only its bundled interface and ignores launchers in folders you can write.
   - Paths are checked against system folders (InboxSort, extraction through junctions).
   - Typographic quotes are escaped in PowerShell strings.
-  - The local metrics server no longer answers web pages and no longer shares its port with another hub.
+  - The Hub no longer starts a local metrics server: no page used it, so it no longer opens any network port.
 - **Trad-X now uses your own API key** (DeepL API Free or Pro, or Google Cloud Translation) and no longer calls Google Translate's public page. Without a key, translation is off. The key is stored encrypted for your Windows account (DPAPI), never shown, and can be erased. Only the official API hosts are contacted.
 - Removed: Trad-X URL, image and screen translation (not reachable from the interface), and the app launchers the interface never used.
 - Fixes: ImgBatch and the wallpaper file picker work again; "Copy result" in Trad-X works again; the clipboard history is cleared when the hub closes; only known views open from `--view`.

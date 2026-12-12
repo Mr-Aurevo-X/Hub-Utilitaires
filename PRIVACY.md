@@ -36,8 +36,7 @@ clipboard.
 
 ### Local only
 
-- A small metrics server is bound to `127.0.0.1` (this PC only, port 8765 or a random port). It
-  sends no CORS header and refuses other host names, so web pages cannot read it.
+- The Hub opens no network port: nothing on this PC or elsewhere can connect to it.
 - The interface is shown by Microsoft Edge WebView2 in private mode: cookies and site storage are
   not kept between runs.
 

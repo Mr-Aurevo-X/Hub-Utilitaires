@@ -65,7 +65,7 @@ Requirements: Windows 10 or 11, 64-bit.
 - No telemetry, no account, no analytics.
 - The only network request the Hub makes on its own is the optional version check: it reads the latest release from `api.github.com`. Turn it off in **About**.
 - **Trad-X sends the text you translate to the service whose API key you entered** (DeepL or Google Cloud Translation), only when you start a translation. Without a key it is off and sends nothing. The key stays on your PC, encrypted for your Windows account, and **Erase key** deletes it. Every other tool works offline.
-- A small metrics server listens on `127.0.0.1` only, while the Hub is open.
+- The Hub opens no network port.
 - Your language and update-check choice are kept in `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (shared with other Mr-Aurevo-X apps). **About** lists the paths the Hub uses.
 
 Details: [PRIVACY.md](PRIVACY.md).

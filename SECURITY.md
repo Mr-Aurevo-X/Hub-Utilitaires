@@ -28,7 +28,7 @@ The app runs elevated (UAC) and works on your files, so these matter most:
 - a file operation that escapes the folder you chose (archive extraction, rename, move) or
   reaches `C:\Windows` or `Program Files`;
 - a web page, another machine or a non-elevated process reading data from, or driving, the
-  local metrics server on `127.0.0.1` or the app's window;
+  app's window;
 - a change made without the confirmation step;
 - network traffic other than what [`PRIVACY.md`](PRIVACY.md) describes.
 
@@ -56,6 +56,5 @@ Reports that need such a writable copy of the portable version are out of scope.
   backend (`ConfirmGate` in `backend/security.py`), not only a dialog in the page.
 - Archive extraction checks every created path and removes anything outside the destination,
   without following junctions.
-- The metrics server listens on `127.0.0.1` only, sends no CORS header and refuses other `Host`
-  names.
+- The Hub opens no network port (the local metrics server was removed in 2.1.0).
 - Links opened in the browser are allowlisted in `backend/hub_update.py`.

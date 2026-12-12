@@ -70,32 +70,6 @@ def _relaunch_as_admin() -> bool:
 
 
 
-def _start_hub_metrics(api: Api) -> None:
-    """Embedded localhost metrics for Accueil live dashboard."""
-    try:
-        from backend.metrics_server import start_metrics_server
-    except Exception as exc:  # noqa: BLE001
-        print(f"[metrics] import failed: {exc}")
-        return
-    host, port = "127.0.0.1", 8765
-    try:
-        host, port = start_metrics_server(host, port)
-    except OSError:
-        try:
-            host, port = start_metrics_server("127.0.0.1", 0)
-        except Exception as exc:  # noqa: BLE001
-            print(f"[metrics] bind failed: {exc}")
-            return
-    except Exception as exc:  # noqa: BLE001
-        print(f"[metrics] start failed: {exc}")
-        return
-    if hasattr(api, "set_metrics_endpoint"):
-        api.set_metrics_endpoint(host, port)
-    else:
-        api._metrics_host = host
-        api._metrics_port = int(port)
-
-
 # Short-lived helpers run by the frozen exe itself (see tools/capture and tools/colorpicker):
 # the elevated hub never looks up an interpreter on PATH.
 _HELPERS = {
@@ -161,7 +135,6 @@ def main() -> None:
     if view:
         url = f"{url}#{view}"
     api = Api()
-    _start_hub_metrics(api)
     create_tool_window(
         title=HUB_TITLE,
         url=url,

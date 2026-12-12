@@ -25,11 +25,9 @@ The versions are the ones pinned in `requirements.txt` at build time.
 | cffi / pycparser | (clr-loader dependency) | MIT-0 / BSD-3-Clause | https://github.com/python-cffi/cffi |
 | bottle / proxy_tools | (pywebview dependencies) | MIT | https://bottlepy.org/ |
 | typing_extensions | (dependency) | PSF-2.0 | https://github.com/python/typing_extensions |
-| psutil | 6.1.1 | BSD-3-Clause | https://github.com/giampaolo/psutil |
 | Pillow | 13.0.0 | MIT-CMU | https://python-pillow.org/ |
 | pypdf | 6.21.4 | BSD-3-Clause | https://github.com/py-pdf/pypdf |
 | pyperclip | 1.9.0 | BSD-3-Clause | https://github.com/asweigart/pyperclip |
-| nvidia-ml-py | 13.610.43 | BSD-3-Clause | https://pypi.org/project/nvidia-ml-py/ |
 
 ## Native libraries shipped with pywebview
 

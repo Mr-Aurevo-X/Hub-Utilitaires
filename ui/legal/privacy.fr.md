@@ -11,7 +11,7 @@ Réseau
 - Trad-X, seulement si tu as entré ta propre clé API et que tu lances une traduction : le texte à traduire, les langues, ta clé et ton adresse IP partent vers le service choisi (api-free.deepl.com, api.deepl.com ou translation.googleapis.com). Les conditions de ce service s'appliquent à ce qu'il reçoit. Sans clé, Trad-X est désactivé et n'envoie rien.
 - Aucun autre outil n'utilise le réseau.
 - Ouverts dans ton navigateur, seulement si tu cliques : github.com (page de la version), discord.com (contact). Les adresses crypto sont seulement copiées dans le presse-papiers.
-- Un serveur de métriques écoute sur 127.0.0.1 uniquement ; les pages web ne peuvent pas le lire.
+- Le Hub n'ouvre aucun port réseau.
 
 Stocké sur ton PC (%LOCALAPPDATA%)
 - Mr-Aurevo-X\user-settings.json : langue, couleur d'accent, vérif. de version. Partagé avec les autres apps Mr-Aurevo-X.

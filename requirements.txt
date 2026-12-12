@@ -1,6 +1,6 @@
 # Copyright (C) 2026 Mr-Aurevo-X
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Runtime dependencies bundled in the Windows build (scripts/Build-PCCommand-Binaries.ps1 installs
+# Runtime dependencies bundled in the Windows build (scripts/build.ps1 installs
 # exactly these into .venv). Trad-X image OCR (easyocr/torch/numpy) is intentionally NOT listed:
 # it stays optional and is excluded from the hub build. GPUtil is optional too (nvidia-ml-py is used).
 pywebview==5.4

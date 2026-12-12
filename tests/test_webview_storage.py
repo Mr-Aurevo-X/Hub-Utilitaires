@@ -19,9 +19,11 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-for p in (ROOT, ROOT / "backend"):
+for p in (ROOT, ROOT / "backend", ROOT / "tests"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
+
+from _isolation import isolate  # noqa: E402
 
 import admin_folders  # noqa: E402
 import webview_storage  # noqa: E402
@@ -35,13 +37,8 @@ class UserProfileTest(unittest.TestCase):
     """Not elevated (HUB_CAPTURE test mode): %LOCALAPPDATA%, fresh at each start."""
 
     def setUp(self) -> None:
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.local = Path(self.tmp.name) / "Local"
-        self.local.mkdir()
-        patch = mock.patch.dict(os.environ, {"LOCALAPPDATA": str(self.local)})
-        patch.start()
-        self.addCleanup(patch.stop)
+        self.root = isolate(self)
+        self.local = self.root / "Local"
 
     def test_uses_localappdata(self) -> None:
         path = webview_storage.prepare_webview_data_dir(elevated=False)
@@ -50,8 +47,10 @@ class UserProfileTest(unittest.TestCase):
 
     def test_never_in_temp(self) -> None:
         temp = Path(tempfile.gettempdir()).resolve()
+        # No LOCALAPPDATA: the fallback is under the home folder, here the sandbox's.
         with mock.patch.dict(os.environ, {"LOCALAPPDATA": ""}):
             path = webview_storage.user_profile_dir().resolve()
+        self.assertEqual(path, self.root / "Home" / "AppData" / "Local" / "Mr-Aurevo-X" / "Hub-Utilitaires" / "WebView2")
         self.assertNotEqual(path.parts[: len(temp.parts)], temp.parts)
 
     def test_leftovers_removed(self) -> None:
@@ -62,7 +61,7 @@ class UserProfileTest(unittest.TestCase):
         self.assertEqual(list(again.iterdir()), [])
 
     def test_junction_refused_and_target_kept(self) -> None:
-        target = Path(self.tmp.name) / "elsewhere"
+        target = self.root / "elsewhere"
         target.mkdir()
         keep = target / "keep.txt"
         keep.write_text("keep", encoding="utf-8")
@@ -76,6 +75,7 @@ class UserProfileTest(unittest.TestCase):
 
 class ElevatedProfileTest(unittest.TestCase):
     def test_elevated_uses_the_protected_profile_and_touches_nothing_in_it(self) -> None:
+        isolate(self)
         with tempfile.TemporaryDirectory() as t:
             leaf = Path(t) / "leaf"
             leaf.mkdir()
@@ -143,7 +143,7 @@ class HostUsesStorageTest(unittest.TestCase):
 
         saved_init, saved_dir = winforms.init_storage, winforms.cache_dir
         try:
-            path = Path(tempfile.gettempdir()) / "hub-test-folder"
+            path = isolate(self) / "hub-test-folder"
             webview_storage.use_webview_data_dir(path)
             winforms.init_storage()
             self.assertEqual(winforms.cache_dir, str(path))

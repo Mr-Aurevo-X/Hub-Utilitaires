@@ -10,18 +10,18 @@ from __future__ import annotations
 
 import io
 import json
-import os
 import sys
-import tempfile
 import unittest
 import urllib.error
 from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-for p in (ROOT, ROOT / "backend"):
+for p in (ROOT, ROOT / "backend", ROOT / "tests"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
+
+from _isolation import isolate  # noqa: E402
 
 from tools.tradx import api_key as mod_key  # noqa: E402
 from tools.tradx import translate_engine as engine  # noqa: E402
@@ -53,14 +53,13 @@ class FakeOpener:
 
 
 class IsolatedAppData(unittest.TestCase):
-    def setUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory()
-        self._env = mock.patch.dict(os.environ, {"LOCALAPPDATA": self._tmp.name})
-        self._env.start()
+    """Never the real key: throw-away folders, and the Hub sees itself as not elevated."""
 
-    def tearDown(self) -> None:
-        self._env.stop()
-        self._tmp.cleanup()
+    def setUp(self) -> None:
+        self.tmp = isolate(self)
+
+    def test_key_is_in_the_sandbox(self) -> None:
+        self.assertTrue(mod_key.key_path().is_relative_to(self.tmp))
 
 
 class NoKeyTest(IsolatedAppData):
@@ -108,7 +107,7 @@ class KeyStorageTest(IsolatedAppData):
         self.assertFalse(api.clear_api_key()["configured"])
 
 
-class ProviderTest(unittest.TestCase):
+class ProviderTest(IsolatedAppData):
     def test_deepl_free_request(self) -> None:
         fake = FakeOpener({"translations": [{"text": "Bonjour"}]})
         with mock.patch.object(engine, "_OPENER", fake):

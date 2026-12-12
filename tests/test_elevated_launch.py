@@ -17,9 +17,11 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-for p in (ROOT, ROOT / "backend"):
+for p in (ROOT, ROOT / "backend", ROOT / "tests"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
+
+from _isolation import isolate  # noqa: E402
 
 import security  # noqa: E402
 
@@ -37,6 +39,7 @@ class PageApiTest(unittest.TestCase):
     def test_no_launcher_is_exposed_to_the_page(self) -> None:
         from bridge import Api
 
+        isolate(self)
         seen: set[int] = set()
         found: list[str] = []
 

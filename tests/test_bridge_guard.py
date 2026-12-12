@@ -8,17 +8,16 @@ Run: .venv\\Scripts\\python -m unittest discover -s tests
 
 from __future__ import annotations
 
-import os
 import sys
-import tempfile
 import unittest
 from pathlib import Path
-from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-for p in (ROOT, ROOT / "backend"):
+for p in (ROOT, ROOT / "backend", ROOT / "tests"):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
+
+from _isolation import isolate  # noqa: E402
 
 import bridge_guard  # noqa: E402
 from backend.bridge import Api  # noqa: E402
@@ -28,6 +27,7 @@ API_MODULES = ("backend.bridge", "bridge", "tools.")
 
 class PublishedApiTest(unittest.TestCase):
     def setUp(self) -> None:
+        isolate(self)  # Api() reads the clipboard history, snippets and settings
         self.calls, self.others = bridge_guard.published_calls(Api())
 
     def test_published_methods_are_exactly_the_allowlist(self) -> None:
@@ -56,6 +56,8 @@ class PublishedApiTest(unittest.TestCase):
 class GuardTest(unittest.TestCase):
     def setUp(self) -> None:
         import webview.util as util
+
+        isolate(self)
 
         self.util = util
         self.saved = util.js_bridge_call
@@ -143,12 +145,12 @@ class HostInstallsGuardTest(unittest.TestCase):
 class TradXKeyNotInMemoryTest(unittest.TestCase):
     def test_saved_key_is_in_no_attribute(self) -> None:
         key = "test-key-not-real-0123456789:fx"
-        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"LOCALAPPDATA": tmp}):
-            api = Api()
-            res = api.utilkit.tradx.set_api_key("deepl-free", key)
-            self.assertTrue(res.get("ok"), res)
-            self.assertNotIn(key, repr(api.utilkit.tradx.get_translation_setup()))
-            self.assertFalse(_holds(api, key), "the API key is kept in an attribute")
+        isolate(self)
+        api = Api()
+        res = api.utilkit.tradx.set_api_key("deepl-free", key)
+        self.assertTrue(res.get("ok"), res)
+        self.assertNotIn(key, repr(api.utilkit.tradx.get_translation_setup()))
+        self.assertFalse(_holds(api, key), "the API key is kept in an attribute")
 
 
 def _holds(obj: object, needle: str, depth: int = 0, seen: set[int] | None = None) -> bool:

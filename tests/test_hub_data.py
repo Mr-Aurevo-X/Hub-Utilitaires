@@ -11,7 +11,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,9 +20,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "tests"))
 
 import admin_folders  # noqa: E402
 import hub_data  # noqa: E402
+from _isolation import isolate  # noqa: E402
 
 
 def _junction(link: Path, target: Path) -> bool:
@@ -36,10 +37,27 @@ def _files(root: Path) -> list[str]:
     return sorted(str(p.relative_to(root)) for p in root.rglob("*"))
 
 
+class SandboxTest(unittest.TestCase):
+    """The sandbox every test that runs app code uses (tests/_isolation.py)."""
+
+    def test_nothing_points_to_the_real_profile(self) -> None:
+        real_home = Path.home()
+        tmp = isolate(self)
+        self.assertNotEqual(Path.home(), real_home)
+        for path in (hub_data.data_root(), hub_data.tradx_dir(), Path(tempfile.gettempdir()), Path.home()):
+            self.assertTrue(path.resolve().is_relative_to(tmp), path)
+        self.assertIsNone(hub_data.temp_dir())  # not elevated: never the real ProgramData
+        with self.assertRaises(AssertionError):
+            admin_folders.program_data()
+        from tools.clipboard import live_expand
+        with self.assertRaises(AssertionError):
+            live_expand.get_expander(list).set_enabled(True)
+
+
 class DataDirRightsTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.base = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.base, True)
+        self.base = isolate(self) / "ProgramData"
+        self.base.mkdir()
         self.sid = admin_folders.current_user_sid()
         self.me = frozenset({self.sid})
         self.parent = admin_folders.PARENT_SDDL + f"(A;OICI;FA;;;{self.sid})"
@@ -73,16 +91,11 @@ class _Sandbox(unittest.TestCase):
     elevated = True
 
     def setUp(self) -> None:
-        self.tmp = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.tmp = isolate(self)
         self.local = self.tmp / "Local"
-        self.local.mkdir()
         self.prot = self.tmp / "Data"
         self.prot.mkdir()
-        hub_data._elevated_root = None
-        self.addCleanup(setattr, hub_data, "_elevated_root", None)
         for patcher in (
-            unittest.mock.patch.dict(os.environ, {"LOCALAPPDATA": str(self.local)}),
             unittest.mock.patch.object(admin_folders, "is_elevated", lambda: self.elevated),
             unittest.mock.patch.object(admin_folders, "elevated_data_dir", lambda: self.prot),
         ):
@@ -237,6 +250,7 @@ class CopyOldFilesTest(_Sandbox):
 
 class HostsFileTest(unittest.TestCase):
     def test_hosts_path_comes_from_windows_not_systemroot(self) -> None:
+        isolate(self)  # the child only prints the path; it reads and writes nothing
         code = ("import sys; sys.path.insert(0, sys.argv[1]); "
                 "from tools.focusblock import service; print(service.HOSTS)")
         env = dict(os.environ, SystemRoot=r"C:\Users\Public\evil", windir=r"C:\Users\Public\evil")

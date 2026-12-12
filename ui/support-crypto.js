@@ -11,10 +11,14 @@
     fr: {
       same_as_eth: "même adresse qu’ETH",
       same_as_sol: "même adresse que SOL",
+      no_tag: "sans destination tag",
+      no_memo: "sans mémo",
     },
     en: {
       same_as_eth: "same address as ETH",
       same_as_sol: "same address as SOL",
+      no_tag: "no destination tag",
+      no_memo: "no memo",
     },
   };
 
@@ -22,7 +26,9 @@
     fr: {
       title: "Dons crypto",
       blurb:
-        "Tips facultatifs pour l’atelier. Copie l’adresse depuis ce tableau — jamais depuis une capture d’écran.",
+        "Dons facultatifs. Copie l’adresse depuis ce tableau — jamais depuis une capture d’écran.",
+      legal:
+        "Les dons sont volontaires : ce n’est pas un prix de licence et ils n’achètent ni support, ni mise à jour, ni aucun droit. Aucun remboursement possible (une transaction crypto est irréversible). Vérifie l’adresse et le réseau avant d’envoyer.",
       asset: "Actif",
       network: "Réseau",
       address: "Adresse",
@@ -36,7 +42,9 @@
     en: {
       title: "Crypto tips",
       blurb:
-        "Optional tips for the workshop. Copy the address from this table — never from a screenshot.",
+        "Optional donations. Copy the address from this table — never from a screenshot.",
+      legal:
+        "Donations are voluntary: they are not a license fee and do not buy support, updates or any right. No refunds (crypto transactions are irreversible). Check the address and the network before you send.",
       asset: "Asset",
       network: "Network",
       address: "Address",
@@ -136,6 +144,7 @@
       '<div class="crypto-card">' +
       '<h3 id="cryptoTitle"></h3>' +
       '<p class="crypto-note" id="cryptoBlurb"></p>' +
+      '<p class="crypto-note" id="cryptoLegal"></p>' +
       '<div class="crypto-table-wrap"><table class="crypto-table">' +
       "<thead><tr>" +
       '<th id="cryptoThAsset"></th><th id="cryptoThNet"></th>' +
@@ -162,6 +171,7 @@
     };
     set("cryptoTitle", t("title"));
     set("cryptoBlurb", t("blurb"));
+    set("cryptoLegal", t("legal"));
     set("cryptoThAsset", t("asset"));
     set("cryptoThNet", t("network"));
     set("cryptoThAddr", t("address"));

@@ -24,7 +24,7 @@ for _p in (_HUB_ROOT, _BACKEND):
 from backend.bridge import HUB_TITLE, Api  # noqa: E402
 from bridge_guard import install_bridge_guard  # noqa: E402
 from security import windows_dir  # noqa: E402
-from webview_storage import prepare_webview_data_dir  # noqa: E402
+from webview_storage import prepare_webview_data_dir, use_webview_data_dir  # noqa: E402
 from window_chrome import create_tool_window  # noqa: E402
 
 DEFAULT_WIDTH = 1120
@@ -151,7 +151,8 @@ def main() -> None:
         background_color="#030304",
     )
     # WebView2 data per user under %LOCALAPPDATA%, never next to the exe or in %TEMP%.
-    webview.start(private_mode=True, storage_path=str(storage))
+    use_webview_data_dir(storage)
+    webview.start(private_mode=True)
     # Honour the Clip "clear history on exit" setting (on by default).
     api.utilkit.clipboard._on_closing()
 

@@ -66,8 +66,22 @@ class HostUsesStorageTest(unittest.TestCase):
     def test_host_passes_the_folder_to_pywebview(self) -> None:
         text = (ROOT / "host.py").read_text(encoding="utf-8-sig")
         self.assertIn("prepare_webview_data_dir()", text)
-        self.assertIn("webview.start(private_mode=True, storage_path=str(storage))", text)
-        self.assertNotIn("webview.start()", text)
+        self.assertIn("use_webview_data_dir(storage)", text)
+        self.assertLess(text.index("use_webview_data_dir(storage)"), text.index("webview.start("))
+        # storage_path drops WebView2's creation properties in pywebview 5.4 (file:// modules break).
+        self.assertNotIn("storage_path", text)
+
+    def test_winforms_gives_the_folder_to_webview2(self) -> None:
+        import webview.platforms.winforms as winforms
+
+        saved = winforms.init_storage, winforms.cache_dir
+        try:
+            path = Path(tempfile.gettempdir()) / "hub-webview-test"
+            webview_storage.use_webview_data_dir(path)
+            winforms.init_storage()
+            self.assertEqual(winforms.cache_dir, str(path))
+        finally:
+            winforms.init_storage, winforms.cache_dir = saved
 
 
 if __name__ == "__main__":

@@ -10,8 +10,15 @@ read-only for the user) and never in %TEMP%:
     %LOCALAPPDATA%\\Mr-Aurevo-X\\Hub-Utilitaires\\WebView2
 
 Private mode stays on: cookies are cleared and pywebview deletes this folder when the
-window closes. The Hub runs as administrator and the folder is writable by the user, so
-no part of the path below %LOCALAPPDATA% may be a junction or a link, and what an earlier
+window closes.
+
+``storage_path`` is not used: in pywebview 5.4 it makes edgechromium create the WebView2
+environment without the creation properties, so private mode and
+``--allow-file-access-from-files`` are lost and the interface's modules no longer load from
+``file://``. ``use_webview_data_dir`` replaces ``winforms.init_storage``, the one function
+that picks the folder, and leaves the rest of pywebview's start unchanged.
+
+The Hub runs as administrator and the folder is writable by the user, so no part of the path below %LOCALAPPDATA% may be a junction or a link, and what an earlier
 run left behind (after a crash) is removed before WebView2 starts.
 """
 from __future__ import annotations
@@ -52,3 +59,13 @@ def prepare_webview_data_dir() -> Path:
         shutil.rmtree(path)  # Python 3.13: refuses a top-level link, never follows one inside
     path.mkdir(parents=True)
     return path
+
+
+def use_webview_data_dir(path: Path) -> None:
+    """Make pywebview's WinForms backend give ``path`` to WebView2 as its data folder."""
+    import webview.platforms.winforms as winforms  # what webview.start() imports on Windows
+
+    def init_storage() -> None:
+        winforms.cache_dir = str(path)
+
+    winforms.init_storage = init_storage

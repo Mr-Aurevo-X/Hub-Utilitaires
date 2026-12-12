@@ -29,7 +29,7 @@ Saying that your project is "based on PC Command | Utilities by Mr-Aurevo-X" is 
 
 ## Third-party marks
 
-Google Translate, Discord, GitHub, Windows and the names of crypto-currencies belong to their
+DeepL, Google Cloud, Discord, GitHub, Windows and the names of crypto-currencies belong to their
 owners. The app only uses these names to say which service a feature uses.
 
 ## Contact

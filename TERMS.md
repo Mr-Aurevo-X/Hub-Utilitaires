@@ -40,9 +40,9 @@ changing the desktop wallpaper, writing PDF and image files (PdfKit, ImgBatch). 
 confirmation before the actions that change or delete things; the choice remains yours. Keep a
 backup of important files.
 
-Trad-X sends the text you translate to Google Translate through its public web page, not
-through a paid API. Google may limit or change that page at any time, and Trad-X may then stop
-working. Do not translate text you are not allowed to share with Google.
+Trad-X translates through your own DeepL or Google Cloud Translation account: you enter your
+own API key, and that provider's terms, limits and any charges apply to you. Without a key,
+Trad-X is off. Do not translate text you are not allowed to share with that provider.
 
 Windows may warn that the app is unknown: official builds are not code-signed. That is a
 SmartScreen reputation warning, not an antivirus verdict. Each release lists the SHA-256 of its

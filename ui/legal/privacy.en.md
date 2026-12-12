@@ -22,6 +22,7 @@ Stored on your PC (%LOCALAPPDATA%)
 - Mr-Aurevo-X\WallpaperPick\history.json: last wallpapers applied.
 - Trad-X\settings.json: languages only, no translated text.
 - Trad-X\api-key.bin: your API key, encrypted for your Windows account (DPAPI), never shown or written to a log. "Erase key" in Trad-X deletes this file.
+- Mr-Aurevo-X\Hub-Utilitaires\WebView2\: WebView2's working folder while the Hub is open, deleted when it closes.
 - %TEMP%\screenshot-annotate*.png: captures, until Windows cleans the temporary folder.
 
 Remove everything

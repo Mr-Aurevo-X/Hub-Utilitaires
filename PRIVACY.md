@@ -53,6 +53,7 @@ clipboard.
 | `%LOCALAPPDATA%\Mr-Aurevo-X\WallpaperPick\history.json` | The last 30 wallpapers you applied (file paths). |
 | `%LOCALAPPDATA%\Trad-X\settings.json` | Trad-X languages: last source and target, favourites, recent. No translated text. |
 | `%LOCALAPPDATA%\Trad-X\api-key.bin` | Your translation API key and the service it belongs to, encrypted with Windows DPAPI for your Windows account. It is never shown in the app, never written to a log, and **Erase key** in Trad-X deletes the file. |
+| `%LOCALAPPDATA%\Mr-Aurevo-X\Hub-Utilitaires\WebView2\` | WebView2's working folder while the Hub is open (private mode: no cookies or site storage kept). Deleted when the Hub closes, and emptied at the next start if the Hub did not close normally. |
 | `%TEMP%\screenshot-annotate-*.png`, `%TEMP%\screenshot-annotated-*.png` | Captures taken with Capture, until Windows cleans the temporary folder. |
 | Files and folders you choose | Output of PdfKit, ImgBatch, ZipTools, Capture "Save", shortcuts made by LinkKit. |
 
@@ -67,7 +68,7 @@ marked block that is removed when you stop it), the desktop wallpaper, moved or 
 2. Uninstall the app from Windows Settings → Apps (installer version), or delete the folder that
    contains `Launch-Hub-Utilitaires.exe` (portable version).
 3. Delete `%LOCALAPPDATA%\Trad-X\` and, in `%LOCALAPPDATA%\Mr-Aurevo-X\`: `clipboard-*.json`,
-   `SnipExpand\`, `FocusBlock\`, `InboxSort\` and `WallpaperPick\`.
+   `SnipExpand\`, `FocusBlock\`, `InboxSort\`, `WallpaperPick\` and `Hub-Utilitaires\`.
 4. If you use no other Mr-Aurevo-X app, delete the whole `%LOCALAPPDATA%\Mr-Aurevo-X\` folder.
 5. Delete `%TEMP%\screenshot-annotate*.png` and any file you saved with the tools.
 

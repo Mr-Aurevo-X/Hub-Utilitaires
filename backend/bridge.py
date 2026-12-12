@@ -459,6 +459,19 @@ class WallpaperPickApi(_GateMixin, SuiteApiMixin):
     def get_history(self) -> dict:
         return mod_wall.get_history()
 
+    def pick_file(self) -> dict:
+        if self._window is None:
+            return {"ok": False, "error": "no window"}
+        import webview
+
+        result = self._window.create_file_dialog(
+            webview.OPEN_DIALOG, file_types=("Images (*.bmp;*.jpg;*.jpeg;*.png)",)
+        )
+        if not result:
+            return {"ok": True, "path": ""}
+        path = result if isinstance(result, str) else result[0]
+        return {"ok": True, "path": str(path)}
+
     def set_wallpaper(self, path: str = "", token: str | None = None) -> dict:
         payload = {"path": str(path or "").strip()}
         denied = self._consume("set_wallpaper", payload, token)

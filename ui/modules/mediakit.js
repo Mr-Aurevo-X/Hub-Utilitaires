@@ -7,7 +7,7 @@
  * Segments: Capture · ImgBatch · ColorPicker · FontManager · MonitorInfo · AudioDevice · WallpaperPick
  */
 import { mountModuleShell, waitNs, esc, apiNs } from "./_in_hub.js";
-import { t } from "../i18n.js";
+import { t, trBackend } from "../i18n.js";
 
 const SEGMENTS = [
   { id: "capture",      label: "Capture" },
@@ -378,22 +378,25 @@ async function renderImgBatch(body, setStatus) {
 
   body.querySelector("#ibPickDest").addEventListener("click", async () => {
     const api = apiNs("mediakit.imgbatch");
-    if (!api?.pick_dest_folder) { setStatus(t("commonApiUnavailable"), "error"); return; }
-    const r = await api.pick_dest_folder();
+    if (!api?.pick_folder) { setStatus(t("commonApiUnavailable"), "error"); return; }
+    const r = await api.pick_folder();
     if (r?.ok && r.path) { destPath = r.path; body.querySelector("#ibDestName").textContent = destPath.split(/[/\\]/).pop(); }
   });
 
   body.querySelector("#ibProcess").addEventListener("click", async () => {
     const api = apiNs("mediakit.imgbatch");
-    if (!api?.process_images) { setStatus(t("commonApiUnavailable"), "error"); return; }
+    if (!api?.process_batch) { setStatus(t("commonApiUnavailable"), "error"); return; }
     if (!selectedPaths.length || !destPath) { setStatus(t("mkIbSelectImagesDest"), "error"); return; }
     const fmt = body.querySelector("#ibFormat").value;
     const quality = parseInt(body.querySelector("#ibQuality").value) || 85;
     const maxPx = parseInt(body.querySelector("#ibMaxPx").value) || 0;
     setStatus(t("mkIbProcessing"));
     try {
-      const res = await api.process_images(selectedPaths, destPath, { format: fmt || null, quality, maxPx: maxPx || null });
-      setStatus(res?.ok ? t("mkIbProcessed", { n: res.processed || selectedPaths.length }) : t("commonError", { err: res?.error || "?" }), res?.ok ? "ok" : "error");
+      const res = await api.process_batch(selectedPaths, destPath, { format: fmt || "keep", quality, max_width: maxPx });
+      const failed = (res?.results || []).find((r) => !r.ok);
+      if (!res?.ok) setStatus(t("commonError", { err: res?.error || "?" }), "error");
+      else if (failed) setStatus(t("mkIbProcessedSome", { n: res.ok_count, total: res.total, err: trBackend(failed.error) }), "error");
+      else setStatus(t("mkIbProcessed", { n: res.ok_count }), "ok");
     } catch (e) { setStatus(String(e), "error"); }
   });
 }
@@ -640,15 +643,7 @@ async function renderWallpaperPick(body, setStatus) {
 
   body.querySelector("#wpPickFile").addEventListener("click", async () => {
     const api = apiNs("mediakit.wallpaperpick");
-    if (!api?.pick_file) {
-      if (window.pywebview?.api) {
-        try {
-          const r = await window.pywebview.api.pick_image_file?.();
-          if (r?.ok && r.path) { selectedPath = r.path; body.querySelector("#wpFileName").textContent = r.path.split(/[/\\]/).pop(); body.querySelector("#wpSet").disabled = false; }
-        } catch (_) {}
-      }
-      return;
-    }
+    if (!api?.pick_file) { setStatus(t("commonApiUnavailable"), "error"); return; }
     try {
       const r = await api.pick_file();
       if (r?.ok && r.path) { selectedPath = r.path; body.querySelector("#wpFileName").textContent = r.path.split(/[/\\]/).pop(); body.querySelector("#wpSet").disabled = false; }

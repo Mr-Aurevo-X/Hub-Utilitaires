@@ -24,7 +24,12 @@ for _p in (_HUB_ROOT, _BACKEND):
 from backend.bridge import HUB_TITLE, Api  # noqa: E402
 from bridge_guard import install_bridge_guard  # noqa: E402
 from security import windows_dir  # noqa: E402
-from webview_storage import prepare_webview_data_dir, use_webview_data_dir  # noqa: E402
+from webview_storage import (  # noqa: E402
+    drop_webview2_env,
+    keep_webview2_elevated,
+    prepare_webview_data_dir,
+    use_webview_data_dir,
+)
 from window_chrome import create_tool_window  # noqa: E402
 
 DEFAULT_WIDTH = 1120
@@ -138,7 +143,8 @@ def main() -> None:
         url = f"{url}#{view}"
     try:
         # Elevated: {app}\WebView2 (admins only). Not elevated (HUB_CAPTURE): %LOCALAPPDATA%.
-        storage = prepare_webview_data_dir(elevated=is_admin())
+        elevated = is_admin()
+        storage = prepare_webview_data_dir(elevated=elevated)
     except OSError as exc:
         raise SystemExit(f"{HUB_TITLE}: {exc}") from exc
     api = Api()
@@ -153,6 +159,10 @@ def main() -> None:
     )
     # WebView2 data never in %TEMP% (see backend/webview_storage.py).
     use_webview_data_dir(storage)
+    if elevated:
+        # WebView2 would de-elevate its browser, which then cannot write in {app}\WebView2.
+        drop_webview2_env()
+        keep_webview2_elevated()
     webview.start(private_mode=True)
     # Honour the Clip "clear history on exit" setting (on by default).
     api.utilkit.clipboard._on_closing()

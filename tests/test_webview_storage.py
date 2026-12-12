@@ -96,7 +96,8 @@ class WebViewStorageTest(unittest.TestCase):
 class HostUsesStorageTest(unittest.TestCase):
     def test_host_picks_the_folder_from_elevation(self) -> None:
         text = (ROOT / "host.py").read_text(encoding="utf-8-sig")
-        self.assertIn("prepare_webview_data_dir(elevated=is_admin())", text)
+        self.assertIn("elevated = is_admin()", text)
+        self.assertIn("prepare_webview_data_dir(elevated=elevated)", text)
         self.assertIn("use_webview_data_dir(storage)", text)
         self.assertLess(text.index("use_webview_data_dir(storage)"), text.index("webview.start("))
         # storage_path drops WebView2's creation properties in pywebview 5.4 (file:// modules break).
@@ -105,6 +106,12 @@ class HostUsesStorageTest(unittest.TestCase):
     def test_uninstaller_removes_the_folder(self) -> None:
         iss = (ROOT / "installer" / "program-files-only.iss").read_text(encoding="utf-8-sig")
         self.assertIn('Type: filesandordirs; Name: "{app}\\WebView2"', iss)
+
+    def test_host_keeps_webview2_elevated_only_when_elevated(self) -> None:
+        text = (ROOT / "host.py").read_text(encoding="utf-8-sig")
+        block = text[text.index("if elevated:"): text.index("webview.start(")]
+        self.assertIn("drop_webview2_env()", block)
+        self.assertIn("keep_webview2_elevated()", block)
 
     def test_winforms_gives_the_folder_to_webview2(self) -> None:
         import webview.platforms.winforms as winforms
@@ -117,6 +124,41 @@ class HostUsesStorageTest(unittest.TestCase):
             self.assertEqual(winforms.cache_dir, str(path))
         finally:
             winforms.init_storage, winforms.cache_dir = saved
+
+
+
+class NoDeElevateTest(unittest.TestCase):
+    def test_flag_added_once(self) -> None:
+        f = webview_storage.with_no_de_elevate
+        self.assertEqual(f(None), "--do-not-de-elevate")
+        self.assertEqual(f("--a --do-not-de-elevate --b"), "--a --b --do-not-de-elevate")
+        self.assertEqual(f(f("--a")), "--a --do-not-de-elevate")
+
+    def test_creation_properties_carry_the_flag(self) -> None:
+        import webview.platforms.edgechromium as edgechromium
+
+        saved = edgechromium.CoreWebView2CreationProperties
+        try:
+            webview_storage.keep_webview2_elevated()
+            webview_storage.keep_webview2_elevated()
+            # The same steps as pywebview 5.4's EdgeChrome.__init__:
+            props = edgechromium.CoreWebView2CreationProperties()
+            props.AdditionalBrowserArguments = "--disable-features=ElasticOverscroll"
+            props.AdditionalBrowserArguments += " --allow-file-access-from-files"
+            self.assertIsInstance(props, saved)
+            self.assertEqual(
+                props.AdditionalBrowserArguments,
+                "--disable-features=ElasticOverscroll --allow-file-access-from-files --do-not-de-elevate",
+            )
+        finally:
+            edgechromium.CoreWebView2CreationProperties = saved
+
+    def test_webview2_env_removed(self) -> None:
+        env = {"WEBVIEW2_BROWSER_EXECUTABLE_FOLDER": "x", "webview2_user_data_folder": "y", "KEEP": "1"}
+        with mock.patch.dict(os.environ, env, clear=True):
+            removed = webview_storage.drop_webview2_env()
+            self.assertEqual(sorted(k.upper() for k in removed), ["WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", "WEBVIEW2_USER_DATA_FOLDER"])
+            self.assertEqual(dict(os.environ), {"KEEP": "1"})
 
 
 if __name__ == "__main__":

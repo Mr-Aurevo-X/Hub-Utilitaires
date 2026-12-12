@@ -20,6 +20,14 @@ environment without the creation properties, so private mode and
 ``--allow-file-access-from-files`` are lost and the interface's modules no longer load from
 ``file://``. ``use_webview_data_dir`` replaces ``winforms.init_storage``, the one function
 that picks the folder, and leaves the rest of pywebview's start unchanged.
+
+WebView2 lowers the rights of its browser process even when the Hub is elevated, and a
+de-elevated browser cannot write in ``{app}\\WebView2`` ("Microsoft Edge can't read and write
+to its data directory"). ``keep_webview2_elevated`` adds the documented browser flag
+``--do-not-de-elevate`` (Microsoft Learn, "WebView2 browser flags") to the arguments pywebview
+puts in ``CoreWebView2CreationProperties``. It goes through code on purpose: an elevated
+process ignores the ``WEBVIEW2_*`` environment variables (Microsoft Learn, WebView2 security),
+which are also removed from the Hub's environment when it is elevated.
 """
 from __future__ import annotations
 
@@ -82,3 +90,46 @@ def use_webview_data_dir(path: Path) -> None:
         winforms.cache_dir = str(path)
 
     winforms.init_storage = init_storage
+
+
+NO_DE_ELEVATE = "--do-not-de-elevate"
+
+
+def with_no_de_elevate(args: str | None) -> str:
+    """Return ``args`` with ``--do-not-de-elevate`` exactly once, at the end."""
+    kept = [a for a in (args or "").split() if a != NO_DE_ELEVATE]
+    return " ".join([*kept, NO_DE_ELEVATE])
+
+
+def drop_webview2_env() -> list[str]:
+    """Remove the WEBVIEW2_* variables (browser folder, user data folder, arguments...)."""
+    names = [k for k in os.environ if k.upper().startswith("WEBVIEW2_")]
+    for name in names:
+        del os.environ[name]
+    return names
+
+
+_props_class = None
+
+
+def keep_webview2_elevated() -> None:
+    """Make every WebView2 that pywebview creates start with ``--do-not-de-elevate``."""
+    global _props_class
+    import webview.platforms.edgechromium as edgechromium  # what webview.start() loads on Windows
+
+    if _props_class is None:
+        base = edgechromium.CoreWebView2CreationProperties
+
+        class HubCreationProperties(base):  # type: ignore[misc, valid-type]
+            __namespace__ = "HubUtilitaires"
+
+            @property
+            def AdditionalBrowserArguments(self) -> str:  # noqa: N802 (.NET name)
+                return base.AdditionalBrowserArguments.__get__(self)
+
+            @AdditionalBrowserArguments.setter
+            def AdditionalBrowserArguments(self, value: str) -> None:  # noqa: N802
+                base.AdditionalBrowserArguments.__set__(self, with_no_de_elevate(value))
+
+        _props_class = HubCreationProperties
+    edgechromium.CoreWebView2CreationProperties = _props_class

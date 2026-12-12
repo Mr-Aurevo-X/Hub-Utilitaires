@@ -148,6 +148,12 @@ function applyShellI18n() {
   if (hint && chk) {
     hint.textContent = chk.checked ? t("aboutHintOn") : t("aboutHintOff");
   }
+  renderAboutVersion();
+}
+
+function renderAboutVersion() {
+  const el = document.getElementById("aboutVersion");
+  if (el) el.textContent = appVersion ? t("aboutVersion", { version: appVersion }) : "";
 }
 
 async function persistLanguage(lang) {
@@ -205,6 +211,7 @@ async function loadAppVersion() {
     if (typeof a.get_app_version === "function") {
       const v = await a.get_app_version();
       if (v?.version) appVersion = String(v.version);
+      renderAboutVersion();
     }
   } catch (_) {}
   try {

@@ -1,30 +1,27 @@
-Privacy Policy / GDPR — PC Command | Utilities
-Publisher: Mr-Aurevo-X · Product: PC Command | Utilities
-Copyright © 2026 Mr-Aurevo-X. All rights reserved.
+Privacy — PC Command | Utilities
+Full version: PRIVACY.md in the repository https://github.com/Mr-Aurevo-X/Hub-Utilitaires
 
-1. Publisher collection: none
-Mr-Aurevo-X does not collect personal data on its servers. No analytics tracker, no crash-reporting telemetry, no user account, no background data mining.
+Summary
+- Mr-Aurevo-X runs no server for this app and receives no data from it.
+- No telemetry, no analytics, no crash reporting, no account.
+- Any connection to the internet reveals at least your public IP address to the server contacted.
 
-Because the publisher does not gather, process, store, or transmit personal data to any Mr-Aurevo-X server, GDPR rights that assume a publisher-side filing do not apply. You may uninstall and delete local settings anytime.
+Network
+- api.github.com, at each start: asks for the latest release of Mr-Aurevo-X/Hub-Utilitaires. Nothing is downloaded. Turn it off in About.
+- translate.google.com, only when you run Trad-X: the text you translate, the languages, your IP address and a generic User-Agent. Google's privacy policy applies to what it receives.
+- No other tool uses the network.
+- Opened in your browser only when you click: github.com (release page), discord.com (contact). Crypto addresses are only copied to the clipboard.
+- A metrics server listens on 127.0.0.1 only; web pages cannot read it.
 
-2. Local-first architecture
-Runs locally on Windows (interface rendered by Microsoft Edge WebView2). Preferences: install folder and/or %LOCALAPPDATA%\Mr-Aurevo-X. Outputs: where you save them.
+Stored on your PC (%LOCALAPPDATA%)
+- Mr-Aurevo-X\user-settings.json: language, accent colour, update check. Shared with other Mr-Aurevo-X apps.
+- Mr-Aurevo-X\clipboard-history.json: Clip history (up to 100 texts copied while Clip is open, password-like texts excluded), cleared when the app closes unless you turn that off; clipboard-settings.json, clipboard-pins.json.
+- Mr-Aurevo-X\SnipExpand\: your snippets. Live expansion is off by default; when on, keystrokes are watched locally to detect a trigger, never stored or sent.
+- Mr-Aurevo-X\FocusBlock\: focus settings, sites to block, hosts.bak (copy of your hosts file).
+- Mr-Aurevo-X\InboxSort\: sorting rules and the journal of the last moves.
+- Mr-Aurevo-X\WallpaperPick\history.json: last wallpapers applied.
+- Trad-X\settings.json: languages only, no translated text.
+- %TEMP%\screenshot-annotate*.png: captures, until Windows cleans the temporary folder.
 
-Some Mr-Aurevo-X apps use the network for specific features when you use them. The list below covers the whole suite: only the features that PC Command | Utilities actually has apply to it, and its README says which ones.
-
-3. Network exceptions (not publisher telemetry)
-- Release notice: compare local version to GitHub Latest (no download).
-- Trad-X: Google Translate via deep_translator — text leaves this PC.
-- Traffic reputation (opt-in): URLhaus / AbuseIPDB (+ VirusTotal / Talos links).
-- NetAdmin / NetMap tests: hosts you type.
-- Accueil metrics: 127.0.0.1 only.
-- Discord button: that operator’s site. Crypto tips: local address copy (no navigation).
-
-WifiKey shows keys already on the PC; they are not sent to Mr-Aurevo-X. Clipboard / cleanup / uninstall: local paths you confirm.
-
-4. Support links
-Opening Discord leaves the app (Discord’s privacy policy). Crypto tips stay local (clipboard copy).
-
-5. Contact
-GitHub: https://github.com/Mr-Aurevo-X
-Discord (optional): https://discord.com/users/406891052516114442
+Remove everything
+Stop FocusBlock first, uninstall the app (or delete the portable folder), then delete the folders above. Delete %LOCALAPPDATA%\Mr-Aurevo-X entirely only if no other Mr-Aurevo-X app uses it.

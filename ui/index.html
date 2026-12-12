@@ -90,19 +90,20 @@
   <dialog class="about-dialog" id="aboutDialog">
     <form method="dialog" class="about-card">
       <h3 data-i18n="aboutTitle">À propos — Hub Utilities</h3>
-      <p data-i18n="aboutIntro">PC Command Utilities (Mr-Aurevo-X). UtilKit · MediaKit. Gratuit, sans compte. Accueil lecture seule ; mutators ConfirmGate.</p>
+      <p data-i18n="aboutIntro">PC Command | Utilities, par Mr-Aurevo-X. UtilKit · MediaKit. Gratuit, sans compte. Les actions qui modifient tes fichiers demandent une confirmation.</p>
+      <p class="about-note" id="aboutVersion"></p>
       <ul class="legal-strip" id="aboutLegalList">
         <li><strong data-i18n="aboutLegalLocal">Pas de télémétrie éditeur — exécution locale</strong></li>
         <li data-i18n="aboutLegalGh">Vérif. version GitHub optionnelle (ci-dessous) — lecture seule, pas de téléchargement</li>
-        <li data-i18n="aboutLegalOff">Trad-X : le texte part vers Google Translate quand tu lances une traduction (voir Confidentialité)</li>
+        <li data-i18n="aboutLegalOff">Trad-X : le texte part vers Google Traduction quand tu lances une traduction (voir Confidentialité)</li>
       </ul>
       <label class="about-toggle">
         <input type="checkbox" id="chkGithubUpdates" checked />
         <span data-i18n="aboutToggle">Vérifier les nouvelles versions sur GitHub</span>
       </label>
       <p class="about-note" id="aboutUpdateHint" data-i18n="aboutHintOn">Quand activé : un appel API GitHub au démarrage (lecture seule, pas de téléchargement).</p>
-      <div class="about-repo" aria-label="Dépôt GitHub">
-        <label class="about-repo-label" for="aboutRepoUrl" data-i18n="aboutRepoLabel">Repo GitHub (releases)</label>
+      <div class="about-repo">
+        <label class="about-repo-label" for="aboutRepoUrl" data-i18n="aboutRepoLabel">Code source et versions (GitHub)</label>
         <div class="about-repo-row">
           <input type="text" id="aboutRepoUrl" class="about-repo-input" readonly
             value="https://github.com/Mr-Aurevo-X/Hub-Utilitaires" spellcheck="false" />
@@ -120,11 +121,12 @@
         <button type="button" class="btn ghost" data-legal="terms" data-i18n="aboutLegalTerms">CGU</button>
         <button type="button" class="btn ghost" data-legal="privacy" data-i18n="aboutLegalPrivacy">Confidentialité</button>
         <button type="button" class="btn ghost" data-legal="mentions" data-i18n="aboutLegalMentions">Mentions</button>
-        <button type="button" class="btn ghost" data-legal="notices" data-i18n="aboutLegalNotices">Notices</button>
+        <button type="button" class="btn ghost" data-legal="notices" data-i18n="aboutLegalNotices">Licences</button>
       </div>
       <pre class="about-legal-body" id="aboutLegalBody" hidden></pre>
-      <p class="copyright" data-i18n="aboutCopyright">Copyright © 2026 Mr-Aurevo-X — tous droits réservés</p>
-      <p class="about-note" data-i18n="aboutRedistrib">Redistribution, reverse engineering ou suppression du copyright interdits sans accord écrit.</p>
+      <p class="copyright" data-i18n="aboutCopyright">© 2026 Mr-Aurevo-X — licence GPL-3.0-or-later</p>
+      <p class="about-note" data-i18n="aboutRedistrib">Logiciel libre : tu peux l'utiliser, l'étudier, le modifier et le redistribuer selon la GNU GPL version 3 ou ultérieure. Les noms et icônes restent réservés (TRADEMARK.md).</p>
+      <p class="about-note" data-i18n="aboutWarranty">Fourni tel quel, sans aucune garantie.</p>
       <button type="submit" class="btn accent" data-i18n="aboutClose">Fermer</button>
     </form>
   </dialog>

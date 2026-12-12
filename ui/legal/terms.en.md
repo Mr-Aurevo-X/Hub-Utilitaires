@@ -1,43 +1,28 @@
-# Terms of Use — PC Command | Utilities
+Terms of use — PC Command | Utilities
+Publisher: Mr-Aurevo-X · Repository: https://github.com/Mr-Aurevo-X/Hub-Utilitaires
 
-Publisher: Mr-Aurevo-X  
-Product: PC Command | Utilities  
-Copyright (c) 2026 Mr-Aurevo-X. All rights reserved.
+1. License
+PC Command | Utilities is free software under the GNU General Public License, version 3 or (at your option) any later version (GPL-3.0-or-later). You may use it for any purpose, study and change it, and share it, changed or not, under that license. These terms do not limit those rights.
+Source code: https://github.com/Mr-Aurevo-X/Hub-Utilitaires
+Releases published before version 2.1.0 remain under their original license (PolyForm Noncommercial 1.0.0).
+The names "Mr-Aurevo-X" and "PC Command" and the icons are covered by TRADEMARK.md.
 
-These terms apply to **PC Command | Utilities**, published by Mr-Aurevo-X. The same terms are shown in the app's About panel. The English `LICENSE` (PolyForm Noncommercial 1.0.0) is the license grant. These terms add operational rules. They are not a second license.
+2. No warranty
+The app is provided as is, without warranty of any kind, to the extent permitted by law (GPL sections 15 and 16). Mr-Aurevo-X is not responsible for modified versions distributed by others.
 
-## 1. License
+3. No updates guaranteed
+There is no obligation to publish new versions. The optional version check only shows a notice with a link to the release page; you install a newer build yourself.
 
-Use is free for **non-commercial** purposes under `LICENSE`. Commercial resale, paid wrapping, paid SaaS, or sublicensing requires a separate written agreement.
+4. Your responsibility
+The app runs as administrator and can move, rename, extract, create and delete files, edit the Windows hosts file (FocusBlock) and change the wallpaper. It asks for confirmation before actions that change or delete things; the choice remains yours. Keep a backup of important files.
+Trad-X sends the text you translate to Google Translate through its public web page, not a paid API. It may stop working if Google changes that page. Do not translate text you are not allowed to share with Google.
+Official builds are not code-signed: Windows SmartScreen may warn about them. Each release lists the SHA-256 of its files.
 
-Official binaries: the GitHub Releases page of the PC Command | Utilities repository under https://github.com/Mr-Aurevo-X.
+5. Donations
+Donations are voluntary. They are not a license fee and do not buy support, updates or any right. They cannot be refunded: crypto transactions are irreversible. Check the address and the network before you send anything.
 
-You must keep copyright notices and source headers. You must not strip About / legal text.
+6. Issues and contributions
+Issues are welcome (bugs, ideas). Pull requests are not accepted. Security problems: SECURITY.md (private reporting).
 
-## 2. No updates guaranteed
-
-The software is delivered as a finished, standalone build. The publisher has **no obligation** to provide future versions, patches, OS compatibility fixes, or long-term maintenance. There is no in-app automatic updater. The app may show a notice when GitHub Latest is newer, with a browser link to that release. You install a newer build yourself.
-
-## 3. As-is / as-available — total disclaimer
-
-THE SOFTWARE IS PROVIDED **AS IS** AND **AS AVAILABLE**, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
-
-You assume **100%** of the risk for how you run, configure, host, isolate, and operate the program, including on modified forks. If a third party alters the software and redistributes a broken or harmful version, Mr-Aurevo-X is not liable for that fork, that hosting, or that use.
-
-## 4. User responsibility
-
-Where the app offers destructive system actions, it asks you to confirm them; you remain responsible for that choice. Take a restore point / backup before sensitive operations. Network features contact only the **targets you enter** or the services listed in `PRIVACY.md`.
-
-Windows may flag the app as potentially unsafe: binaries are not Authenticode-signed (no paid publisher certificate). That is a SmartScreen reputation warning, not an antivirus verdict. Each release lists the SHA-256 of its files so you can check a download.
-
-## 5. Optional support
-
-Discord and crypto tip links are **voluntary**. Donations are not a license fee and do not buy support, updates, or extra rights. Clicking those links leaves the local app.
-
-## 6. Closed inner-source
-
-Public repositories are **read-only distributions**. Pull requests, issues, and external contributions are not accepted (`CONTRIBUTING.md`).
-
-## 7. Governing law
-
-French law. Disputes: competent courts of the publisher’s domicile, subject to mandatory consumer rules.
+7. Governing law
+French law, subject to the mandatory consumer protection rules of your country.

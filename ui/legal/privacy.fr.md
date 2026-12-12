@@ -1,30 +1,27 @@
-Politique de confidentialité / RGPD — PC Command | Utilities
-Éditeur : Mr-Aurevo-X · Produit : PC Command | Utilities
-Copyright © 2026 Mr-Aurevo-X. Tous droits réservés.
+Confidentialité — PC Command | Utilities
+Version complète (en anglais) : PRIVACY.md dans le dépôt https://github.com/Mr-Aurevo-X/Hub-Utilitaires
 
-1. Collecte par l’éditeur : aucune
-Mr-Aurevo-X ne collecte pas de données personnelles sur ses serveurs. Pas de tracker analytics, pas de télémétrie crash, pas de compte utilisateur, pas de minage d’usage en arrière-plan.
+Résumé
+- Mr-Aurevo-X n'a aucun serveur pour cette application et n'en reçoit aucune donnée.
+- Pas de télémétrie, pas de statistiques, pas de rapport de plantage, pas de compte.
+- Toute connexion à internet révèle au moins ton adresse IP publique au serveur contacté.
 
-Sans collecte, traitement, stockage ni transmission vers un serveur Mr-Aurevo-X, les droits RGPD qui supposent un fichier côté éditeur (accès / effacement serveur) ne s’appliquent pas. Vous pouvez désinstaller le logiciel et supprimer les réglages locaux à tout moment.
+Réseau
+- api.github.com, à chaque démarrage : demande la dernière version de Mr-Aurevo-X/Hub-Utilitaires. Rien n'est téléchargé. Désactivable dans À propos.
+- translate.google.com, seulement quand tu lances Trad-X : le texte à traduire, les langues, ton adresse IP et un User-Agent générique. La politique de confidentialité de Google s'applique à ce qu'il reçoit.
+- Aucun autre outil n'utilise le réseau.
+- Ouverts dans ton navigateur, seulement si tu cliques : github.com (page de la version), discord.com (contact). Les adresses crypto sont seulement copiées dans le presse-papiers.
+- Un serveur de métriques écoute sur 127.0.0.1 uniquement ; les pages web ne peuvent pas le lire.
 
-2. Architecture local-first
-Exécution locale sous Windows (interface rendue par Microsoft Edge WebView2). Préférences : dossier d’installation et/ou %LOCALAPPDATA%\Mr-Aurevo-X. Résultats : là où vous les enregistrez.
+Stocké sur ton PC (%LOCALAPPDATA%)
+- Mr-Aurevo-X\user-settings.json : langue, couleur d'accent, vérif. de version. Partagé avec les autres apps Mr-Aurevo-X.
+- Mr-Aurevo-X\clipboard-history.json : historique de Clip (jusqu'à 100 textes copiés pendant que Clip est ouvert, sauf ceux qui ressemblent à des mots de passe), vidé à la fermeture sauf si tu le désactives ; clipboard-settings.json, clipboard-pins.json.
+- Mr-Aurevo-X\SnipExpand\ : tes raccourcis texte. L'expansion en direct est désactivée par défaut ; activée, elle surveille les touches en local pour repérer un déclencheur, sans jamais les enregistrer ni les envoyer.
+- Mr-Aurevo-X\FocusBlock\ : réglages, sites à bloquer, hosts.bak (copie de ton fichier hosts).
+- Mr-Aurevo-X\InboxSort\ : règles de tri et journal des derniers déplacements.
+- Mr-Aurevo-X\WallpaperPick\history.json : derniers fonds d'écran appliqués.
+- Trad-X\settings.json : langues seulement, aucun texte traduit.
+- %TEMP%\screenshot-annotate*.png : captures, jusqu'au nettoyage du dossier temporaire par Windows.
 
-Certaines apps Mr-Aurevo-X utilisent le réseau pour des fonctions précises, quand vous les utilisez. La liste ci-dessous couvre toute la suite : seules les fonctions réellement présentes dans PC Command | Utilities s’y appliquent, et son README les indique.
-
-3. Exceptions réseau (pas de télémétrie éditeur)
-- Notification de nouvelle version : comparaison de version locale vs GitHub Latest (pas de téléchargement).
-- Trad-X : Google Translate via deep_translator — le texte quitte le PC.
-- Traffic réputation (opt-in) : URLhaus / AbuseIPDB (+ liens VirusTotal / Talos).
-- Tests NetAdmin / NetMap : hôtes que vous saisissez.
-- Métriques Accueil : 127.0.0.1 uniquement.
-- Bouton Discord : site de l’opérateur. Dons crypto : copie locale d’adresses (pas de navigation).
-
-WifiKey affiche des clés déjà présentes sur le PC ; elles ne partent pas vers Mr-Aurevo-X. Presse-papiers / nettoyage / désinstall : chemins locaux que vous validez.
-
-4. Liens de soutien
-Un clic Discord quitte l’app (politique Discord). Les dons crypto restent locaux (copie presse-papiers).
-
-5. Contact
-GitHub : https://github.com/Mr-Aurevo-X
-Discord (facultatif) : https://discord.com/users/406891052516114442
+Tout supprimer
+Arrête d'abord FocusBlock, désinstalle l'application (ou supprime le dossier portable), puis supprime les dossiers ci-dessus. Supprime %LOCALAPPDATA%\Mr-Aurevo-X en entier seulement si aucune autre app Mr-Aurevo-X ne l'utilise.

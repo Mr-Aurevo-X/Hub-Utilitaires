@@ -1,15 +1,12 @@
 Legal notice — PC Command | Utilities
-Product: PC Command | Utilities
-Publisher: Mr-Aurevo-X
-Copyright © 2026 Mr-Aurevo-X. All rights reserved.
+Product: PC Command | Utilities (repository Hub-Utilitaires)
+Publisher: Mr-Aurevo-X — https://github.com/Mr-Aurevo-X
+Copyright (C) 2026 Mr-Aurevo-X
 
-“PC Command | Utilities” means this application. “Mr-Aurevo-X Suite” means the set of apps from the same publisher. “Mr-Aurevo-X” means the publisher.
+License: GNU General Public License v3 or later (GPL-3.0-or-later).
+Source code: https://github.com/Mr-Aurevo-X/Hub-Utilitaires
+Releases are hosted by GitHub (GitHub, Inc.).
 
-Each tool may display: “© 2026 Mr-Aurevo-X”. Full legal text lives in About.
+Provided as is, without warranty. No automatic updates and no commitment to future versions.
 
-Contact / repositories: GitHub organization Mr-Aurevo-X
-Release hosting: GitHub (Microsoft)
-
-Software is free for non-commercial use (LICENSE), with no automatic updates and no commitment to future versions.
-
-Optional support: Discord (browser) · crypto tips (local copy) — see README.
+Optional support: Discord (opened in your browser) and crypto donations (addresses copied locally). Donations are voluntary and are not a license fee.

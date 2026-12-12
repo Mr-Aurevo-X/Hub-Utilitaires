@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Mr-Aurevo-X
 //
-// FR / EN check: both dictionaries hold the same keys, no value is empty, and every
-// key the UI asks for (t("…"), data-i18n*="…") exists. Run: node tests/check_i18n.mjs
+// FR / EN check: every word the hub shows has a twin in the other language, and this
+// check fails the day one goes missing. Both dictionaries hold the same keys, no value is
+// empty, and every key the UI asks for (t("…"), data-i18n*="…") exists.
+// Run: node tests/check_i18n.mjs
 import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";

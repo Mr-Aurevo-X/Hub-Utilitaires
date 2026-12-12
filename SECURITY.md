@@ -34,7 +34,7 @@ The app runs elevated (UAC) and works on your files, so these matter most:
 
 Out of scope: problems that need an attacker who already runs code as administrator, the
 intended admin features themselves (they change what you ask them to change), modified builds
-from other sources, text you choose to send to Google Translate through Trad-X, and the
+from other sources, text you choose to send to your translation provider through Trad-X, and the
 SmartScreen warning on unsigned builds.
 
 ## Design notes

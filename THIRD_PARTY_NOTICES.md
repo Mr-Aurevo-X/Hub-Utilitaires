@@ -26,12 +26,6 @@ The versions are the ones pinned in `requirements.txt` at build time.
 | bottle / proxy_tools | (pywebview dependencies) | MIT | https://bottlepy.org/ |
 | typing_extensions | (dependency) | PSF-2.0 | https://github.com/python/typing_extensions |
 | psutil | 6.1.1 | BSD-3-Clause | https://github.com/giampaolo/psutil |
-| deep-translator | 1.11.4 | MIT | https://github.com/nidhaloff/deep-translator |
-| requests | (deep-translator dependency) | Apache-2.0 | https://github.com/psf/requests |
-| urllib3 | (requests dependency) | MIT | https://github.com/urllib3/urllib3 |
-| charset-normalizer | (requests dependency) | MIT | https://github.com/jawah/charset_normalizer |
-| idna | (dependency) | BSD-3-Clause | https://github.com/kjd/idna |
-| certifi | (dependency) | MPL-2.0 | https://github.com/certifi/python-certifi |
 | Pillow | 13.0.0 | MIT-CMU | https://python-pillow.org/ |
 | pypdf | 6.21.4 | BSD-3-Clause | https://github.com/py-pdf/pypdf |
 | pyperclip | 1.9.0 | BSD-3-Clause | https://github.com/asweigart/pyperclip |
@@ -56,9 +50,9 @@ The Microsoft Edge WebView2 Runtime itself is not bundled: Windows 10 and 11 alr
 
 ## Online service
 
-Trad-X sends the text you ask it to translate to Google Translate
-(`translate.google.com`). Google Translate is a third-party service, not a bundled
-component; see `PRIVACY.md` for what is sent.
+Trad-X sends the text you ask it to translate to the service whose API key you
+entered: DeepL API or Google Cloud Translation. These are third-party services, not
+bundled components, and their own terms apply; see `PRIVACY.md` for what is sent.
 
 The full license texts of these components are available at the source links above
 and inside each package's distribution.

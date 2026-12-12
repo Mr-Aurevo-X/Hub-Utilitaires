@@ -4,8 +4,6 @@
 # exactly these into .venv). GPUtil is not needed: nvidia-ml-py is used.
 pywebview==5.4
 psutil==6.1.1
-# Trad-X: text translation
-deep-translator==1.11.4
 # Capture, image batch
 pillow==13.0.0
 # PdfKit

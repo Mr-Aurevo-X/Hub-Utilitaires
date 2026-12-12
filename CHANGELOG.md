@@ -13,7 +13,9 @@
   - Paths are checked against system folders (InboxSort, extraction through junctions).
   - Typographic quotes are escaped in PowerShell strings.
   - The local metrics server no longer answers web pages and no longer shares its port with another hub.
-- Fixes: ImgBatch and the wallpaper file picker work again; the clipboard history is cleared when the hub closes; only known views open from `--view`.
+- **Trad-X now uses your own API key** (DeepL API Free or Pro, or Google Cloud Translation) and no longer calls Google Translate's public page. Without a key, translation is off. The key is stored encrypted for your Windows account (DPAPI), never shown, and can be erased. Only the official API hosts are contacted.
+- Removed: Trad-X URL, image and screen translation (not reachable from the interface), and the app launchers the interface never used.
+- Fixes: ImgBatch and the wallpaper file picker work again; "Copy result" in Trad-X works again; the clipboard history is cleared when the hub closes; only known views open from `--view`.
 - The update check names the app and its version in its User-Agent; the exe carries Windows version information.
 - Build from this repository alone (`Build.cmd`, `Build.cmd setup`); Pillow and pypdf updated.
 - Code cleanup: dead code and redundant comments removed.

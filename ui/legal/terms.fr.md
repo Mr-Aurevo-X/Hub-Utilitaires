@@ -16,7 +16,7 @@ Aucune obligation de publier de nouvelles versions. La vérification de version 
 
 4. Ta responsabilité
 L'application tourne en administrateur et peut déplacer, renommer, extraire, créer et supprimer des fichiers, modifier le fichier hosts de Windows (FocusBlock) et changer le fond d'écran. Elle demande une confirmation avant les actions qui modifient ou suppriment ; le choix reste le tien. Garde une sauvegarde de tes fichiers importants.
-Trad-X envoie le texte que tu traduis à Google Traduction par sa page web publique, pas par une API payante. Il peut cesser de fonctionner si Google modifie cette page. Ne traduis pas un texte que tu n'as pas le droit de partager avec Google.
+Trad-X traduit par ton propre compte DeepL ou Google Cloud Translation : tu entres ta propre clé API, et les conditions, limites et frais éventuels de ce service s'appliquent à toi. Ne traduis pas un texte que tu n'as pas le droit de partager avec ce service.
 Les versions officielles ne sont pas signées : Windows SmartScreen peut afficher un avertissement. Chaque version indique le SHA-256 de ses fichiers.
 
 5. Dons

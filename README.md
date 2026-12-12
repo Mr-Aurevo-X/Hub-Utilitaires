@@ -23,7 +23,7 @@ One admin window for everyday Windows utilities: text and JSON tools, clipboard 
   - **HotkeyList**: Windows keyboard shortcuts.
   - **FocusBlock**: blocks distracting sites through the Windows `hosts` file, and unblocks them.
   - **LinkKit**: shortcuts, junctions and symbolic links; finds and removes broken shortcuts.
-  - **Trad-X**: text translation (sends the text to Google, see [Privacy](#privacy)).
+  - **Trad-X**: text translation with your own DeepL or Google Cloud Translation API key; off without a key (see [Privacy](#privacy)).
   - **PdfKit**: merge, split and compress PDF files.
   - **ZipTools**: create and extract ZIP archives; 7z and other formats through 7-Zip when it is installed.
   - **Renamer**: batch rename with a preview and an undo.
@@ -64,7 +64,7 @@ Requirements: Windows 10 or 11, 64-bit.
 
 - No telemetry, no account, no analytics.
 - The only network request the Hub makes on its own is the optional version check: it reads the latest release from `api.github.com`. Turn it off in **About**.
-- **Trad-X sends the text you translate to Google** (`translate.google.com`), only when you start a translation. Do not translate text you may not share with Google. Every other tool works offline.
+- **Trad-X sends the text you translate to the service whose API key you entered** (DeepL or Google Cloud Translation), only when you start a translation. Without a key it is off and sends nothing. The key stays on your PC, encrypted for your Windows account, and **Erase key** deletes it. Every other tool works offline.
 - A small metrics server listens on `127.0.0.1` only, while the Hub is open.
 - Your language and update-check choice are kept in `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json` (shared with other Mr-Aurevo-X apps). **About** lists the paths the Hub uses.
 

@@ -8,7 +8,7 @@ Summary
 
 Network
 - api.github.com, at each start: asks for the latest release of Mr-Aurevo-X/Hub-Utilitaires. Nothing is downloaded. Turn it off in About.
-- translate.google.com, only when you run Trad-X: the text you translate, the languages, your IP address and a generic User-Agent. Google's privacy policy applies to what it receives.
+- Trad-X, only if you entered your own API key and start a translation: the text you translate, the languages, your key and your IP address go to the service you chose (api-free.deepl.com, api.deepl.com or translation.googleapis.com). That service's terms apply to what it receives. Without a key, Trad-X is off and sends nothing.
 - No other tool uses the network.
 - Opened in your browser only when you click: github.com (release page), discord.com (contact). Crypto addresses are only copied to the clipboard.
 - A metrics server listens on 127.0.0.1 only; web pages cannot read it.
@@ -21,6 +21,7 @@ Stored on your PC (%LOCALAPPDATA%)
 - Mr-Aurevo-X\InboxSort\: sorting rules and the journal of the last moves.
 - Mr-Aurevo-X\WallpaperPick\history.json: last wallpapers applied.
 - Trad-X\settings.json: languages only, no translated text.
+- Trad-X\api-key.bin: your API key, encrypted for your Windows account (DPAPI), never shown or written to a log. "Erase key" in Trad-X deletes this file.
 - %TEMP%\screenshot-annotate*.png: captures, until Windows cleans the temporary folder.
 
 Remove everything

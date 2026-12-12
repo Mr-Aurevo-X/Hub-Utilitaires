@@ -723,6 +723,21 @@ async function renderLinkKit(body, setStatus) {
 
 async function renderTradX(body, setStatus) {
   body.innerHTML = `
+    <div class="panel" style="margin-bottom:8px;">
+      <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">${esc(t("ukTxSetupTitle"))}</div>
+      <div class="toolbar-row" style="flex-wrap:wrap;gap:6px;">
+        <select id="txProvider" style="width:200px;" aria-label="${esc(t("ukTxProvider"))}">
+          <option value="deepl-free">${esc(t("ukTxProvDeeplFree"))}</option>
+          <option value="deepl-pro">${esc(t("ukTxProvDeeplPro"))}</option>
+          <option value="google">${esc(t("ukTxProvGoogle"))}</option>
+        </select>
+        <input id="txKey" type="password" autocomplete="off" spellcheck="false" style="flex:1;min-width:180px;" placeholder="${esc(t("ukTxKeyPlaceholder"))}">
+        <button class="btn" id="txKeySave">${esc(t("ukTxKeySave"))}</button>
+        <button class="btn ghost" id="txKeyClear">${esc(t("ukTxKeyClear"))}</button>
+      </div>
+      <div id="txKeyState" class="meta" style="margin-top:6px;"></div>
+      <div class="meta" style="margin-top:4px;">${esc(t("ukTxSendNotice"))}</div>
+    </div>
     <div class="panel">
       <div class="toolbar-row" style="margin-bottom:8px;">
         <select id="txSrc" style="width:120px;"><option value="auto">${esc(t("ukTxAuto"))}</option></select>
@@ -742,6 +757,46 @@ async function renderTradX(body, setStatus) {
   const dstEl = body.querySelector("#txDst");
   const inputEl = body.querySelector("#txInput");
   const resultEl = body.querySelector("#txResult");
+  const providerEl = body.querySelector("#txProvider");
+  const keyEl = body.querySelector("#txKey");
+  const keyStateEl = body.querySelector("#txKeyState");
+  const translateBtn = body.querySelector("#txTranslate");
+  const providerName = (p) => t({ "deepl-free": "ukTxProvDeeplFree", "deepl-pro": "ukTxProvDeeplPro", google: "ukTxProvGoogle" }[p] || "ukTxProvider");
+
+  // The page only learns whether a key is set and for which service, never the key itself.
+  function showSetup(res) {
+    const on = !!res?.configured;
+    if (on && res.provider) providerEl.value = res.provider;
+    keyStateEl.textContent = on ? t("ukTxKeySet", { p: providerName(res.provider) }) : t("ukTxNoKey");
+    translateBtn.disabled = !on;
+    body.querySelector("#txKeyClear").disabled = !on;
+  }
+
+  async function loadSetup() {
+    const api = apiNs("utilkit.tradx");
+    if (!api) return;
+    try { showSetup(await api.get_translation_setup()); } catch (_) { showSetup(null); }
+  }
+
+  body.querySelector("#txKeySave").addEventListener("click", async () => {
+    const api = apiNs("utilkit.tradx");
+    if (!api) { setStatus(t("commonApiUnavailable"), "error"); return; }
+    const key = keyEl.value.trim();
+    if (!key) return;
+    try {
+      const res = await api.set_api_key(providerEl.value, key);
+      keyEl.value = "";
+      if (res?.ok) { showSetup(res); setStatus(t("ukTxKeySaved"), "ok"); }
+      else setStatus(t("commonError", { err: res?.error || "?" }), "error");
+    } catch (e) { keyEl.value = ""; setStatus(String(e), "error"); }
+  });
+
+  body.querySelector("#txKeyClear").addEventListener("click", async () => {
+    const api = apiNs("utilkit.tradx");
+    if (!api) { setStatus(t("commonApiUnavailable"), "error"); return; }
+    try { showSetup(await api.clear_api_key()); setStatus(t("ukTxKeyCleared"), "ok"); }
+    catch (e) { setStatus(String(e), "error"); }
+  });
 
   async function loadLangs() {
     const api = apiNs("utilkit.tradx");
@@ -765,7 +820,7 @@ async function renderTradX(body, setStatus) {
     } catch (_) {}
   }
 
-  body.querySelector("#txTranslate").addEventListener("click", async () => {
+  translateBtn.addEventListener("click", async () => {
     const api = apiNs("utilkit.tradx");
     if (!api) { setStatus(t("commonApiUnavailable"), "error"); return; }
     const text = inputEl.value.trim();
@@ -773,17 +828,20 @@ async function renderTradX(body, setStatus) {
     setStatus(t("ukTxTranslating"));
     try {
       const res = await api.translate_text(text, srcEl.value, dstEl.value);
-      resultEl.textContent = res?.ok ? (res.text || res.result || res.translated || "") : t("commonError", { err: res?.error || "?" });
-      setStatus(res?.ok ? "" : t("commonError", { err: "?" }), res?.ok ? "" : "error");
+      resultEl.textContent = res?.ok ? (res.text || "") : t("commonError", { err: res?.error || "?" });
+      setStatus(res?.ok ? "" : t("commonError", { err: res?.error || "?" }), res?.ok ? "" : "error");
+      if (res?.code === "no_key") showSetup(null);
     } catch (e) { setStatus(String(e), "error"); }
   });
 
   body.querySelector("#txCopy").addEventListener("click", () => {
-    const t = resultEl.textContent;
-    if (t) navigator.clipboard?.writeText(t).catch(() => {});
+    const text = resultEl.textContent;
+    if (!text) return;
+    navigator.clipboard?.writeText(text).catch(() => {});
     setStatus(t("commonCopied"), "ok"); setTimeout(() => setStatus(""), 1500);
   });
 
+  await loadSetup();
   await loadLangs();
 }
 

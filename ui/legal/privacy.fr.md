@@ -8,7 +8,7 @@ Résumé
 
 Réseau
 - api.github.com, à chaque démarrage : demande la dernière version de Mr-Aurevo-X/Hub-Utilitaires. Rien n'est téléchargé. Désactivable dans À propos.
-- translate.google.com, seulement quand tu lances Trad-X : le texte à traduire, les langues, ton adresse IP et un User-Agent générique. La politique de confidentialité de Google s'applique à ce qu'il reçoit.
+- Trad-X, seulement si tu as entré ta propre clé API et que tu lances une traduction : le texte à traduire, les langues, ta clé et ton adresse IP partent vers le service choisi (api-free.deepl.com, api.deepl.com ou translation.googleapis.com). Les conditions de ce service s'appliquent à ce qu'il reçoit. Sans clé, Trad-X est désactivé et n'envoie rien.
 - Aucun autre outil n'utilise le réseau.
 - Ouverts dans ton navigateur, seulement si tu cliques : github.com (page de la version), discord.com (contact). Les adresses crypto sont seulement copiées dans le presse-papiers.
 - Un serveur de métriques écoute sur 127.0.0.1 uniquement ; les pages web ne peuvent pas le lire.
@@ -21,6 +21,7 @@ Stocké sur ton PC (%LOCALAPPDATA%)
 - Mr-Aurevo-X\InboxSort\ : règles de tri et journal des derniers déplacements.
 - Mr-Aurevo-X\WallpaperPick\history.json : derniers fonds d'écran appliqués.
 - Trad-X\settings.json : langues seulement, aucun texte traduit.
+- Trad-X\api-key.bin : ta clé API, chiffrée pour ton compte Windows (DPAPI), jamais affichée ni écrite dans un journal. « Effacer la clé » dans Trad-X supprime ce fichier.
 - %TEMP%\screenshot-annotate*.png : captures, jusqu'au nettoyage du dossier temporaire par Windows.
 
 Tout supprimer

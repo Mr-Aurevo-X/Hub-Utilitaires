@@ -23,7 +23,7 @@ sends over the network, what it stores on your PC, and how to remove it.
 
 | Feature | Host | What is sent |
 |---------|------|--------------|
-| Trad-X (UtilKit) → Translate | `translate.google.com` | **The text you translate**, the source and target languages, your IP address and a generic User-Agent (`python-requests`). Long texts are sent in pieces of up to 4,500 characters. Trad-X uses Google's public translation page, not a paid API with an account: Google's own privacy policy applies to what it receives. Do not translate text you are not allowed to share with Google. |
+| Trad-X (UtilKit) → Translate | The service you chose, with **your own API key**: `api-free.deepl.com` (DeepL API Free), `api.deepl.com` (DeepL API Pro) or `translation.googleapis.com` (Google Cloud Translation) | **The text you translate**, the source and target languages, your API key and your IP address. Trad-X contacts no other host and follows no redirect. The chosen provider's terms and privacy policy apply to what it receives, under your own account with them; for example, DeepL's terms allow it to keep text sent through the free API. Do not translate text you are not allowed to share with that provider. **Without a key, Trad-X is off and sends nothing.** |
 
 No other tool uses the network. TextLab, Clip, LinkKit, PassGen, PdfKit, ZipTools, Renamer,
 InboxSort, FocusBlock, HotkeyList, ShellKit and every MediaKit tool work offline.
@@ -53,6 +53,7 @@ clipboard.
 | `%LOCALAPPDATA%\Mr-Aurevo-X\InboxSort\` | Sorting rules and the journal of the last moves (used by Undo): file names and paths. |
 | `%LOCALAPPDATA%\Mr-Aurevo-X\WallpaperPick\history.json` | The last 30 wallpapers you applied (file paths). |
 | `%LOCALAPPDATA%\Trad-X\settings.json` | Trad-X languages: last source and target, favourites, recent. No translated text. |
+| `%LOCALAPPDATA%\Trad-X\api-key.bin` | Your translation API key and the service it belongs to, encrypted with Windows DPAPI for your Windows account. It is never shown in the app, never written to a log, and **Erase key** in Trad-X deletes the file. |
 | `%TEMP%\screenshot-annotate-*.png`, `%TEMP%\screenshot-annotated-*.png` | Captures taken with Capture, until Windows cleans the temporary folder. |
 | Files and folders you choose | Output of PdfKit, ImgBatch, ZipTools, Capture "Save", shortcuts made by LinkKit. |
 

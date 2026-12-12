@@ -13,6 +13,7 @@ if str(_HOST_DIR) not in sys.path:
     sys.path.insert(0, str(_HOST_DIR))
 
 from tools._suite_api import SuiteApiMixin  # noqa: E402
+from tools.tradx import api_key as mod_key  # noqa: E402
 from tools.tradx import settings as mod_settings  # noqa: E402
 from tools.tradx import text_translate as mod_text  # noqa: E402
 from tools.tradx import translate_engine as mod_engine  # noqa: E402
@@ -38,3 +39,20 @@ class TradXHostApi(SuiteApiMixin):
 
     def translate_text(self, text: str, source: str = "auto", target: str = "fr") -> dict:
         return mod_text.translate(text, source=source, target=target)
+
+    def get_translation_setup(self) -> dict:
+        return {"ok": True, **mod_key.status()}
+
+    def set_api_key(self, provider: str = "", key: str = "") -> dict:
+        try:
+            mod_key.save_key(provider, key)
+        except ValueError as exc:
+            msg = "Service de traduction inconnu." if str(exc) == "provider" else "Clé API invalide."
+            return {"ok": False, "error": msg}
+        except OSError:
+            return {"ok": False, "error": "Impossible d'enregistrer la clé."}
+        return {"ok": True, **mod_key.status()}
+
+    def clear_api_key(self) -> dict:
+        mod_key.clear_key()
+        return {"ok": True, **mod_key.status()}

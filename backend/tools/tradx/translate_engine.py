@@ -1,12 +1,28 @@
 # Copyright (C) 2026 Mr-Aurevo-X
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Google Translate (no API key) + European language catalogue."""
+"""Translation through the user's own API key (DeepL or Google Cloud Translation) + language catalogue.
+
+Without a key, translation is off. Requests go only to the official API hosts below, over HTTPS,
+without following redirects; the key travels in a header, never in the URL.
+"""
 from __future__ import annotations
 
+import json
+import urllib.error
+import urllib.parse
+import urllib.request
 from typing import Any
 
-from deep_translator import GoogleTranslator
+from . import api_key as mod_key
+
+API_URLS = {
+    "deepl-free": "https://api-free.deepl.com/v2/translate",
+    "deepl-pro": "https://api.deepl.com/v2/translate",
+    "google": "https://translation.googleapis.com/language/translate/v2",
+}
+ALLOWED_HOSTS = frozenset({"api-free.deepl.com", "api.deepl.com", "translation.googleapis.com"})
+TIMEOUT_S = 20
 
 # ISO code -> French label. European-first catalogue for Trad-X.
 EUROPEAN_LANGS: list[tuple[str, str, str]] = [
@@ -122,7 +138,72 @@ def _chunk_text(text: str, max_len: int = 4500) -> list[str]:
     return out
 
 
-def translate_text(text: str, source: str = "auto", target: str = "fr") -> dict[str, Any]:
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
+class ApiError(Exception):
+    def __init__(self, status: int) -> None:
+        super().__init__(f"HTTP {status}")
+        self.status = status
+
+
+def _post_json(url: str, headers: dict[str, str], payload: dict[str, Any]) -> dict[str, Any]:
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "https" or (parsed.hostname or "").lower() not in ALLOWED_HOSTS:
+        raise ValueError("host not allowed")
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={**headers, "Content-Type": "application/json; charset=utf-8"},
+        method="POST",
+    )
+    try:
+        with _OPENER.open(req, timeout=TIMEOUT_S) as resp:
+            if resp.status != 200:
+                raise ApiError(resp.status)
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise ApiError(exc.code) from None
+
+
+# DeepL asks for a regional variant of a few target languages and calls Norwegian "NB".
+_DEEPL_TARGET = {"en": "EN-GB", "pt": "PT-PT", "no": "NB"}
+
+
+def _deepl(provider: str, key: str, parts: list[str], src: str, tgt: str) -> str:
+    payload: dict[str, Any] = {"text": parts, "target_lang": _DEEPL_TARGET.get(tgt, tgt.upper())}
+    if src != "auto":
+        payload["source_lang"] = "NB" if src == "no" else src.upper()
+    data = _post_json(API_URLS[provider], {"Authorization": f"DeepL-Auth-Key {key}"}, payload)
+    return "\n".join(str(item.get("text") or "") for item in data.get("translations") or [])
+
+
+def _google(key: str, parts: list[str], src: str, tgt: str) -> str:
+    payload: dict[str, Any] = {"q": parts, "target": tgt, "format": "text"}
+    if src != "auto":
+        payload["source"] = src
+    data = _post_json(API_URLS["google"], {"X-Goog-Api-Key": key}, payload)
+    items = (data.get("data") or {}).get("translations") or []
+    return "\n".join(str(item.get("translatedText") or "") for item in items)
+
+
+_HTTP_ERRORS = {
+    400: "Requête refusée par le service (langue non prise en charge ?).",
+    401: "Clé API refusée par le service.",
+    403: "Clé API refusée par le service.",
+    429: "Trop de requêtes, réessayez plus tard.",
+    456: "Quota du service atteint.",
+}
+
+
+def translate_text(
+    text: str, source: str = "auto", target: str = "fr", credentials: tuple[str, str] | None = None
+) -> dict[str, Any]:
     raw = (text or "").strip()
     if not raw:
         return {"ok": False, "error": "Texte vide."}
@@ -130,23 +211,22 @@ def translate_text(text: str, source: str = "auto", target: str = "fr") -> dict[
     tgt = (target or "fr").strip().lower()
     if tgt == "auto":
         return {"ok": False, "error": "La langue cible ne peut pas être auto."}
+    creds = credentials or mod_key.load_key()
+    if creds is None:
+        return {"ok": False, "code": "no_key", "error": "Traduction désactivée : aucune clé API."}
+    provider, key = creds
     if src == tgt:
-        return {"ok": True, "text": raw, "source": src, "target": tgt, "engine": "google"}
-
+        return {"ok": True, "text": raw, "source": src, "target": tgt, "engine": provider}
     try:
         parts = _chunk_text(raw)
-        translated_parts: list[str] = []
-        for part in parts:
-            translator = GoogleTranslator(source=src, target=tgt)
-            translated_parts.append(translator.translate(part) or "")
-        result = "\n".join(translated_parts).strip()
-        return {
-            "ok": True,
-            "text": result,
-            "source": src,
-            "target": tgt,
-            "engine": "google",
-            "chars": len(raw),
-        }
-    except Exception as exc:  # noqa: BLE001 — surface engine errors to UI
-        return {"ok": False, "error": f"Traduction échouée: {exc}"}
+        if provider == "google":
+            result = _google(key, parts, src, tgt)
+        else:
+            result = _deepl(provider, key, parts, src, tgt)
+    except ApiError as exc:
+        return {"ok": False, "error": _HTTP_ERRORS.get(exc.status, f"Traduction échouée: HTTP {exc.status}")}
+    except urllib.error.URLError as exc:
+        return {"ok": False, "error": f"Traduction échouée: {exc.reason}"}
+    except (OSError, ValueError, AttributeError, TypeError) as exc:
+        return {"ok": False, "error": f"Traduction échouée: {type(exc).__name__}"}
+    return {"ok": True, "text": result.strip(), "source": src, "target": tgt, "engine": provider, "chars": len(raw)}

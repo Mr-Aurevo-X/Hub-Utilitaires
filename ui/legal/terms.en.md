@@ -15,7 +15,7 @@ There is no obligation to publish new versions. The optional version check only 
 
 4. Your responsibility
 The app runs as administrator and can move, rename, extract, create and delete files, edit the Windows hosts file (FocusBlock) and change the wallpaper. It asks for confirmation before actions that change or delete things; the choice remains yours. Keep a backup of important files.
-Trad-X sends the text you translate to Google Translate through its public web page, not a paid API. It may stop working if Google changes that page. Do not translate text you are not allowed to share with Google.
+Trad-X translates through your own DeepL or Google Cloud Translation account: you enter your own API key, and that provider's terms, limits and any charges apply to you. Do not translate text you are not allowed to share with that provider.
 Official builds are not code-signed: Windows SmartScreen may warn about them. Each release lists the SHA-256 of its files.
 
 5. Donations

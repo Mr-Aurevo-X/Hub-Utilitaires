@@ -369,6 +369,13 @@ function wireAboutDialog() {
   const body = document.getElementById("aboutLegalBody");
   if (!btn || !dlg) return;
 
+  const versionEl = document.getElementById("aboutVersion");
+  let versionClicks = 0;
+  versionEl?.addEventListener("click", () => {
+    versionClicks += 1;
+    if (versionClicks === 5) versionEl.textContent = t("aboutCrafted");
+  });
+
   async function copyText(value, hintEl, okMsg) {
     const text = (value || "").trim();
     if (!text) return;

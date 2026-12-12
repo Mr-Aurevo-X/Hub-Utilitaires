@@ -26,7 +26,7 @@ from bridge_guard import install_bridge_guard  # noqa: E402
 from security import windows_dir  # noqa: E402
 from webview_storage import (  # noqa: E402
     drop_webview2_env,
-    keep_webview2_elevated,
+    keep_profile_on_close,
     prepare_webview_data_dir,
     use_webview_data_dir,
 )
@@ -117,6 +117,14 @@ def _trust_windows_tools() -> None:
     os.environ["PATH"] = os.pathsep.join(first + rest)
 
 
+def _startup_error(text: str) -> None:
+    # The packaged exe has no console: show why it stops.
+    try:
+        ctypes.windll.user32.MessageBoxW(None, text, HUB_TITLE, 0x10)
+    except (AttributeError, OSError):
+        pass
+
+
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument("--view", default="", help="Boot module view id (hash deep-link)")
@@ -142,10 +150,12 @@ def main() -> None:
     if view:
         url = f"{url}#{view}"
     try:
-        # Elevated: {app}\WebView2 (admins only). Not elevated (HUB_CAPTURE): %LOCALAPPDATA%.
+        # Elevated: %ProgramData%\Mr-Aurevo-X\Hub-Utilitaires\WebView2\<SID> (see
+        # backend/admin_folders.py). Not elevated (HUB_CAPTURE): %LOCALAPPDATA%.
         elevated = is_admin()
         storage = prepare_webview_data_dir(elevated=elevated)
     except OSError as exc:
+        _startup_error(f"WebView2 data folder refused: {exc}")
         raise SystemExit(f"{HUB_TITLE}: {exc}") from exc
     api = Api()
     install_bridge_guard()
@@ -160,9 +170,9 @@ def main() -> None:
     # WebView2 data never in %TEMP% (see backend/webview_storage.py).
     use_webview_data_dir(storage)
     if elevated:
-        # WebView2 would de-elevate its browser, which then cannot write in {app}\WebView2.
+        # The elevated Hub never deletes in the profile folder, which the user can write.
         drop_webview2_env()
-        keep_webview2_elevated()
+        keep_profile_on_close()
     webview.start(private_mode=True)
     # Honour the Clip "clear history on exit" setting (on by default).
     api.utilkit.clipboard._on_closing()

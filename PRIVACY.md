@@ -53,7 +53,7 @@ clipboard.
 | `%LOCALAPPDATA%\Mr-Aurevo-X\WallpaperPick\history.json` | The last 30 wallpapers you applied (file paths). |
 | `%LOCALAPPDATA%\Trad-X\settings.json` | Trad-X languages: last source and target, favourites, recent. No translated text. |
 | `%LOCALAPPDATA%\Trad-X\api-key.bin` | Your translation API key and the service it belongs to, encrypted with Windows DPAPI for your Windows account. It is never shown in the app, never written to a log, and **Erase key** in Trad-X deletes the file. |
-| `WebView2\` in the Hub's folder (`C:\Program Files\Hub-Utilitaires\WebView2\` once installed) | WebView2's working folder while the Hub is open (private mode: no cookies or site storage kept). Deleted when the Hub closes, emptied at the next start if the Hub did not close normally, and removed by the uninstaller. It sits where only administrators can write, because the Hub runs as administrator. |
+| `%ProgramData%\Mr-Aurevo-X\Hub-Utilitaires\WebView2\<your Windows account ID>\` | WebView2's working folder (private mode: no cookies or site storage kept). WebView2 runs without administrator rights even when the Hub is administrator, so this last folder lets your account write inside it; the folders above it are created with rights only administrators can change. The Hub, running as administrator, never writes, empties or deletes anything inside it, so it stays after the Hub closes, and the uninstaller does not remove it. |
 | `%TEMP%\screenshot-annotate-*.png`, `%TEMP%\screenshot-annotated-*.png` | Captures taken with Capture, until Windows cleans the temporary folder. |
 | Files and folders you choose | Output of PdfKit, ImgBatch, ZipTools, Capture "Save", shortcuts made by LinkKit. |
 
@@ -70,7 +70,9 @@ marked block that is removed when you stop it), the desktop wallpaper, moved or 
 3. Delete `%LOCALAPPDATA%\Trad-X\` and, in `%LOCALAPPDATA%\Mr-Aurevo-X\`: `clipboard-*.json`,
    `SnipExpand\`, `FocusBlock\`, `InboxSort\` and `WallpaperPick\`.
 4. If you use no other Mr-Aurevo-X app, delete the whole `%LOCALAPPDATA%\Mr-Aurevo-X\` folder.
-5. Delete `%TEMP%\screenshot-annotate*.png` and any file you saved with the tools.
+5. Delete `%ProgramData%\Mr-Aurevo-X\Hub-Utilitaires\` (administrator rights needed), and the whole
+   `%ProgramData%\Mr-Aurevo-X\` folder if no other Mr-Aurevo-X app uses it.
+6. Delete `%TEMP%\screenshot-annotate*.png` and any file you saved with the tools.
 
 ## Contact
 

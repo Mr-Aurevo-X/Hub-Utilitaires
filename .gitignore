@@ -18,6 +18,3 @@ installer.token
 # Local captures and screenshots made while testing the UI
 ui/embedded/capture/_last_capture.png
 _last_capture*.png
-
-# WebView2 working folder of an elevated run from the sources
-/WebView2/

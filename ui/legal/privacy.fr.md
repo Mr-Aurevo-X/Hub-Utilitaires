@@ -12,7 +12,7 @@ Réseau
 - Aucun autre outil n'utilise le réseau.
 - Ouverts dans ton navigateur, seulement si tu cliques : github.com (page de la version), discord.com (contact). Les adresses crypto sont seulement copiées dans le presse-papiers.
 - Le Hub n'ouvre aucun port réseau.
-- WebView2 travaille en mode privé dans un dossier WebView2 placé dans le dossier du Hub (Program Files une fois installé), supprimé à la fermeture.
+- WebView2 travaille en mode privé dans %ProgramData%\Mr-Aurevo-X\Hub-Utilitaires\WebView2\<identifiant de votre compte Windows>, dans des dossiers que seuls les administrateurs peuvent modifier, sauf ce dernier, où WebView2 doit pouvoir écrire. Il reste après la fermeture et après la désinstallation : supprimez-le avec les droits administrateur pour l’effacer.
 
 Stocké sur ton PC (%LOCALAPPDATA%)
 - Mr-Aurevo-X\user-settings.json : langue, couleur d'accent, vérif. de version. Partagé avec les autres apps Mr-Aurevo-X.

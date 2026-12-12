@@ -1,52 +1,50 @@
-# Security Policy — PC Command | Utilities
+# Security policy — PC Command | Utilities
 
-## Scope (EN)
+## Supported versions
 
-**PC Command | Utilities** is a **local Windows** desktop hub (pywebview / WebView2, UAC admin).  
-There is **no** Mr-Aurevo-X backend and **no** telemetry.
+Only the latest release on <https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases/latest>
+receives security fixes. Please check that a problem still exists there before reporting it.
 
-Outbound network (when it happens):
-- **Optional** read-only GitHub **Latest release** check (opt-out in About)
-- **Support links** (Discord / dons crypto) only when the user clicks
-- **Module actions the user starts**, for example:
-  - **Trad-X → Google** only when you start a translation (text / image / URL you enter)
+## Reporting a vulnerability
 
-If you do not use Trad-X, modules do not send data off-machine for translation.
+Please report security problems **privately**, never in a public issue, pull request or Discord
+message:
 
-Official builds: only Releases on **https://github.com/Mr-Aurevo-X/Hub-Utilitaires**  
-Forks / modified copies are **not** covered by this policy.
+1. Open <https://github.com/Mr-Aurevo-X/Hub-Utilitaires/security/advisories/new>
+   (repository → **Security** tab → **Report a vulnerability**).
+2. Describe the problem, the app version, your Windows version and the steps to reproduce.
+   A proof of concept helps, but please do not include other people's data.
 
-## Périmètre (FR)
+What to expect: this is a free project maintained by one person in their spare time. You will
+get an answer as soon as possible, usually within a few days. Fixes ship as a new release,
+credited to you in the release notes if you wish. There is no bug bounty.
 
-Hub **local** Windows (admin UAC). Pas de serveur Mr-Aurevo-X, pas de télémétrie.
+## Scope
 
-Sorties réseau possibles :
-- vérif. version GitHub **désactivable** (À propos)
-- dons / Discord **au clic**
-- **Trad-X → Google uniquement** quand tu lances une traduction
+The app runs elevated (UAC) and works on your files, so these matter most:
 
-Sans Trad-X : pas d’envoi réseau lié aux modules pour la traduction.
+- a value from outside (file or folder name, archive entry, shortcut target, clipboard text)
+  reaching a command line or PowerShell script as code;
+- a file operation that escapes the folder you chose (archive extraction, rename, move) or
+  reaches `C:\Windows` or `Program Files`;
+- a web page, another machine or a non-elevated process reading data from, or driving, the
+  local metrics server on `127.0.0.1` or the app's window;
+- a change made without the confirmation step;
+- network traffic other than what [`PRIVACY.md`](PRIVACY.md) describes.
 
-Builds officiels uniquement : Releases de ce dépôt. Les forks modifiés ne sont **pas** couverts.
+Out of scope: problems that need an attacker who already runs code as administrator, the
+intended admin features themselves (they change what you ask them to change), modified builds
+from other sources, text you choose to send to Google Translate through Trad-X, and the
+SmartScreen warning on unsigned builds.
 
-## Threat model
+## Design notes
 
-**In scope:** issues in **this** repository’s code / official zip that could lead to unexpected network egress, path traversal, command injection, or privilege misuse **beyond** the intended admin UI.
-
-**Out of scope:** malware already on the user’s machine, fake downloads from third parties, Windows / SmartScreen reputation on unsigned binaries, misuse of intentional admin features, content you voluntarily send to Google via Trad-X.
-
-## Reporting / Signalement
-
-Prefer a **private GitHub Security Advisory** on this repository.  
-Do **not** open a public issue with exploit details.  
-Préférez une **advisory privée** GitHub. Ne publiez pas de détails d’exploit en issue publique.
-
-## Hardening (high level)
-
-- Destructive / system-changing actions use confirmation (ConfirmGate) where applicable
-- Support / release URLs are allowlisted in code
-- Paths and process arguments are validated before use where applicable
-
-## Dependencies
-
-Review Dependabot / dependency alerts on this repo when enabled. No auto-install of updates in-app.
+- Values placed in PowerShell scripts are quoted by `backend/tools/_pwsh.py`, which also
+  doubles the typographic quotes PowerShell accepts as string ends.
+- Actions that change or delete things need a short-lived confirmation token issued by the
+  backend (`ConfirmGate` in `backend/security.py`), not only a dialog in the page.
+- Archive extraction checks every created path and removes anything outside the destination,
+  without following junctions.
+- The metrics server listens on `127.0.0.1` only, sends no CORS header and refuses other `Host`
+  names.
+- Links opened in the browser are allowlisted in `backend/hub_update.py`.

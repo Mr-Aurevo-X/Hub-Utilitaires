@@ -6,6 +6,8 @@ One admin window for everyday Windows utilities: text and JSON tools, clipboard 
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?style=flat-square)](LICENSE)
 ![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-informational?style=flat-square)
 
+![PC Command | Utilities: the Home view in English](docs/screenshots/ui.png)
+
 > **No warranty.** Renaming, sorting, shortcut repair, site blocking and the other actions that
 > change your files or settings come **without any warranty**. Check the preview before you
 > apply, and keep a backup of what matters. The app asks for confirmation before every such

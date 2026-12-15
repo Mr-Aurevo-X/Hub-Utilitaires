@@ -322,7 +322,7 @@ class UtilKitApi:
         self.shellkit = ShellKitApi()
         self._apps = list(self._APPS)
 
-    def _bind_window(self, window: Any) -> None:
+    def _set_window(self, window: Any) -> None:
         for name in (
             "textlab",
             "clipboard",
@@ -338,8 +338,8 @@ class UtilKitApi:
             "shellkit",
         ):
             child = getattr(self, name, None)
-            if child is not None and hasattr(child, "_bind_window"):
-                child._bind_window(window)
+            if child is not None and hasattr(child, "_set_window"):
+                child._set_window(window)
 
     def list_apps(self) -> dict:
         return {"ok": True, "module": "utilkit", "apps": self._apps}
@@ -454,7 +454,7 @@ class MediaKitApi:
         self.wallpaperpick = WallpaperPickApi(gate)
         self._apps = list(self._APPS)
 
-    def _bind_window(self, window: Any) -> None:
+    def _set_window(self, window: Any) -> None:
         for name in (
             "capture",
             "imgbatch",
@@ -465,8 +465,8 @@ class MediaKitApi:
             "wallpaperpick",
         ):
             child = getattr(self, name, None)
-            if child is not None and hasattr(child, "_bind_window"):
-                child._bind_window(window)
+            if child is not None and hasattr(child, "_set_window"):
+                child._set_window(window)
 
     def list_apps(self) -> dict:
         return {"ok": True, "module": "mediakit", "apps": self._apps}
@@ -555,10 +555,10 @@ class Api(WindowChromeMixin):
         self.utilkit = UtilKitApi(self._confirm)
         self.mediakit = MediaKitApi(self._confirm)
 
-    def _bind_window(self, window: Any) -> None:
-        WindowChromeMixin._bind_window(self, window)
-        self.utilkit._bind_window(window)
-        self.mediakit._bind_window(window)
+    def _set_window(self, window: Any) -> None:
+        WindowChromeMixin._set_window(self, window)
+        self.utilkit._set_window(window)
+        self.mediakit._set_window(window)
 
     def module_catalog(self) -> list[dict]:
         return [

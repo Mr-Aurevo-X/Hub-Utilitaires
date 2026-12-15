@@ -19,11 +19,11 @@ def is_admin() -> bool:
 
 
 class SuiteApiMixin:
-    """get_suite_* / is_admin / _bind_window — expected by embedded UIs via HubApiShim."""
+    """get_suite_* / is_admin / _set_window — expected by embedded UIs via HubApiShim."""
 
     _window: Any
 
-    def _bind_window(self, window: Any) -> None:
+    def _set_window(self, window: Any) -> None:
         self._window = window
 
     def get_suite_accent(self) -> dict:

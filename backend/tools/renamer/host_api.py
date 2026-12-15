@@ -127,7 +127,7 @@ class RenamerHostApi(ConfirmGateMixin, SuiteApiMixin):
         self._last_batch: list[dict[str, str]] = []
         self._confirm = gate
 
-    def _bind_window(self, window: Any) -> None:
+    def _set_window(self, window: Any) -> None:
         self._window = window
 
     def get_suite_accent(self) -> dict:

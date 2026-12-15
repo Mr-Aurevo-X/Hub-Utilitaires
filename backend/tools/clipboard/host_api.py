@@ -236,7 +236,7 @@ class ClipBoardHostApi(SuiteApiMixin):
         self._load_pins()
         self._load_history()
 
-    def _bind_window(self, window: Any) -> None:
+    def _set_window(self, window: Any) -> None:
         self._window = window
 
     def get_suite_accent(self) -> dict:

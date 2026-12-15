@@ -1,5 +1,16 @@
 # Changelog — PC Command | Utilities
 
+## 2.1.1
+
+- Security: the app run as administrator refuses whole drives, `C:\Users` and `ProgramData` as targets, and never opens a shortcut or script file (`.lnk`, `.url`, `.hta`, `.reg`…).
+- Window: it finds its own window instead of the one in front, gets its normal size back after minimise or maximise, and can no longer be resized by its edges while maximised; the resize edges no longer get in the way of the window buttons, and dialogs are centred.
+- Installer: the app starts after setup with your normal user rights.
+- Installer: the app always installs under `C:\Program Files`; a copy installed elsewhere by an older version is reported, and its desktop shortcut removed.
+- Focus and audio labels that showed the wrong language are translated (« lecture + capture », "restriction on").
+- Legal: the in-app terms now say they are governed by Belgian law, like `TERMS.md`; About states the GPL, the source link and the absence of warranty.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.0
 
 - Running as administrator, the Hub writes nothing under `%LOCALAPPDATA%` or `%TEMP%` any more: its files (settings, clipboard, SnipExpand, FocusBlock, InboxSort, Wallpaper history, Trad-X settings and key, captures) go to `%ProgramData%\Mr-Aurevo-X\Hub-Utilitaires\Data\<account ID>\`, which only administrators can change. Files from an older version are copied there once, without following links, and left in place. FocusBlock finds the `hosts` file through Windows, not the `SystemRoot` variable.

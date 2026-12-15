@@ -26,4 +26,4 @@ Les dons sont volontaires. Ce n'est pas un prix de licence et ils n'achètent ni
 Les issues sont les bienvenues (bugs, idées). Les pull requests ne sont pas acceptées. Failles de sécurité : SECURITY.md (signalement privé).
 
 7. Droit applicable
-Droit français, sous réserve des règles impératives de protection des consommateurs de ton pays.
+Droit belge, sous réserve des règles impératives de protection des consommateurs de ton pays.

@@ -455,12 +455,19 @@ async function renderFontManager(body, setStatus) {
         const file = f.file || f.filename || "";
         const size = f.size ? (Math.round(f.size/1024) + "KB") : "";
         return `<tr>
-          <td style="font-family:${esc(name)},var(--font,sans-serif);font-size:0.9rem;">${esc(name)}</td>
+          <td class="fm-name" style="font-size:0.9rem;">${esc(name)}</td>
           <td class="meta">${esc(file.split(/[/\\]/).pop())}</td>
           <td class="meta">${esc(size)}</td>
         </tr>`;
       }).join("")}
     </tbody></table>`;
+    // Font family set through the DOM (CSSOM): HTML-escaping does not protect a CSS context.
+    const shown = rows.slice(0, 200);
+    tableEl.querySelectorAll("td.fm-name").forEach((td, i) => {
+      const f = shown[i];
+      const name = f.name || f.family || (typeof f === "string" ? f : "?");
+      td.style.fontFamily = `${JSON.stringify(String(name))}, var(--font, sans-serif)`;
+    });
   }
 
   body.querySelector("#fmSearch").addEventListener("input", (e) => render(e.target.value));

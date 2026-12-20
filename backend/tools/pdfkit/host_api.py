@@ -37,6 +37,8 @@ class PdfKitHostApi(SuiteApiMixin):
         p, err = safe_open_path(path, deny_exec=True)
         if p is None:
             return {"ok": False, "error": "missing" if err == "path not found" else err}
+        if not p.is_dir():
+            return {"ok": False, "error": "missing"}
         try:
             open_unelevated(str(p))
             return {"ok": True}

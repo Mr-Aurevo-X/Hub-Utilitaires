@@ -481,7 +481,7 @@ async function renderPassGen(body, setStatus) {
         return `
           <div style="display:flex;align-items:center;gap:8px;background:var(--bg0);border-radius:8px;border:1px solid var(--border);padding:6px 10px;">
             <code style="flex:1;font-family:var(--mono,monospace);font-size:0.88rem;word-break:break-all;">${esc(it.password||"")}</code>
-            <span class="meta" style="white-space:nowrap;color:${sColor};">${esc(sLabel)}${it.entropyBits ? ` (${it.entropyBits}b)` : ""}</span>
+            <span class="meta" style="white-space:nowrap;color:${sColor};">${esc(sLabel)}${it.entropyBits ? ` (${esc(it.entropyBits)}b)` : ""}</span>
             <button class="action-btn" data-pw="${esc(it.password||"")}">📋</button>
           </div>`;
       }).join("");
@@ -1055,7 +1055,7 @@ async function renderRenamer(body, setStatus) {
       <div class="toolbar-row" id="rnModeBar" style="flex-wrap:wrap;gap:6px;margin-bottom:10px;" role="tablist" aria-label="${esc(t("ukRnModeAria"))}">
         ${MODES.map(
           (m, i) =>
-            `<button type="button" class="btn rn-mode-btn${i === 0 ? " accent" : ""}" data-mode="${m.id}" aria-pressed="${i === 0 ? "true" : "false"}">${esc(
+            `<button type="button" class="btn rn-mode-btn${i === 0 ? " accent" : ""}" data-mode="${esc(m.id)}" aria-pressed="${i === 0 ? "true" : "false"}">${esc(
               m.label
             )}</button>`
         ).join("")}

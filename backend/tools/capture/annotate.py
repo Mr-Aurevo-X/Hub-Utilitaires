@@ -197,10 +197,11 @@ def copy_file_clipboard(path: Path) -> bool:
         creationflags = 0
         if sys.platform == "win32":
             creationflags = subprocess.CREATE_NO_WINDOW  # type: ignore[attr-defined]
-        cmd = (
-            f"Set-Clipboard -LiteralPath "
-            f"'{str(path).replace(chr(39), chr(39) + chr(39))}'"
-        )
+        # The path travels in an environment variable, never inside the script text, so no
+        # quote character (ASCII or typographic) in it can end a PowerShell literal.
+        cmd = "Set-Clipboard -LiteralPath $env:MRX_CLIP_PATH"
+        env = dict(os.environ)
+        env["MRX_CLIP_PATH"] = str(path)
         proc = subprocess.run(
             [
                 powershell_exe(),
@@ -216,6 +217,7 @@ def copy_file_clipboard(path: Path) -> bool:
             errors="replace",
             creationflags=creationflags,
             timeout=30,
+            env=env,
         )
         return proc.returncode == 0
     except Exception:

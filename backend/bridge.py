@@ -381,13 +381,14 @@ class FontManagerApi(SuiteApiMixin):
         if not target:
             windir = os.environ.get("WINDIR", r"C:\Windows")
             target = str(Path(windir) / "Fonts")
-        p = Path(target)
         try:
-            folder = p if p.is_dir() else p.parent
+            folder = Path(target).resolve(strict=True)
             if not folder.is_dir():
                 return {"ok": False, "error": "Dossier introuvable"}
             open_unelevated(str(folder))
             return {"ok": True, "path": str(folder)}
+        except FileNotFoundError:
+            return {"ok": False, "error": "Dossier introuvable"}
         except OSError as exc:
             return {"ok": False, "error": str(exc)}
 

@@ -163,8 +163,9 @@ class ImgBatchHostApi(SuiteApiMixin):
 
     def open_folder(self, path: str) -> dict:
         try:
-            p = Path(str(path))
-            target = p if p.is_dir() else p.parent
+            target = Path(str(path)).resolve(strict=True)
+            if not target.is_dir():
+                return {"ok": False, "error": "Dossier introuvable"}
             subprocess.Popen([explorer_exe(), str(target)], shell=False)
             return {"ok": True}
         except Exception as exc:

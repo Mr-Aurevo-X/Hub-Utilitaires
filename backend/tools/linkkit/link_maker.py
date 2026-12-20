@@ -4,11 +4,12 @@
 """LinkMaker logic — create .lnk, junction, symlink."""
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
 from tools._pwsh import ps_escape
-from security import powershell_exe, system_exe
+from security import powershell_exe
 
 
 def path_exists(path: str) -> dict:
@@ -67,20 +68,13 @@ def create_junction(link_path: str, target: str) -> dict:
             return {"ok": False, "error": "Cible dossier requise"}
         if link.exists():
             return {"ok": False, "error": "Le chemin lien existe déjà"}
-        proc = subprocess.run(
-            [system_exe("cmd.exe"), "/c", "mklink", "/J", str(link), str(tgt)],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=30,
-            creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
-        )
-        if proc.returncode != 0:
-            return {"ok": False, "error": (proc.stderr or proc.stdout or "Échec").strip()}
+        # No cmd.exe: the paths never go through a command-line parser.
+        import _winapi  # Windows only
+
+        _winapi.CreateJunction(str(tgt), str(link))
         return {"ok": True, "path": str(link), "kind": "junction"}
     except Exception as exc:
-        return {"ok": False, "error": str(exc)}
+        return {"ok": False, "error": str(exc) or "Échec"}
 
 
 def create_symlink(link_path: str, target: str, is_dir: bool = False) -> dict:
@@ -91,21 +85,7 @@ def create_symlink(link_path: str, target: str, is_dir: bool = False) -> dict:
             return {"ok": False, "error": "Chemins requis"}
         if link.exists():
             return {"ok": False, "error": "Le chemin lien existe déjà"}
-        flags = ["/D"] if is_dir else []
-        proc = subprocess.run(
-            [system_exe("cmd.exe"), "/c", "mklink", *flags, str(link), str(tgt)],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=30,
-            creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
-        )
-        if proc.returncode != 0:
-            return {
-                "ok": False,
-                "error": (proc.stderr or proc.stdout or "Échec — admin souvent requis").strip(),
-            }
+        os.symlink(str(tgt), str(link), target_is_directory=bool(is_dir))
         return {"ok": True, "path": str(link), "kind": "symlink"}
     except Exception as exc:
-        return {"ok": False, "error": str(exc)}
+        return {"ok": False, "error": str(exc) or "Échec — admin souvent requis"}

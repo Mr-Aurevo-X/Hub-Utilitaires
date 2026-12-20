@@ -105,7 +105,7 @@ def _pins_path() -> Path:
 
 def _make_id(text: str, ts: str = "") -> str:
     raw = f"{ts}\n{text}".encode("utf-8", errors="replace")
-    return hashlib.sha1(raw).hexdigest()[:16]
+    return hashlib.sha1(raw, usedforsecurity=False).hexdigest()[:16]
 
 
 def _looks_like_password(text: str) -> bool:

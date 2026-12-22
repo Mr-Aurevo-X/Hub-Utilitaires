@@ -188,6 +188,7 @@ const DICT = {
     ukHkColShortcut: "Raccourci",
     ukHkColAction: "Action",
     ukHkColSource: "Source",
+    ukHkSourceRegistry: "Registre",
     ukHkEmpty: "Aucun raccourci",
     ukFbConfig: "Configuration",
     ukFbWorkMin: "Travail (min)",
@@ -532,6 +533,9 @@ const DICT = {
     beRnUnchanged: "Inchangé",
     beRnCollision: "Conflit de nom",
     beRnRenamed: "Renommé",
+    beSkSendTo: "Dossier « Envoyer vers »",
+    beSkSendToDesc: "Ouvre le dossier « Envoyer vers » (menu du clic droit)",
+    beSkGodDesc: "Tous les réglages de Windows dans une seule fenêtre",
   },
   en: {
     langSwitchAria: "Language",
@@ -713,6 +717,7 @@ const DICT = {
     ukHkColShortcut: "Shortcut",
     ukHkColAction: "Action",
     ukHkColSource: "Source",
+    ukHkSourceRegistry: "Registry",
     ukHkEmpty: "No shortcuts",
     ukFbConfig: "Configuration",
     ukFbWorkMin: "Work (min)",
@@ -1057,6 +1062,9 @@ const DICT = {
     beRnUnchanged: "Unchanged",
     beRnCollision: "Name conflict",
     beRnRenamed: "Renamed",
+    beSkSendTo: "\"Send to\" folder",
+    beSkSendToDesc: "Opens the \"Send to\" folder (right-click menu)",
+    beSkGodDesc: "All Windows settings in a single window",
   },
 };
 
@@ -1264,6 +1272,9 @@ const BACKEND_EXACT = {
   "Inchangé": "beRnUnchanged",
   "Collision": "beRnCollision",
   "renamed": "beRnRenamed",
+  "SendTo / menu contextuel": "beSkSendTo",
+  "Ouvre le dossier SendTo (raccourcis clic droit)": "beSkSendToDesc",
+  "Panneau God Mode Windows (tous les réglages)": "beSkGodDesc",
 };
 
 /** `<prefix>: <detail>` backend messages; the detail fills {0}. */

@@ -542,8 +542,8 @@ async function renderHotkeyList(body, setStatus) {
     tableEl.innerHTML = `<table class="data"><thead><tr><th>${esc(t("ukHkColShortcut"))}</th><th>${esc(t("ukHkColAction"))}</th><th>${esc(t("ukHkColSource"))}</th></tr></thead><tbody>
       ${rows.map(r => `<tr>
         <td><code style="font-family:var(--mono,monospace);font-size:0.8rem;">${esc(r.combo||"")}</code></td>
-        <td>${esc(r.actionFr || r.action || "")}</td>
-        <td class="meta">${esc(r.source||"")}</td>
+        <td>${esc((locale() === "en-US" ? r.action : r.actionFr) || r.action || "")}</td>
+        <td class="meta">${esc(r.source === "registry" ? t("ukHkSourceRegistry") : r.source === "static" ? "Windows" : r.source || "")}</td>
       </tr>`).join("")}
     </tbody></table>`;
   }
@@ -1515,8 +1515,8 @@ async function renderShellKit(body, setStatus) {
       }
       grid.innerHTML = tools.map((tool) => `
         <div class="card" style="display:flex;flex-direction:column;gap:8px;min-height:110px;">
-          <span class="label">${esc(tool.label || tool.id || "")}</span>
-          <span class="meta" style="flex:1;">${esc(tool.desc || "")}</span>
+          <span class="label">${esc(trBackend(tool.label) || tool.id || "")}</span>
+          <span class="meta" style="flex:1;">${esc(trBackend(tool.desc) || "")}</span>
           <button type="button" class="btn accent" data-sk-open="${esc(tool.id || "")}">${esc(t("ukSkOpen"))}</button>
         </div>`).join("");
       grid.querySelectorAll("[data-sk-open]").forEach((btn) => {

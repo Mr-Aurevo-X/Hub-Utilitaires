@@ -189,6 +189,15 @@ class NotElevatedTest(_Sandbox):
         self.assertEqual(json.loads(shared.read_text(encoding="utf-8")), {"language": "en", "accent": "#abcdef"})
 
 
+    def test_update_check_answers_ok_false_when_the_file_cannot_be_written(self) -> None:
+        import hub_update
+
+        (self.local / "Mr-Aurevo-X" / "user-settings.json").mkdir(parents=True)  # a folder in its place
+        got = hub_update.set_github_update_check(False)
+        self.assertIs(got["ok"], False)
+        self.assertTrue(got["error"])
+
+
 class CopyOldFilesTest(_Sandbox):
     def old(self, *parts: str, data: bytes = b'{"a": 1}') -> Path:
         path = self.local.joinpath(*parts)

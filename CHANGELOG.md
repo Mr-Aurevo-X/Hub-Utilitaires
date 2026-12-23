@@ -1,5 +1,14 @@
 # Changelog — PC Command | Utilities
 
+## 2.1.5
+
+- New app icon.
+- PDF library updated, with a fix for crafted files that could use too much memory.
+- Renamer shows the name of the chosen mode.
+- Window buttons follow the language.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.4
 
 - **UtilKit in English**: the actions in the shortcut list, the descriptions of the shell tools and the "Send to"

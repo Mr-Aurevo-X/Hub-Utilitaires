@@ -26,7 +26,7 @@ The versions are the ones pinned in `requirements.txt` at build time.
 | bottle / proxy_tools | (pywebview dependencies) | MIT | https://bottlepy.org/ |
 | typing_extensions | (dependency) | PSF-2.0 | https://github.com/python/typing_extensions |
 | Pillow | 13.0.0 | MIT-CMU | https://python-pillow.org/ |
-| pypdf | 6.21.4 | BSD-3-Clause | https://github.com/py-pdf/pypdf |
+| pypdf | 7.2.0 | BSD-3-Clause | https://github.com/py-pdf/pypdf |
 | pyperclip | 1.9.0 | BSD-3-Clause | https://github.com/asweigart/pyperclip |
 
 ## Native libraries shipped with pywebview

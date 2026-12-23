@@ -132,7 +132,7 @@ class PdfKitHostApi(SuiteApiMixin):
             for page in reader.pages:
                 writer.add_page(page)
             try:
-                writer.compress_identical_objects(remove_identicals=True, remove_orphans=True)
+                writer.compress_identical_objects(remove_duplicates=True, remove_unreferenced=True)
             except Exception:
                 pass
             out.parent.mkdir(parents=True, exist_ok=True)

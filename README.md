@@ -31,8 +31,12 @@ One admin window for everyday Windows utilities: text and JSON tools, clipboard 
   - **ShellKit**: opens the SendTo folder and the Windows "God Mode" settings panel.
 - **MediaKit**
   - **Capture**: region or full-screen capture, annotation, copy or save.
-  - **Wallpaper**: set an image as the desktop background, with a history.
   - **ImgBatch**: convert and resize many images at once.
+  - **ColorPicker**: pick the color of any pixel on the screen, as HEX, RGB and HSL.
+  - **FontManager**: lists the installed fonts with a name filter, and opens the Fonts folder.
+  - **MonitorInfo**: detected displays with their resolution and scaling.
+  - **AudioDevice**: audio devices with their status, and a shortcut to the Windows sound settings.
+  - **WallpaperPick**: set an image as the desktop background, with a history.
 - Every action that changes the system asks for confirmation first.
 - French and English interface, chosen in the app.
 - No account, no telemetry.

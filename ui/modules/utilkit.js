@@ -1282,7 +1282,7 @@ async function renderRenamer(body, setStatus) {
         t("ukRnPreviewCount", {
           n: applicable,
           extra: previewItems.length > applicable ? t("ukRnPreviewExtra", { unchanged: previewItems.length - applicable }) : "",
-          mode: opts.mode,
+          mode: MODES.find((m) => m.id === opts.uiMode)?.label || opts.mode,
         }),
         "ok"
       );

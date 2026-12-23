@@ -31,6 +31,7 @@ const DICT = {
     aboutToggle: "Vérifier les nouvelles versions sur GitHub",
     aboutHintOn:
       "Quand activé : un appel API GitHub au démarrage (lecture seule, pas de téléchargement).",
+    aboutNotSaved: "Réglage non enregistré : le fichier user-settings.json est illisible ou protégé.",
     aboutHintOff: "Désactivé : aucune requête GitHub. Seul Trad-X utilise le réseau, quand tu traduis.",
     aboutRepoLabel: "Code source et versions (GitHub)",
     aboutCopy: "Copier",
@@ -561,6 +562,7 @@ const DICT = {
     aboutToggle: "Check for new versions on GitHub",
     aboutHintOn:
       "When on: one GitHub API call at startup (read-only, no download).",
+    aboutNotSaved: "Setting not saved: the user-settings.json file is unreadable or protected.",
     aboutHintOff: "Off: no GitHub requests. Only Trad-X uses the network, when you translate.",
     aboutRepoLabel: "Source code and releases (GitHub)",
     aboutCopy: "Copy",

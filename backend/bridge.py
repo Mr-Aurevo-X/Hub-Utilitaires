@@ -18,6 +18,7 @@ from typing import Any
 
 from security import ConfirmGate, open_unelevated, powershell_exe, sanitize_domains
 from suite_launch import resolve_suite_accent, resolve_suite_language
+import test_build
 
 # _BACKEND is already on sys.path, so tools.* imports resolve.
 
@@ -472,7 +473,7 @@ class MediaKitApi:
     def list_apps(self) -> dict:
         return {"ok": True, "module": "mediakit", "apps": self._apps}
 
-HUB_TITLE = "PC Command | Utilities"
+HUB_TITLE = test_build.label("PC Command | Utilities")
 HUB_ID = "utilitaires"
 _HUB_ROOT = _BACKEND.parent
 from window_chrome import WindowChromeMixin  # noqa: E402
@@ -605,7 +606,7 @@ class Api(WindowChromeMixin):
         return {"ok": True, "admin": is_admin()}
 
     def set_window_title(self, title: str = "") -> dict:
-        title = (title or "").strip() or HUB_TITLE
+        title = test_build.label((title or "").strip() or HUB_TITLE)
         try:
             if self._window is not None:
                 self._window.set_title(title)

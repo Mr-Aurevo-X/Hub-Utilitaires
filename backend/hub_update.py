@@ -16,6 +16,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 import hub_data
+import test_build
 from security import open_unelevated
 
 
@@ -81,7 +82,9 @@ def write_user_settings_merge(patch: dict[str, Any]) -> dict[str, Any]:
     return hub_data.write_user_settings_merge(patch)
 
 def is_github_update_check_enabled() -> bool:
-    """Default True — opt-out via user-settings.checkGithubUpdates = false."""
+    """Default True — opt-out via user-settings.checkGithubUpdates = false. Never for a "(Test)" variant."""
+    if test_build.is_test_build():
+        return False
     val = read_user_settings().get("checkGithubUpdates")
     if val is None:
         return True

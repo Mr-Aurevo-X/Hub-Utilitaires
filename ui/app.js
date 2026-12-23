@@ -62,7 +62,9 @@ async function applyTitle(title) {
   const a = apiRoot();
   try {
     if (a && typeof a.set_window_title === "function") {
-      await a.set_window_title(title);
+      const r = await a.set_window_title(title);
+      // The "(Test)" variant adds its mark: show the title the Hub really uses.
+      if (r && r.title && r.title !== title) syncChromeTitle(r.title);
     }
   } catch (_) {}
 }
@@ -587,7 +589,9 @@ async function setSegmentTitle(segmentLabel) {
   const a = apiRoot();
   try {
     if (a && typeof a.set_window_title === "function") {
-      await a.set_window_title(title);
+      const r = await a.set_window_title(title);
+      // The "(Test)" variant adds its mark: show the title the Hub really uses.
+      if (r && r.title && r.title !== title) syncChromeTitle(r.title);
     }
   } catch (_) {}
 }

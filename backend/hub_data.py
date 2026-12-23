@@ -30,6 +30,7 @@ from pathlib import Path
 from typing import Any
 
 import admin_folders
+import test_build
 
 SUITE = "Mr-Aurevo-X"
 TRADX = "Trad-X"
@@ -158,10 +159,11 @@ def copy_old_files() -> dict[str, list[str]]:
     """Elevated: copy once the files an older version left under %LOCALAPPDATA%.
 
     Never overwrites a file already in the protected folder, never changes the originals.
+    The "(Test)" variant starts with empty settings: nothing is copied.
     Returns the names copied and refused (a link, a hard link, too big), never their content.
     """
     done: dict[str, list[str]] = {"copied": [], "refused": []}
-    if not elevated():
+    if not elevated() or test_build.is_test_build():
         return done
     marker = data_root() / COPIED_MARKER
     if marker.exists():

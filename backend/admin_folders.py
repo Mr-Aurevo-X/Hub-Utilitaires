@@ -31,7 +31,10 @@ import uuid
 from ctypes import wintypes
 from pathlib import Path
 
-APP_NAME = "Hub-Utilitaires"
+import test_build
+
+# Name of the data folder; the "(Test)" variant has its own.
+APP_NAME = test_build.label("Hub-Utilitaires")
 SYSTEM_SID = "S-1-5-18"
 ADMINS_SID = "S-1-5-32-544"
 TRUSTED_OWNERS = frozenset({SYSTEM_SID, ADMINS_SID})

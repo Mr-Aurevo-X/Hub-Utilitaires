@@ -1,7 +1,8 @@
 {
-  "_comment": "App-local Inno Setup settings (DevTreeTemplates/installer). appId is permanent: never change it.",
+  "_comment": "App-local Inno Setup settings (DevTreeTemplates/installer). appId and testAppId (\"(Test)\" variant, see the kit's -TestBuild) are permanent: never change them.",
   "appName": "Hub-Utilitaires",
   "appId": "178C4145-F2D5-475D-9686-88ECA30EE3E2",
+  "testAppId": "54F70CAD-064D-48DE-86C9-7FF0D89BE712",
   "exeName": "Launch-Hub-Utilitaires.exe",
   "layout": "onedir",
   "source": "dist/Launch-Hub-Utilitaires",

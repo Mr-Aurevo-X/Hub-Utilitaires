@@ -1,5 +1,15 @@
 # Changelog — PC Command | Utilities
 
+## 2.1.4
+
+- **UtilKit in English**: the actions in the shortcut list, the descriptions of the shell tools and the "Send to"
+  folder name are now in English. They were always in French.
+- UtilKit, shortcut list: the source column says "Registry" or "Windows" instead of internal names.
+- About, "check for updates" box: when the choice cannot be saved, the box goes back to its previous state and a
+  message says so. It used to look saved, then came back at the next start.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.3
 
 - About: the app version is shown again (it read "Version ?" when the dashboard took a few seconds to load).

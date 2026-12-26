@@ -5,9 +5,9 @@
 from __future__ import annotations
 
 import os
-import subprocess
 from pathlib import Path
 
+import unelevated
 from tools._pwsh import ps_escape
 from security import powershell_exe
 
@@ -28,7 +28,8 @@ def create_lnk(link_path: str, target: str, arguments: str = "", workdir: str = 
             return {"ok": False, "error": "Chemin lien et cible requis"}
         if link.suffix.lower() != ".lnk":
             link = link.with_suffix(".lnk")
-        link.parent.mkdir(parents=True, exist_ok=True)
+        with unelevated.as_user():
+            link.parent.mkdir(parents=True, exist_ok=True)
         safe_link = ps_escape(link)
         safe_tgt = ps_escape(tgt)
         safe_args = ps_escape(arguments or "")
@@ -43,18 +44,13 @@ if ('{safe_wd}') {{ $sc.WorkingDirectory = '{safe_wd}' }}
 $sc.Save()
 'OK'
 """
-        proc = subprocess.run(
-            [powershell_exe(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=30,
-            creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
+        _code, raw, raw_err = unelevated.run(
+            [powershell_exe(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script], timeout=30,
         )
-        out = (proc.stdout or "").strip()
+        out = raw.decode("utf-8", "replace").strip()
+        err = raw_err.decode("utf-8", "replace").strip()
         if out != "OK":
-            return {"ok": False, "error": out or (proc.stderr or "").strip()}
+            return {"ok": False, "error": out or err}
         return {"ok": True, "path": str(link), "kind": "lnk"}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
@@ -71,7 +67,8 @@ def create_junction(link_path: str, target: str) -> dict:
         # No cmd.exe: the paths never go through a command-line parser.
         import _winapi  # Windows only
 
-        _winapi.CreateJunction(str(tgt), str(link))
+        with unelevated.as_user():
+            _winapi.CreateJunction(str(tgt), str(link))
         return {"ok": True, "path": str(link), "kind": "junction"}
     except Exception as exc:
         return {"ok": False, "error": str(exc) or "Échec"}

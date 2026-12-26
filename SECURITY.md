@@ -54,6 +54,8 @@ next time you start the Hub. Reports that need such a writable portable copy are
   doubles the typographic quotes PowerShell accepts as string ends.
 - Actions that change or delete things need a short-lived confirmation token issued by the
   backend (`ConfirmGate` in `backend/security.py`), not only a dialog in the page.
+- Extraction, sorting, renaming, PDF and image writes run without administrator rights, and an
+  archive that holds a link is refused.
 - Archive extraction checks every created path and removes anything outside the destination,
   without following junctions.
 - The Hub opens no network port (the local metrics server was removed in 2.1.0).

@@ -16,6 +16,7 @@ from tools._suite_api import SuiteApiMixin  # noqa: E402
 
 import sys
 from pathlib import Path
+import unelevated
 import webview
 from security import open_unelevated
 
@@ -70,22 +71,23 @@ class PdfKitHostApi(SuiteApiMixin):
         try:
             from pypdf import PdfWriter, PdfReader
             from security import safe_resolve_under
-            writer = PdfWriter()
-            for p in paths or []:
-                src = safe_resolve_under(p)
-                if src is None or not src.is_file() or src.suffix.lower() != ".pdf":
-                    return {"ok": False, "error": f"invalid pdf: {p}"}
-                reader = PdfReader(str(src))
-                for page in reader.pages:
-                    writer.add_page(page)
-            out = safe_resolve_under(out_path)
-            if out is None:
-                return {"ok": False, "error": "invalid output path"}
-            if out.suffix.lower() != ".pdf":
-                out = out.with_suffix(".pdf")
-            out.parent.mkdir(parents=True, exist_ok=True)
-            with out.open("wb") as f:
-                writer.write(f)
+            with unelevated.as_user():
+                writer = PdfWriter()
+                for p in paths or []:
+                    src = safe_resolve_under(p)
+                    if src is None or not src.is_file() or src.suffix.lower() != ".pdf":
+                        return {"ok": False, "error": f"invalid pdf: {p}"}
+                    reader = PdfReader(str(src))
+                    for page in reader.pages:
+                        writer.add_page(page)
+                out = safe_resolve_under(out_path)
+                if out is None:
+                    return {"ok": False, "error": "invalid output path"}
+                if out.suffix.lower() != ".pdf":
+                    out = out.with_suffix(".pdf")
+                out.parent.mkdir(parents=True, exist_ok=True)
+                with out.open("wb") as f:
+                    writer.write(f)
             return {"ok": True, "path": str(out)}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
@@ -99,19 +101,20 @@ class PdfKitHostApi(SuiteApiMixin):
             dest = safe_resolve_under(out_dir)
             if dest is None:
                 return {"ok": False, "error": "invalid output folder"}
-            dest.mkdir(parents=True, exist_ok=True)
-            reader = PdfReader(str(src))
-            if len(reader.pages) > 500:
-                return {"ok": False, "error": "too many pages (max 500)"}
-            stem = src.stem
-            outs = []
-            for i, page in enumerate(reader.pages, start=1):
-                wtr = PdfWriter()
-                wtr.add_page(page)
-                op = dest / f"{stem}_p{i:03d}.pdf"
-                with op.open("wb") as f:
-                    wtr.write(f)
-                outs.append(str(op))
+            with unelevated.as_user():
+                dest.mkdir(parents=True, exist_ok=True)
+                reader = PdfReader(str(src))
+                if len(reader.pages) > 500:
+                    return {"ok": False, "error": "too many pages (max 500)"}
+                stem = src.stem
+                outs = []
+                for i, page in enumerate(reader.pages, start=1):
+                    wtr = PdfWriter()
+                    wtr.add_page(page)
+                    op = dest / f"{stem}_p{i:03d}.pdf"
+                    with op.open("wb") as f:
+                        wtr.write(f)
+                    outs.append(str(op))
             return {"ok": True, "files": outs, "count": len(outs)}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
@@ -127,17 +130,18 @@ class PdfKitHostApi(SuiteApiMixin):
                 return {"ok": False, "error": "invalid output path"}
             if out.suffix.lower() != ".pdf":
                 out = out.with_suffix(".pdf")
-            reader = PdfReader(str(src))
-            writer = PdfWriter()
-            for page in reader.pages:
-                writer.add_page(page)
-            try:
-                writer.compress_identical_objects(remove_duplicates=True, remove_unreferenced=True)
-            except Exception:
-                pass
-            out.parent.mkdir(parents=True, exist_ok=True)
-            with out.open("wb") as f:
-                writer.write(f)
+            with unelevated.as_user():
+                reader = PdfReader(str(src))
+                writer = PdfWriter()
+                for page in reader.pages:
+                    writer.add_page(page)
+                try:
+                    writer.compress_identical_objects(remove_duplicates=True, remove_unreferenced=True)
+                except Exception:
+                    pass
+                out.parent.mkdir(parents=True, exist_ok=True)
+                with out.open("wb") as f:
+                    writer.write(f)
             return {"ok": True, "path": str(out), "srcSize": src.stat().st_size, "dstSize": out.stat().st_size}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}

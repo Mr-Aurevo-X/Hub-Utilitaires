@@ -18,11 +18,12 @@ from suite_launch import resolve_suite_language  # noqa: E402
 
 import os
 import shutil
-import subprocess
+import re
 import sys
 import zipfile
 from pathlib import Path
 
+import unelevated
 import webview
 
 _HOST_DIR = Path(__file__).resolve().parent
@@ -77,28 +78,28 @@ def _run_7z(args: list[str], timeout: int = 600) -> tuple[int, str, str]:
     if seven is None:
         return 127, "", _seven_zip_missing_msg()
     cmd = [str(seven), *args]
-    proc = subprocess.run(
-        cmd,
-        capture_output=True,
-        timeout=timeout,
-        creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
-    )
-    out = _decode_cli(proc.stdout)
-    err = _decode_cli(proc.stderr)
-    return proc.returncode, out, err
+    # Without admin rights: a link in the archive or in the destination leads nowhere new.
+    code, out, err = unelevated.run(cmd, timeout=timeout)
+    return code, _decode_cli(out), _decode_cli(err)
 
 
 def _zip_unsafe_members(archive: Path) -> str | None:
-    """Return first unsafe zip member name, or None if all OK."""
+    """Return first unsafe zip member name (bad path or link), or None if all OK."""
     with zipfile.ZipFile(archive, "r") as zf:
-        for name in zf.namelist():
-            if not member_path_safe(name):
-                return name
+        for info in zf.infolist():
+            # High half: Unix mode (0xA000 = symbolic link). Low half: Windows attributes (0x400 = link).
+            if (not member_path_safe(info.filename) or (info.external_attr >> 28) & 0xF == 0xA
+                    or info.external_attr & 0x400):
+                return info.filename
     return None
 
 
-def _list_7z_members(archive: Path) -> list[str] | None:
-    """Best-effort member list via `7z l -slt`. None if listing fails."""
+# In `7z l -slt`: the target of a link, a Unix mode "lrwx...", or L in the Windows attributes.
+_LINK_LINE = re.compile(r"(?:Symbolic Link|Hard Link) = \S|(?:Mode|Attributes) = (?:.* )?l[r-][w-]|Attributes = [A-Z]*L")
+
+
+def _list_7z_members(archive: Path) -> tuple[list[str], str | None] | None:
+    """Member names via `7z l -slt`, and the first one that is a link. None if listing fails."""
     rc, out, _err = _run_7z(["l", "-slt", str(archive)])
     if rc != 0 or not out:
         return None
@@ -107,7 +108,10 @@ def _list_7z_members(archive: Path) -> list[str] | None:
     except OSError:
         arch_names = {str(archive)}
     names: list[str] = []
+    link: str | None = None
     for line in out.splitlines():
+        if link is None and names and _LINK_LINE.match(line):
+            link = names[-1]
         if not line.startswith("Path = "):
             continue
         name = line[7:].strip()
@@ -117,7 +121,7 @@ def _list_7z_members(archive: Path) -> list[str] | None:
         if len(name) >= 2 and name[1] == ":" and Path(name).name == archive.name:
             continue
         names.append(name)
-    return names
+    return names, link
 
 
 def _delete_escaped_paths(dest: Path, created: list[Path]) -> None:
@@ -151,7 +155,8 @@ def _finish_extract(dest: Path, fmt: str, existing: set[str] | None = None) -> d
     created = [p for p in collect_tree_paths(dest) if str(p) not in known]
     ok, err = assert_extract_contained(dest, created)
     if not ok:
-        _delete_escaped_paths(dest, created)
+        with unelevated.as_user():
+            _delete_escaped_paths(dest, created)
         return {"ok": False, "error": err or "extract escaped destination"}
     return {"ok": True, "dest": str(dest), "format": fmt}
 
@@ -165,13 +170,8 @@ def _run_ps(script: str, timeout: int = 600) -> tuple[int, str, str]:
         "-Command",
         script,
     ]
-    proc = subprocess.run(
-        cmd,
-        capture_output=True,
-        timeout=timeout,
-        creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
-    )
-    return proc.returncode, _decode_cli(proc.stdout).strip(), _decode_cli(proc.stderr).strip()
+    code, out, err = unelevated.run(cmd, timeout=timeout)
+    return code, _decode_cli(out).strip(), _decode_cli(err).strip()
 
 
 def _decode_cli(data: bytes | str | None) -> str:
@@ -316,13 +316,14 @@ class ZipToolsHostApi(ConfirmGateMixin, SuiteApiMixin):
             if ext not in CREATE_EXTS:
                 ap = ap.with_suffix(".zip")
                 ext = ".zip"
-            ap.parent.mkdir(parents=True, exist_ok=True)
-            if ap.exists():
-                ap.unlink()
+            with unelevated.as_user():
+                ap.parent.mkdir(parents=True, exist_ok=True)
+                if ap.exists():
+                    ap.unlink()
+                if ext == ".zip":
+                    archive = shutil.make_archive(str(ap.with_suffix("")), "zip", root_dir=str(fp))
 
             if ext == ".zip":
-                base = str(ap.with_suffix(""))
-                archive = shutil.make_archive(base, "zip", root_dir=str(fp))
                 return {"ok": True, "archivePath": archive, "format": "zip", "bytes": Path(archive).stat().st_size}
 
             if find_7z() is None:
@@ -352,7 +353,8 @@ class ZipToolsHostApi(ConfirmGateMixin, SuiteApiMixin):
             if not ap.is_file():
                 msg = "Archive introuvable" if resolve_suite_language() == "fr" else "Archive not found"
                 return {"ok": False, "error": msg}
-            dest.mkdir(parents=True, exist_ok=True)
+            with unelevated.as_user():
+                dest.mkdir(parents=True, exist_ok=True)
             existing = {str(p) for p in collect_tree_paths(dest)}
             suffix = _archive_suffix(ap)
 
@@ -404,13 +406,12 @@ Expand-Archive -LiteralPath '{ps_escape(ap)}' -DestinationPath '{ps_escape(dest)
                 return {"ok": False, "error": _seven_zip_missing_msg(), "needs7z": True}
 
             listed = _list_7z_members(ap)
-            if listed is not None:
-                for name in listed:
-                    if not member_path_safe(name):
-                        return {
-                            "ok": False,
-                            "error": f"Unsafe archive member rejected: {name}",
-                        }
+            if listed is None:
+                return {"ok": False, "error": "7z: archive not readable"}
+            names, bad = listed
+            bad = next((n for n in names if not member_path_safe(n)), bad)
+            if bad is not None:
+                return {"ok": False, "error": f"Unsafe archive member rejected: {bad}"}
 
             rc, out, err = _run_7z(["x", "-y", f"-o{dest}", str(ap)])
             if rc != 0:

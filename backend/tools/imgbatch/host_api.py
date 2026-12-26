@@ -18,6 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import unelevated
 import webview
 from security import explorer_exe
 
@@ -77,87 +78,88 @@ class ImgBatchHostApi(SuiteApiMixin):
             out = safe_resolve_under(str(out_dir))
             if out is None:
                 return {"ok": False, "error": "invalid output folder", "results": []}
-            out.mkdir(parents=True, exist_ok=True)
+            with unelevated.as_user():
+                out.mkdir(parents=True, exist_ok=True)
 
-            fmt = str((opts or {}).get("format", "keep")).lower()
-            max_width = int((opts or {}).get("max_width", 0) or 0)
-            quality = max(1, min(95, int((opts or {}).get("quality", 85) or 85)))
-            strip_exif = bool((opts or {}).get("strip_exif", False))
+                fmt = str((opts or {}).get("format", "keep")).lower()
+                max_width = int((opts or {}).get("max_width", 0) or 0)
+                quality = max(1, min(95, int((opts or {}).get("quality", 85) or 85)))
+                strip_exif = bool((opts or {}).get("strip_exif", False))
 
-            results = []
-            for p in (paths or [])[:500]:
-                src = safe_resolve_under(str(p))
-                if src is None or not src.is_file():
-                    results.append({"path": str(p), "ok": False, "out": "", "error": "invalid source"})
-                    continue
-                if src.suffix.lower() not in _IMG_EXTS:
-                    results.append({"path": str(src), "ok": False, "out": "", "error": "unsupported type"})
-                    continue
-                try:
-                    img = Image.open(src, formats=_IMG_FORMATS)
-                    # Convert palette/transparency modes for JPEG compatibility
-                    if img.mode in ("P", "RGBA", "LA") and fmt == "jpg":
-                        img = img.convert("RGBA")
-                        bg = Image.new("RGB", img.size, (255, 255, 255))
-                        bg.paste(img, mask=img.split()[3])
-                        img = bg
-                    elif img.mode not in ("RGB", "RGBA", "L"):
-                        img = img.convert("RGB")
-
-                    if max_width > 0 and img.width > max_width:
-                        ratio = max_width / img.width
-                        new_h = max(1, int(img.height * ratio))
-                        img = img.resize((max_width, new_h), Image.LANCZOS)
-
-                    if fmt == "keep":
-                        ext = src.suffix.lower()
-                        save_fmt = _ext_to_pillow_fmt(ext) or "PNG"
-                    elif fmt == "jpg":
-                        ext = ".jpg"
-                        save_fmt = "JPEG"
-                        if img.mode == "RGBA":
+                results = []
+                for p in (paths or [])[:500]:
+                    src = safe_resolve_under(str(p))
+                    if src is None or not src.is_file():
+                        results.append({"path": str(p), "ok": False, "out": "", "error": "invalid source"})
+                        continue
+                    if src.suffix.lower() not in _IMG_EXTS:
+                        results.append({"path": str(src), "ok": False, "out": "", "error": "unsupported type"})
+                        continue
+                    try:
+                        img = Image.open(src, formats=_IMG_FORMATS)
+                        # Convert palette/transparency modes for JPEG compatibility
+                        if img.mode in ("P", "RGBA", "LA") and fmt == "jpg":
+                            img = img.convert("RGBA")
                             bg = Image.new("RGB", img.size, (255, 255, 255))
                             bg.paste(img, mask=img.split()[3])
                             img = bg
-                        elif img.mode != "RGB":
+                        elif img.mode not in ("RGB", "RGBA", "L"):
                             img = img.convert("RGB")
-                    elif fmt == "png":
-                        ext = ".png"
-                        save_fmt = "PNG"
-                    elif fmt == "webp":
-                        ext = ".webp"
-                        save_fmt = "WEBP"
-                    else:
-                        ext = src.suffix.lower()
-                        save_fmt = "PNG"
 
-                    out_name = src.stem + ext
-                    out_file = out / out_name
+                        if max_width > 0 and img.width > max_width:
+                            ratio = max_width / img.width
+                            new_h = max(1, int(img.height * ratio))
+                            img = img.resize((max_width, new_h), Image.LANCZOS)
 
-                    save_kwargs: dict = {}
-                    if save_fmt == "JPEG":
-                        save_kwargs["quality"] = quality
-                        save_kwargs["optimize"] = True
-                    elif save_fmt == "WEBP":
-                        save_kwargs["quality"] = quality
-                    elif save_fmt == "PNG":
-                        save_kwargs["optimize"] = True
+                        if fmt == "keep":
+                            ext = src.suffix.lower()
+                            save_fmt = _ext_to_pillow_fmt(ext) or "PNG"
+                        elif fmt == "jpg":
+                            ext = ".jpg"
+                            save_fmt = "JPEG"
+                            if img.mode == "RGBA":
+                                bg = Image.new("RGB", img.size, (255, 255, 255))
+                                bg.paste(img, mask=img.split()[3])
+                                img = bg
+                            elif img.mode != "RGB":
+                                img = img.convert("RGB")
+                        elif fmt == "png":
+                            ext = ".png"
+                            save_fmt = "PNG"
+                        elif fmt == "webp":
+                            ext = ".webp"
+                            save_fmt = "WEBP"
+                        else:
+                            ext = src.suffix.lower()
+                            save_fmt = "PNG"
 
-                    if strip_exif:
-                        img.save(out_file, format=save_fmt, **save_kwargs)
-                    else:
-                        exif_bytes = None
-                        try:
-                            exif_bytes = img.info.get("exif")
-                        except Exception:
-                            pass
-                        if exif_bytes and save_fmt in ("JPEG", "WEBP"):
-                            save_kwargs["exif"] = exif_bytes
-                        img.save(out_file, format=save_fmt, **save_kwargs)
+                        out_name = src.stem + ext
+                        out_file = out / out_name
 
-                    results.append({"path": str(src), "out": str(out_file), "ok": True, "error": ""})
-                except Exception as e:
-                    results.append({"path": str(src), "out": "", "ok": False, "error": str(e)})
+                        save_kwargs: dict = {}
+                        if save_fmt == "JPEG":
+                            save_kwargs["quality"] = quality
+                            save_kwargs["optimize"] = True
+                        elif save_fmt == "WEBP":
+                            save_kwargs["quality"] = quality
+                        elif save_fmt == "PNG":
+                            save_kwargs["optimize"] = True
+
+                        if strip_exif:
+                            img.save(out_file, format=save_fmt, **save_kwargs)
+                        else:
+                            exif_bytes = None
+                            try:
+                                exif_bytes = img.info.get("exif")
+                            except Exception:
+                                pass
+                            if exif_bytes and save_fmt in ("JPEG", "WEBP"):
+                                save_kwargs["exif"] = exif_bytes
+                            img.save(out_file, format=save_fmt, **save_kwargs)
+
+                        results.append({"path": str(src), "out": str(out_file), "ok": True, "error": ""})
+                    except Exception as e:
+                        results.append({"path": str(src), "out": "", "ok": False, "error": str(e)})
 
             ok_count = sum(1 for r in results if r["ok"])
             return {"ok": True, "results": results, "ok_count": ok_count, "total": len(results)}

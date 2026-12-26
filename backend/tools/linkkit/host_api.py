@@ -81,6 +81,10 @@ class LinkKitHostApi(ConfirmGateMixin, SuiteApiMixin):
             "target": str(target or ""),
             "is_dir": bool(is_dir),
         }
+        # Windows asks for admin rights here: never inside a system folder.
+        blocked = reject_system_path(Path(payload["link_path"]))
+        if blocked:
+            return {"ok": False, "error": blocked}
         denied = self._consume("create_symlink", payload, token)
         if denied is not None:
             return denied

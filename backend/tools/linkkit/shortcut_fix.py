@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+import unelevated
 from tools._pwsh import ps_escape
 from security import powershell_exe
 
@@ -112,18 +113,13 @@ def delete_shortcut(path: str) -> dict:
             f"$folder = $shell.NameSpace(10); "
             f"$folder.MoveHere((Resolve-Path -LiteralPath '{safe}').Path); 'OK'"
         )
-        proc = subprocess.run(
-            [powershell_exe(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=30,
-            creationflags=subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0,
+        _code, raw, raw_err = unelevated.run(
+            [powershell_exe(), "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script], timeout=30,
         )
-        out = (proc.stdout or "").strip()
+        out = raw.decode("utf-8", "replace").strip()
+        err = raw_err.decode("utf-8", "replace").strip()
         if out != "OK" and p.exists():
-            return {"ok": False, "error": out or (proc.stderr or "").strip() or "Recycle failed"}
+            return {"ok": False, "error": out or err or "Recycle failed"}
         return {"ok": True, "path": str(p)}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}

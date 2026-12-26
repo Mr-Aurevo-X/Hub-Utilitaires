@@ -36,7 +36,7 @@ class LinkMakerTests(unittest.TestCase):
     def test_symlink_uses_os_symlink(self) -> None:
         with tempfile.TemporaryDirectory() as d, \
                 unittest.mock.patch.object(link_maker.os, "symlink") as sym, \
-                unittest.mock.patch.object(link_maker.subprocess, "run") as run:
+                unittest.mock.patch.object(link_maker.unelevated, "run") as run:
             link = str(Path(d) / "l&k|^%x")
             res = link_maker.create_symlink(link, "C:\\t&arget", True)
         self.assertEqual(res, {"ok": True, "path": link, "kind": "symlink"})
@@ -53,7 +53,7 @@ class LinkMakerTests(unittest.TestCase):
         winapi = unittest.mock.MagicMock()
         with tempfile.TemporaryDirectory() as d, \
                 unittest.mock.patch.dict(sys.modules, {"_winapi": winapi}), \
-                unittest.mock.patch.object(link_maker.subprocess, "run") as run:
+                unittest.mock.patch.object(link_maker.unelevated, "run") as run:
             link = str(Path(d) / "j&1")
             res = link_maker.create_junction(link, d)
         self.assertEqual(res, {"ok": True, "path": link, "kind": "junction"})

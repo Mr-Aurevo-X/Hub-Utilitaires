@@ -26,6 +26,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+import unelevated
 import webview
 
 _HOST_DIR = Path(__file__).resolve().parent
@@ -275,65 +276,66 @@ class RenamerHostApi(ConfirmGateMixin, SuiteApiMixin):
             errors: list[str] = []
             results: list[dict[str, Any]] = []
             batch: list[dict[str, str]] = []
-            for raw in items:
-                if not isinstance(raw, dict):
-                    skipped += 1
-                    continue
-                src_s = str(raw.get("src") or "")
-                dst_s = str(raw.get("dst") or "")
-                src = Path(src_s)
-                dst = Path(dst_s)
-                if not src_s or not dst_s:
-                    skipped += 1
-                    results.append({"src": src_s, "dst": dst_s, "ok": False, "reason": "Chemin vide"})
-                    continue
-                if not src.is_file():
-                    skipped += 1
-                    results.append(
-                        {
-                            "src": src_s,
-                            "dst": dst_s,
-                            "ok": False,
-                            "reason": "Pas un fichier (dossier ignoré)",
-                        }
-                    )
-                    continue
-                blocked = reject_system_path(src) or reject_system_path(dst)
-                if blocked:
-                    skipped += 1
-                    results.append({"src": src_s, "dst": dst_s, "ok": False, "reason": blocked})
-                    continue
-                if not paths_same_parent(src, dst):
-                    skipped += 1
-                    results.append(
-                        {
-                            "src": src_s,
-                            "dst": dst_s,
-                            "ok": False,
-                            "reason": "Rename hors dossier source refuse",
-                        }
-                    )
-                    continue
-                if src.resolve() == dst.resolve() or src.name == dst.name:
-                    skipped += 1
-                    results.append({"src": src_s, "dst": dst_s, "ok": False, "reason": "Inchangé"})
-                    continue
-                if dst.exists():
-                    skipped += 1
-                    results.append({"src": src_s, "dst": dst_s, "ok": False, "reason": "Collision"})
-                    continue
-                if dry_run:
-                    renamed += 1
-                    results.append({"src": src_s, "dst": dst_s, "ok": True, "reason": "dry-run"})
-                    continue
-                try:
-                    src.rename(dst)
-                    renamed += 1
-                    batch.append({"src": dst_s, "dst": src_s, "from": src_s, "to": dst_s})
-                    results.append({"src": src_s, "dst": dst_s, "ok": True, "reason": "renamed"})
-                except OSError as exc:
-                    errors.append(f"{src.name}: {exc}")
-                    results.append({"src": src_s, "dst": dst_s, "ok": False, "reason": str(exc)})
+            with unelevated.as_user():
+                for raw in items:
+                    if not isinstance(raw, dict):
+                        skipped += 1
+                        continue
+                    src_s = str(raw.get("src") or "")
+                    dst_s = str(raw.get("dst") or "")
+                    src = Path(src_s)
+                    dst = Path(dst_s)
+                    if not src_s or not dst_s:
+                        skipped += 1
+                        results.append({"src": src_s, "dst": dst_s, "ok": False, "reason": "Chemin vide"})
+                        continue
+                    if not src.is_file():
+                        skipped += 1
+                        results.append(
+                            {
+                                "src": src_s,
+                                "dst": dst_s,
+                                "ok": False,
+                                "reason": "Pas un fichier (dossier ignoré)",
+                            }
+                        )
+                        continue
+                    blocked = reject_system_path(src) or reject_system_path(dst)
+                    if blocked:
+                        skipped += 1
+                        results.append({"src": src_s, "dst": dst_s, "ok": False, "reason": blocked})
+                        continue
+                    if not paths_same_parent(src, dst):
+                        skipped += 1
+                        results.append(
+                            {
+                                "src": src_s,
+                                "dst": dst_s,
+                                "ok": False,
+                                "reason": "Rename hors dossier source refuse",
+                            }
+                        )
+                        continue
+                    if src.resolve() == dst.resolve() or src.name == dst.name:
+                        skipped += 1
+                        results.append({"src": src_s, "dst": dst_s, "ok": False, "reason": "Inchangé"})
+                        continue
+                    if dst.exists():
+                        skipped += 1
+                        results.append({"src": src_s, "dst": dst_s, "ok": False, "reason": "Collision"})
+                        continue
+                    if dry_run:
+                        renamed += 1
+                        results.append({"src": src_s, "dst": dst_s, "ok": True, "reason": "dry-run"})
+                        continue
+                    try:
+                        src.rename(dst)
+                        renamed += 1
+                        batch.append({"src": dst_s, "dst": src_s, "from": src_s, "to": dst_s})
+                        results.append({"src": src_s, "dst": dst_s, "ok": True, "reason": "renamed"})
+                    except OSError as exc:
+                        errors.append(f"{src.name}: {exc}")
+                        results.append({"src": src_s, "dst": dst_s, "ok": False, "reason": str(exc)})
             if not dry_run and batch:
                 self._last_batch = batch
             return {
@@ -358,23 +360,24 @@ class RenamerHostApi(ConfirmGateMixin, SuiteApiMixin):
             return denied
         restored = 0
         errors: list[str] = []
-        for pair in reversed(batch):
-            current = Path(str(pair.get("to") or pair.get("src") or ""))
-            original = Path(str(pair.get("from") or pair.get("dst") or ""))
-            if not current.is_file():
-                errors.append(f"Introuvable: {current.name}")
-                continue
-            if original.exists() and original.resolve() != current.resolve():
-                errors.append(f"Collision: {original.name}")
-                continue
-            if not paths_same_parent(current, original):
-                errors.append(f"Hors dossier: {current.name}")
-                continue
-            try:
-                current.rename(original)
-                restored += 1
-            except OSError as exc:
-                errors.append(f"{current.name}: {exc}")
+        with unelevated.as_user():
+            for pair in reversed(batch):
+                current = Path(str(pair.get("to") or pair.get("src") or ""))
+                original = Path(str(pair.get("from") or pair.get("dst") or ""))
+                if not current.is_file():
+                    errors.append(f"Introuvable: {current.name}")
+                    continue
+                if original.exists() and original.resolve() != current.resolve():
+                    errors.append(f"Collision: {original.name}")
+                    continue
+                if not paths_same_parent(current, original):
+                    errors.append(f"Hors dossier: {current.name}")
+                    continue
+                try:
+                    current.rename(original)
+                    restored += 1
+                except OSError as exc:
+                    errors.append(f"{current.name}: {exc}")
         self._last_batch = []
         return {
             "ok": True,

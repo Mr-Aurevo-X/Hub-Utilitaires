@@ -11,6 +11,7 @@ from typing import Any
 from . import rules as rules_mod
 from . import store
 
+import unelevated
 from security import is_blocked_system_path
 
 
@@ -282,50 +283,51 @@ def execute_plan(
     results: list[dict[str, Any]] = []
     batch: list[dict[str, str]] = []
 
-    for item in items or []:
-        src_s = str(item.get("src") or "")
-        dest_s = str(item.get("dest") or "")
-        src = Path(src_s)
-        dest = Path(dest_s)
-        if not src_s or not dest_s:
-            skipped += 1
-            results.append({"src": src_s, "dest": dest_s, "ok": False, "reason": "invalid"})
-            continue
-        if not src.is_file():
-            skipped += 1
-            results.append({"src": src_s, "dest": dest_s, "ok": False, "reason": "missing"})
-            continue
-        if rules_mod.is_unc(src) or rules_mod.is_unc(dest):
-            skipped += 1
-            results.append({"src": src_s, "dest": dest_s, "ok": False, "reason": "unc"})
-            continue
-        if _protected(src) or _protected(dest):
-            skipped += 1
-            results.append({"src": src_s, "dest": dest_s, "ok": False, "reason": "system"})
-            continue
-        if skip_in_use and _file_locked(src):
-            # Opening for append may not detect all locks; try exclusive rename later
-            pass
+    with unelevated.as_user():
+        for item in items or []:
+            src_s = str(item.get("src") or "")
+            dest_s = str(item.get("dest") or "")
+            src = Path(src_s)
+            dest = Path(dest_s)
+            if not src_s or not dest_s:
+                skipped += 1
+                results.append({"src": src_s, "dest": dest_s, "ok": False, "reason": "invalid"})
+                continue
+            if not src.is_file():
+                skipped += 1
+                results.append({"src": src_s, "dest": dest_s, "ok": False, "reason": "missing"})
+                continue
+            if rules_mod.is_unc(src) or rules_mod.is_unc(dest):
+                skipped += 1
+                results.append({"src": src_s, "dest": dest_s, "ok": False, "reason": "unc"})
+                continue
+            if _protected(src) or _protected(dest):
+                skipped += 1
+                results.append({"src": src_s, "dest": dest_s, "ok": False, "reason": "system"})
+                continue
+            if skip_in_use and _file_locked(src):
+                # Opening for append may not detect all locks; try exclusive rename later
+                pass
 
-        if dry_run:
-            results.append({"src": src_s, "dest": dest_s, "ok": True, "reason": "dry_run"})
-            moved += 1
-            continue
+            if dry_run:
+                results.append({"src": src_s, "dest": dest_s, "ok": True, "reason": "dry_run"})
+                moved += 1
+                continue
 
-        try:
-            if create_dest:
-                dest.parent.mkdir(parents=True, exist_ok=True)
-            if dest.exists():
-                dest = unique_dest(dest)
-                dest_s = str(dest)
-            shutil.move(str(src), str(dest))
-            batch.append({"from": src_s, "to": dest_s})
-            moved += 1
-            results.append({"src": src_s, "dest": dest_s, "ok": True, "reason": "moved"})
-        except OSError as exc:
-            errors.append(f"{src.name}: {exc}")
-            results.append({"src": src_s, "dest": dest_s, "ok": False, "reason": str(exc)})
-            skipped += 1
+            try:
+                if create_dest:
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                if dest.exists():
+                    dest = unique_dest(dest)
+                    dest_s = str(dest)
+                shutil.move(str(src), str(dest))
+                batch.append({"from": src_s, "to": dest_s})
+                moved += 1
+                results.append({"src": src_s, "dest": dest_s, "ok": True, "reason": "moved"})
+            except OSError as exc:
+                errors.append(f"{src.name}: {exc}")
+                results.append({"src": src_s, "dest": dest_s, "ok": False, "reason": str(exc)})
+                skipped += 1
 
     if not dry_run and batch:
         store.save_journal(batch)
@@ -349,25 +351,26 @@ def undo_last() -> dict[str, Any]:
     restored = 0
     errors: list[str] = []
     ops = list(journal["ops"])
-    for pair in reversed(ops):
-        current = Path(str(pair.get("to") or ""))
-        original = Path(str(pair.get("from") or ""))
-        if _protected(current) or _protected(original):
-            # The journal is a user-writable file replayed by an elevated process.
-            errors.append(f"Chemin systeme refuse: {current.name}")
-            continue
-        if not current.is_file():
-            errors.append(f"Introuvable: {current.name}")
-            continue
-        if original.exists() and original.resolve() != current.resolve():
-            # collision at original — rename beside
-            original = unique_dest(original)
-        try:
-            original.parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(current), str(original))
-            restored += 1
-        except OSError as exc:
-            errors.append(f"{current.name}: {exc}")
+    with unelevated.as_user():
+        for pair in reversed(ops):
+            current = Path(str(pair.get("to") or ""))
+            original = Path(str(pair.get("from") or ""))
+            if _protected(current) or _protected(original):
+                # The journal is a user-writable file replayed by an elevated process.
+                errors.append(f"Chemin systeme refuse: {current.name}")
+                continue
+            if not current.is_file():
+                errors.append(f"Introuvable: {current.name}")
+                continue
+            if original.exists() and original.resolve() != current.resolve():
+                # collision at original — rename beside
+                original = unique_dest(original)
+            try:
+                original.parent.mkdir(parents=True, exist_ok=True)
+                shutil.move(str(current), str(original))
+                restored += 1
+            except OSError as exc:
+                errors.append(f"{current.name}: {exc}")
 
     store.clear_journal()
     return {

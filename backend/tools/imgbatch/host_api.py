@@ -26,6 +26,9 @@ ENV_ACCENT = "MRAUREVOX_ACCENT"
 ENV_LANG = "MRAUREVOX_LANG"
 
 _IMG_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".tiff", ".tif"}
+# The content decides the format, not the extension: without this list, an EPS file named .png
+# would make Pillow start Ghostscript with the Hub's admin rights.
+_IMG_FORMATS = ("JPEG", "PNG", "WEBP", "BMP", "GIF", "TIFF")
 
 
 class ImgBatchHostApi(SuiteApiMixin):
@@ -91,7 +94,7 @@ class ImgBatchHostApi(SuiteApiMixin):
                     results.append({"path": str(src), "ok": False, "out": "", "error": "unsupported type"})
                     continue
                 try:
-                    img = Image.open(src)
+                    img = Image.open(src, formats=_IMG_FORMATS)
                     # Convert palette/transparency modes for JPEG compatibility
                     if img.mode in ("P", "RGBA", "LA") and fmt == "jpg":
                         img = img.convert("RGBA")

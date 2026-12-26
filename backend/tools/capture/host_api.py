@@ -96,7 +96,7 @@ class CaptureHostApi(SuiteApiMixin):
         width = height = None
         data_url: str | None = None
         try:
-            img = Image.open(src)
+            img = Image.open(src, formats=("PNG",))
             width, height = img.size
             # Generate a thumbnail for in-hub preview (max 900×700).
             # This avoids file:// URL caching issues and keeps the data small enough for pywebview IPC.

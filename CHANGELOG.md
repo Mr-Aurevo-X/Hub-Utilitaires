@@ -1,5 +1,21 @@
 # Changelog — PC Command | Utilities
 
+## 2.1.6
+
+- Security: blocking or unblocking sites and deleting a shortcut now also ask for a Yes in a Windows message box.
+- Security: the app, which runs as administrator, is better separated from the other programs of your session, and its window runs only the app's own scripts.
+- Security: ZipTools, Renamer, InboxSort, PdfKit and ImgBatch now write your files without administrator rights, and LinkKit makes links only where you can write. They can no longer change folders that need those rights.
+- ZipTools: archives that contain links, or that would not fit on the disk, are refused. Extracted files keep the Windows "downloaded from the Internet" mark.
+- ImgBatch opens only real JPEG, PNG, WebP, BMP, GIF and TIFF images.
+- ClipBoard: what a password manager marks as private is left out of the history.
+- Capture: old temporary captures are deleted when the app closes.
+- The title bar shows the app name and version.
+- The author's name is now shown as Mr-Aurevo.
+- Updates: release pages are also accepted from the project's new GitHub home, MrAurevo. Install this version so that the
+  button of an update notice keeps opening the release page after the move; earlier versions refuse the new address.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.5
 
 - New app icon.

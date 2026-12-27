@@ -1,7 +1,7 @@
 # Copyright (C) 2026 Mr-Aurevo-X
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Work on the user's own files with the user's normal rights while the hub runs as admin.
+r"""Work on the user's own files with the user's normal rights while the hub runs as admin.
 
 A folder chosen by the user can be swapped for a link by any program of the user, between a
 check and a write. With admin rights that write could then land in C:\Windows. ``as_user``

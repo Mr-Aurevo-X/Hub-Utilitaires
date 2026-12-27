@@ -70,7 +70,7 @@ class ConfirmGateMixin:
                 "need_confirm": True,
             }
         if not self._confirm.consume(str(token or ""), action, payload or {}):
-            return {"ok": False, "error": "Jeton de confirmation invalide ou expire"}
+            return {"ok": False, "error": self._confirm.refusal() or "Jeton de confirmation invalide ou expire"}
         return None
 
 

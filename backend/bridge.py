@@ -18,6 +18,7 @@ from typing import Any
 
 from security import ConfirmGate, open_unelevated, powershell_exe, sanitize_domains
 from suite_launch import resolve_suite_accent, resolve_suite_language
+import grave_actions
 import test_build
 
 # _BACKEND is already on sys.path, so tools.* imports resolve.
@@ -62,7 +63,7 @@ class _GateMixin:
 
     def _consume(self, action: str, payload: dict | None, token: str | None) -> dict | None:
         if not self._confirm.consume(str(token or ""), action, payload or {}):
-            return {"ok": False, "error": "Jeton de confirmation invalide ou expire"}
+            return {"ok": False, "error": self._confirm.refusal() or "Jeton de confirmation invalide ou expire"}
         return None
 
 def _copy_text_clipboard(text: str) -> dict:
@@ -552,7 +553,7 @@ class Api(WindowChromeMixin):
     def __init__(self) -> None:
         self._window: Any = None
         self._maximized = False
-        self._confirm = ConfirmGate(ttl_seconds=90.0)
+        self._confirm = grave_actions.gate(self)
         self.dashboard = DashboardApi(self)
         self.utilkit = UtilKitApi(self._confirm)
         self.mediakit = MediaKitApi(self._confirm)

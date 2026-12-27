@@ -54,6 +54,8 @@ next time you start the Hub. Reports that need such a writable portable copy are
   doubles the typographic quotes PowerShell accepts as string ends.
 - Actions that change or delete things need a short-lived confirmation token issued by the
   backend (`ConfirmGate` in `backend/security.py`), not only a dialog in the page.
+- Serious actions (listed in `backend/grave_actions.py`) also need a Yes in a Windows message box
+  opened by the Hub itself: the page can neither answer it nor choose its text.
 - Extraction, sorting, renaming, PDF and image writes run without administrator rights, and an
   archive that holds a link is refused.
 - Archive extraction checks every created path and removes anything outside the destination,

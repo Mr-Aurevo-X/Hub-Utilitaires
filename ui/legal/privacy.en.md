@@ -2,7 +2,7 @@ Privacy — PC Command | Utilities
 Full version: PRIVACY.md in the repository https://github.com/Mr-Aurevo-X/Hub-Utilitaires
 
 Summary
-- Mr-Aurevo-X runs no server for this app and receives no data from it.
+- Mr-Aurevo runs no server for this app and receives no data from it.
 - No telemetry, no analytics, no crash reporting, no account.
 - Any connection to the internet reveals at least your public IP address to the server contacted.
 
@@ -16,7 +16,7 @@ Network
 
 Stored on your PC
 The Hub runs as administrator, so it keeps its files in %ProgramData%\Mr-Aurevo-X\Hub-Utilitaires\Data\<your Windows account ID> ("Data"): only administrators can change it, your account can read it, other accounts get nothing.
-- %LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json: language, accent colour, update check. Shared with other Mr-Aurevo-X apps; read only. What you change in the Hub goes to Data\user-settings.json and wins.
+- %LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json: language, accent colour, update check. Shared with other Mr-Aurevo apps; read only. What you change in the Hub goes to Data\user-settings.json and wins.
 - Data\clipboard-history.json: Clip history (up to 100 texts copied while Clip is open, password-like texts excluded), cleared when the app closes unless you turn that off; clipboard-settings.json, clipboard-pins.json.
 - Data\SnipExpand\: your snippets. Live expansion is off by default; when on, keystrokes are watched locally to detect a trigger, never stored or sent.
 - Data\FocusBlock\: focus settings, sites to block, hosts.bak (copy of your hosts file).
@@ -28,4 +28,4 @@ The Hub runs as administrator, so it keeps its files in %ProgramData%\Mr-Aurevo-
 - Older versions kept these files in %LOCALAPPDATA%\Mr-Aurevo-X and %LOCALAPPDATA%\Trad-X. They are copied once into Data (without following links) and left as they were; the Hub no longer uses them.
 
 Remove everything
-Stop FocusBlock first, uninstall the app (or delete the portable folder), then delete %ProgramData%\Mr-Aurevo-X\Hub-Utilitaires with administrator rights. Old files: delete %LOCALAPPDATA%\Trad-X and the Hub's files in %LOCALAPPDATA%\Mr-Aurevo-X (the whole folder only if no other Mr-Aurevo-X app uses it).
+Stop FocusBlock first, uninstall the app (or delete the portable folder), then delete %ProgramData%\Mr-Aurevo-X\Hub-Utilitaires with administrator rights. Old files: delete %LOCALAPPDATA%\Trad-X and the Hub's files in %LOCALAPPDATA%\Mr-Aurevo-X (the whole folder only if no other Mr-Aurevo app uses it).

@@ -579,6 +579,14 @@ body {
   background: transparent;
 }
 
+/* The version in the title bar, quieter than the name. */
+.tool-titlebar .tool-title .hub-tool-version {
+  margin-left: 0.35rem;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--muted, #8b94a6);
+}
+
 /* Void Glow titlebar height (controls: SoT tool-chrome .win-controls.text) */
 body.theme-void-glow .tool-titlebar {
   height: 44px;

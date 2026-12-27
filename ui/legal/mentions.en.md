@@ -1,7 +1,7 @@
 Legal notice — PC Command | Utilities
 Product: PC Command | Utilities (repository Hub-Utilitaires)
-Publisher: Mr-Aurevo-X — https://github.com/Mr-Aurevo-X
-Copyright (C) 2026 Mr-Aurevo-X
+Publisher: Mr-Aurevo — https://github.com/Mr-Aurevo-X
+Copyright (C) 2026 Mr-Aurevo
 
 License: GNU General Public License v3 or later (GPL-3.0-or-later).
 Source code: https://github.com/Mr-Aurevo-X/Hub-Utilitaires

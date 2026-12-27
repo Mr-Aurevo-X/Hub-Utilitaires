@@ -105,11 +105,11 @@ VSVersionInfo(
   ffi=FixedFileInfo(filevers=($verTuple), prodvers=($verTuple), mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
   kids=[
     StringFileInfo([StringTable('040904B0', [
-      StringStruct('CompanyName', 'Mr-Aurevo-X'),
+      StringStruct('CompanyName', 'Mr-Aurevo'),
       StringStruct('FileDescription', 'PC Command | Utilities'),
       StringStruct('FileVersion', '$appVersion'),
       StringStruct('InternalName', 'Hub-Utilitaires'),
-      StringStruct('LegalCopyright', 'Copyright (C) 2026 Mr-Aurevo-X. GPL-3.0-or-later.'),
+      StringStruct('LegalCopyright', 'Copyright (C) 2026 Mr-Aurevo. GPL-3.0-or-later.'),
       StringStruct('OriginalFilename', '$OutName.exe'),
       StringStruct('ProductName', 'PC Command | Utilities'),
       StringStruct('ProductVersion', '$appVersion')])]),

@@ -1,7 +1,7 @@
 Mentions légales — PC Command | Utilities
 Produit : PC Command | Utilities (dépôt Hub-Utilitaires)
-Éditeur : Mr-Aurevo-X — https://github.com/Mr-Aurevo-X
-Copyright (C) 2026 Mr-Aurevo-X
+Éditeur : Mr-Aurevo — https://github.com/Mr-Aurevo-X
+Copyright (C) 2026 Mr-Aurevo
 
 Licence : GNU General Public License v3 ou ultérieure (GPL-3.0-or-later).
 Code source : https://github.com/Mr-Aurevo-X/Hub-Utilitaires

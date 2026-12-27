@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from PIL import Image, ImageGrab, ImageTk
@@ -171,6 +172,19 @@ def decode_data_url(data_url: str) -> bytes:
 def png_to_data_url(path: Path) -> str:
     b64 = base64.b64encode(path.read_bytes()).decode("ascii")
     return f"data:image/png;base64,{b64}"
+
+
+def delete_old_captures(max_age: float = 24 * 3600) -> None:
+    """Forget our temporary captures. A recent one stays: a copied image is pasted from its file."""
+    folder = Path(hub_data.temp_dir() or tempfile.gettempdir())
+    limit = time.time() - max_age
+    for prefix in ("screenshot-annotate-", "screenshot-annotated-"):
+        for path in folder.glob(f"{prefix}*.png"):
+            try:
+                if path.lstat().st_mtime < limit:
+                    path.unlink()
+            except OSError:
+                continue
 
 
 def save_png_temp(img: Image.Image, prefix: str = "screenshot-annotate-") -> Path:

@@ -121,6 +121,32 @@ def _looks_like_password(text: str) -> bool:
     return sum((has_letter, has_digit, has_special)) >= 2
 
 
+def _clipboard_is_private() -> bool:
+    """True when the program that copied asks not to be recorded, as password managers do.
+
+    Called with the clipboard open.
+    """
+    import ctypes
+
+    user32 = ctypes.WinDLL("user32")
+    kernel32 = ctypes.WinDLL("kernel32")
+    user32.RegisterClipboardFormatW.argtypes = [ctypes.c_wchar_p]
+    user32.GetClipboardData.restype = ctypes.c_void_p
+    kernel32.GlobalLock.argtypes = kernel32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+    kernel32.GlobalLock.restype = ctypes.c_void_p
+    for name in ("ExcludeClipboardContentFromMonitorProcessing", "Clipboard Viewer Ignore"):
+        if user32.IsClipboardFormatAvailable(user32.RegisterClipboardFormatW(name)):
+            return True
+    handle = user32.GetClipboardData(user32.RegisterClipboardFormatW("CanIncludeInClipboardHistory"))
+    ptr = kernel32.GlobalLock(handle) if handle else None
+    if not ptr:
+        return False
+    try:
+        return ctypes.c_uint32.from_address(ptr).value == 0
+    finally:
+        kernel32.GlobalUnlock(handle)
+
+
 def _read_clipboard_ctypes() -> str | None:
     try:
         import ctypes
@@ -131,6 +157,8 @@ def _read_clipboard_ctypes() -> str | None:
         if not user32.OpenClipboard(None):
             return None
         try:
+            if _clipboard_is_private():
+                return ""
             handle = user32.GetClipboardData(_CF_UNICODETEXT)
             if not handle:
                 return ""

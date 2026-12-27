@@ -170,6 +170,69 @@ class UserRights(unittest.TestCase):
                 self.assertTrue(res["ok"], res)
         self.assertEqual((self.dir / "out" / "sub" / "f.txt").read_text(), "f")
 
+    def test_symlink_only_where_the_user_can_write_and_the_folder_cannot_move(self) -> None:
+        inside = self.dir / "links"
+        inside.mkdir()
+
+        def made(*_a, **_k) -> None:
+            with self.assertRaises(OSError):
+                os.rename(inside, self.dir / "moved")
+
+        with unittest.mock.patch.object(link_maker.os, "symlink", side_effect=made) as sym:
+            self.assertTrue(link_maker.create_symlink(str(inside / "x"), "C:\\")["ok"])
+            sym.assert_called_once()
+            sym.reset_mock()
+            with unittest.mock.patch("builtins.open", side_effect=PermissionError("no")):
+                self.assertFalse(link_maker.create_symlink(str(inside / "y"), "C:\\")["ok"])
+            sym.assert_not_called()
+
+    def _marked_zip(self) -> Path:
+        archive = self.dir / "web.zip"
+        with zipfile.ZipFile(archive, "w") as zf:
+            zf.writestr("sub/tool.exe", b"MZ")
+        with open(f"{archive}:Zone.Identifier", "w") as fh:
+            fh.write("[ZoneTransfer]\nZoneId=3\n")
+        return archive
+
+    def _mark(self) -> str:
+        with open(f"{self.dir / 'out' / 'sub' / 'tool.exe'}:Zone.Identifier") as fh:
+            return fh.read()
+
+    @unittest.skipUnless(SEVEN, "7-Zip not installed")
+    def test_extracted_files_keep_the_web_mark(self) -> None:
+        res = self._extract(self._marked_zip())
+        self.assertTrue(res["ok"], res)
+        self.assertIn("ZoneId=3", self._mark())
+
+    @unittest.skipUnless(SEVEN, "7-Zip not installed")
+    def test_web_mark_with_a_7zip_that_does_not_know_the_option(self) -> None:
+        real = zt._run_7z
+
+        def old(args, *a, **k):
+            return (7, "", "Unknown switch") if "-snz" in args else real(args, *a, **k)
+
+        with unittest.mock.patch.object(zt, "_run_7z", side_effect=old):
+            res = self._extract(self._marked_zip())
+        self.assertTrue(res["ok"], res)
+        self.assertIn("ZoneId=3", self._mark())
+
+    def test_archive_bigger_than_the_disk_is_refused(self) -> None:
+        archive = self.dir / "bomb.zip"
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr("zeros", bytes(3_000_000))
+        free = unittest.mock.Mock(free=zt._KEEP_FREE + 1_000_000)
+        archives = [archive]
+        if SEVEN:
+            archives.append(self.dir / "bomb.7z")
+            (self.dir / "zeros").write_bytes(bytes(3_000_000))
+            subprocess.run([str(SEVEN), "a", str(archives[1]), str(self.dir / "zeros")], capture_output=True, check=True)
+        with unittest.mock.patch.object(zt.shutil, "disk_usage", return_value=free):
+            for path in archives:
+                res = self._extract(path)
+                self.assertFalse(res["ok"])
+                self.assertRegex(res["error"], "Pas assez de place|Not enough disk space")
+        self.assertEqual(list((self.dir / "out").iterdir()), [])
+
     def test_symlink_is_never_made_in_a_system_folder(self) -> None:
         from tools.linkkit.host_api import LinkKitHostApi
 

@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import io
 import json
 import shutil
@@ -89,6 +90,17 @@ class CaptureHostApi(SuiteApiMixin):
             return [py, "-3"]
         return [sys.executable]
 
+    def _forget_capture(self) -> None:
+        """Delete the last raw capture: the page has its own copy."""
+        if self._last_capture is not None:
+            with contextlib.suppress(OSError):
+                self._last_capture.unlink()
+            self._last_capture = None
+
+    def _on_closing(self) -> None:
+        self._forget_capture()
+        mod_annotate.delete_old_captures()
+
     def _publish_capture(self, src: Path) -> dict:
         """Build the in-hub result: always includes a thumbnail data_url for immediate display."""
         from PIL import Image
@@ -108,6 +120,7 @@ class CaptureHostApi(SuiteApiMixin):
         except Exception as exc:
             return {"ok": False, "error": f"Lecture capture impossible: {exc}"}
 
+        self._forget_capture()
         self._last_capture = src
         return {
             "ok": True,

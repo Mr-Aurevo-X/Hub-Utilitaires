@@ -4,7 +4,12 @@
 """LinkMaker logic — create .lnk, junction, symlink."""
 from __future__ import annotations
 
+import ctypes
+import msvcrt
 import os
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import unelevated
@@ -74,6 +79,29 @@ def create_junction(link_path: str, target: str) -> dict:
         return {"ok": False, "error": str(exc) or "Échec"}
 
 
+@contextmanager
+def _users_folder(folder: Path) -> Iterator[Path]:
+    """The real path of a folder where the user, without admin rights, can create files.
+
+    The file created there stays open: until the end nobody can move this folder, or one above
+    it, nor turn it into a link to another place.
+    """
+    probe = folder / f".linkkit-{uuid.uuid4().hex}.tmp"
+    with unelevated.as_user():
+        fh = open(probe, "xb")  # noqa: SIM115 - closed below
+    try:
+        get_path = ctypes.WinDLL("kernel32", use_last_error=True).GetFinalPathNameByHandleW
+        get_path.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint32, ctypes.c_uint32]
+        buf = ctypes.create_unicode_buffer(32768)
+        if not get_path(msvcrt.get_osfhandle(fh.fileno()), buf, len(buf), 0):
+            raise ctypes.WinError(ctypes.get_last_error())
+        yield Path(buf.value).parent
+    finally:
+        fh.close()
+        with unelevated.as_user():
+            probe.unlink(missing_ok=True)
+
+
 def create_symlink(link_path: str, target: str, is_dir: bool = False) -> dict:
     try:
         link = Path((link_path or "").strip())
@@ -82,7 +110,10 @@ def create_symlink(link_path: str, target: str, is_dir: bool = False) -> dict:
             return {"ok": False, "error": "Chemins requis"}
         if link.exists():
             return {"ok": False, "error": "Le chemin lien existe déjà"}
-        os.symlink(str(tgt), str(link), target_is_directory=bool(is_dir))
+        # Windows keeps symbolic links for administrators (except in developer mode), so the
+        # rights stay for this one call, but only in a folder the user can write to anyway.
+        with _users_folder(link.parent) as folder:
+            os.symlink(str(tgt), str(folder / link.name), target_is_directory=bool(is_dir))
         return {"ok": True, "path": str(link), "kind": "symlink"}
     except Exception as exc:
         return {"ok": False, "error": str(exc) or "Échec — admin souvent requis"}

@@ -39,8 +39,13 @@ class LinkMakerTests(unittest.TestCase):
                 unittest.mock.patch.object(link_maker.unelevated, "run") as run:
             link = str(Path(d) / "l&k|^%x")
             res = link_maker.create_symlink(link, "C:\\t&arget", True)
+            left = list(Path(d).iterdir())
+            real = Path(d).resolve()
         self.assertEqual(res, {"ok": True, "path": link, "kind": "symlink"})
-        sym.assert_called_once_with("C:\\t&arget", link, target_is_directory=True)
+        (target, made), options = sym.call_args
+        self.assertEqual((target, options), ("C:\\t&arget", {"target_is_directory": True}))
+        self.assertEqual(made.removeprefix("\\\\?\\"), str(real / "l&k|^%x"))
+        self.assertEqual(left, [])  # the file that held the folder is gone
         run.assert_not_called()
 
     def test_symlink_error_dict(self) -> None:

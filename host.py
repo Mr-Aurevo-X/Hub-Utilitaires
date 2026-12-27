@@ -175,6 +175,7 @@ def main() -> None:
     webview.start(private_mode=True)
     # Honour the Clip "clear history on exit" setting (on by default).
     api.utilkit.clipboard._on_closing()
+    api.mediakit.capture._on_closing()
 
 
 if __name__ == "__main__":

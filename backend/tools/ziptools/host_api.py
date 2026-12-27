@@ -98,8 +98,10 @@ def _zip_unsafe_members(archive: Path) -> str | None:
 _LINK_LINE = re.compile(r"(?:Symbolic Link|Hard Link) = \S|(?:Mode|Attributes) = (?:.* )?l[r-][w-]|Attributes = [A-Z]*L")
 
 
-def _list_7z_members(archive: Path) -> tuple[list[str], str | None] | None:
-    """Member names via `7z l -slt`, and the first one that is a link. None if listing fails."""
+def _list_7z_members(archive: Path) -> tuple[list[str], str | None, int] | None:
+    """Member names via `7z l -slt`, the first one that is a link, and the announced size.
+
+    None if listing fails."""
     rc, out, _err = _run_7z(["l", "-slt", str(archive)])
     if rc != 0 or not out:
         return None
@@ -109,7 +111,10 @@ def _list_7z_members(archive: Path) -> tuple[list[str], str | None] | None:
         arch_names = {str(archive)}
     names: list[str] = []
     link: str | None = None
+    size = 0
     for line in out.splitlines():
+        if names and line.startswith("Size = ") and line[7:].strip().isdigit():
+            size += int(line[7:])
         if link is None and names and _LINK_LINE.match(line):
             link = names[-1]
         if not line.startswith("Path = "):
@@ -121,7 +126,59 @@ def _list_7z_members(archive: Path) -> tuple[list[str], str | None] | None:
         if len(name) >= 2 and name[1] == ":" and Path(name).name == archive.name:
             continue
         names.append(name)
-    return names, link
+    return names, link, size
+
+
+_KEEP_FREE = 512 * 1024 * 1024
+
+
+def _too_big(dest: Path, size: int) -> dict | None:
+    """Refusal when the files announced by the archive would fill the disk (archive bomb)."""
+    if size <= max(0, shutil.disk_usage(dest).free - _KEEP_FREE):
+        return None
+    gb = f"{size / 1024**3:.1f}"
+    msg = (
+        f"Pas assez de place : l'archive annonce {gb} Go une fois extraite."
+        if resolve_suite_language() == "fr"
+        else f"Not enough disk space: the archive announces {gb} GB once extracted."
+    )
+    return {"ok": False, "error": msg}
+
+
+def _web_mark(archive: Path) -> bytes:
+    """The "downloaded from the Internet" mark Windows put on the archive, or nothing."""
+    try:
+        with open(f"{archive}:Zone.Identifier", "rb") as fh:
+            return fh.read(4096)
+    except OSError:
+        return b""
+
+
+def _copy_web_mark(archive: Path, dest: Path, names: list[str]) -> None:
+    """Mark the extracted files like the archive, so Windows still warns before opening them."""
+    mark = _web_mark(archive)
+    if not mark:
+        return
+    with unelevated.as_user():
+        for name in names:
+            path = dest / name
+            try:
+                if path.is_file() and not path.is_symlink():
+                    with open(f"{path}:Zone.Identifier", "wb") as fh:
+                        fh.write(mark)
+            except OSError:  # a disk without marks (exFAT), a read-only file
+                continue
+
+
+def _extract_7z(archive: Path, dest: Path, names: list[str]) -> tuple[int, str, str]:
+    """`7z x` that passes the web mark on (-snz). 7-Zip before 22.00 does not know -snz."""
+    args = ["x", "-y", f"-o{dest}", str(archive)]
+    rc, out, err = _run_7z([args[0], "-snz", *args[1:]])
+    if rc == 7:  # command line refused, nothing extracted
+        rc, out, err = _run_7z(args)
+        if rc == 0:
+            _copy_web_mark(archive, dest, names)
+    return rc, out, err
 
 
 def _delete_escaped_paths(dest: Path, created: list[Path]) -> None:
@@ -365,9 +422,15 @@ class ZipToolsHostApi(ConfirmGateMixin, SuiteApiMixin):
                         "ok": False,
                         "error": f"Unsafe archive member rejected: {bad}",
                     }
+                with zipfile.ZipFile(ap, "r") as zf:
+                    infos = zf.infolist()
+                refused = _too_big(dest, sum(i.file_size for i in infos))
+                if refused:
+                    return refused
+                names = [i.filename for i in infos if not i.is_dir()]
                 # Prefer 7z argv (no PowerShell -Command); Expand-Archive as fallback
                 if find_7z() is not None:
-                    rc, out, err = _run_7z(["x", "-y", f"-o{dest}", str(ap)])
+                    rc, out, err = _extract_7z(ap, dest, names)
                     if rc != 0:
                         return {"ok": False, "error": err or out or f"7z exit {rc}"}
                 else:
@@ -378,6 +441,7 @@ Expand-Archive -LiteralPath '{ps_escape(ap)}' -DestinationPath '{ps_escape(dest)
                     rc, out, err = _run_ps(script)
                     if rc != 0:
                         return {"ok": False, "error": err or out or f"Expand-Archive exit {rc}"}
+                    _copy_web_mark(ap, dest, names)
                 return _finish_extract(dest, "zip", existing)
 
             # RAR / 7z / TAR (+ compressed tar) need 7-Zip
@@ -408,12 +472,15 @@ Expand-Archive -LiteralPath '{ps_escape(ap)}' -DestinationPath '{ps_escape(dest)
             listed = _list_7z_members(ap)
             if listed is None:
                 return {"ok": False, "error": "7z: archive not readable"}
-            names, bad = listed
+            names, bad, size = listed
             bad = next((n for n in names if not member_path_safe(n)), bad)
             if bad is not None:
                 return {"ok": False, "error": f"Unsafe archive member rejected: {bad}"}
+            refused = _too_big(dest, size)
+            if refused:
+                return refused
 
-            rc, out, err = _run_7z(["x", "-y", f"-o{dest}", str(ap)])
+            rc, out, err = _extract_7z(ap, dest, names)
             if rc != 0:
                 return {"ok": False, "error": err or out or f"7z exit {rc}"}
             return _finish_extract(dest, suffix.lstrip("."), existing)

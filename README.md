@@ -2,7 +2,7 @@
 
 One admin window for everyday Windows utilities: text and JSON tools, clipboard history, passwords, translation, PDF, archives, batch renaming, shortcuts, screen capture and image batches, with a read-only Home page.
 
-[![Latest release](https://img.shields.io/github/v/release/Mr-Aurevo-X/Hub-Utilitaires?style=flat-square&label=&color=e53935)](https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/MrAurevo/Hub-Utilitaires?style=flat-square&label=&color=e53935)](https://github.com/MrAurevo/Hub-Utilitaires/releases/latest)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue?style=flat-square)](LICENSE)
 ![Platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-informational?style=flat-square)
 
@@ -45,7 +45,7 @@ The Hub runs as administrator: Windows asks for permission when it starts.
 
 ## Download
 
-Get the latest version from [Releases](https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases/latest):
+Get the latest version from [Releases](https://github.com/MrAurevo/Hub-Utilitaires/releases/latest):
 
 - **`Hub-Utilitaires-Setup-<version>.exe`**: the installer, **recommended**. It installs into `C:\Program Files\Hub-Utilitaires\` (administrator rights) and adds a Start menu shortcut. Uninstall it from Windows Settings › Apps. To update, run the newer installer; your settings are kept. If an older version sits in another folder, the installer asks you to uninstall it first.
 
@@ -98,7 +98,7 @@ Build:
 
 ## Support the project
 
-If the Hub saves you time, you can support the author: https://github.com/Mr-Aurevo-X#user-content-support. Donations are voluntary, not a license fee, and buy no support, update or right; see [TERMS.md](TERMS.md).
+If the Hub saves you time, you can support the author: https://mraurevo.com/#support. Donations are voluntary, not a license fee, and buy no support, update or right; see [TERMS.md](TERMS.md).
 
 ## Security
 
@@ -122,4 +122,4 @@ PC Command | Utilities is provided as is, without warranty of any kind.
 
 ---
 
-https://mr-aurevo-x.github.io
+https://mraurevo.com

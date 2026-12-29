@@ -1,5 +1,15 @@
 # Changelog — PC Command | Utilities
 
+## 2.1.7
+
+- **ImgBatch no longer overwrites your images.** When a file with the same name already exists, the new image gets another
+  name, for example "photo (2).jpg", and the final message says so.
+- FocusBlock: the work / break countdown is back, with start, pause, reset and a message at the end.
+- About shows the current name, "PC Command | Utilities", and the project's new address, github.com/MrAurevo/Hub-Utilitaires.
+- About: the Copy, legal text and Close buttons have their normal look again.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.6
 
 - Security: blocking or unblocking sites and deleting a shortcut now also ask for a Yes in a Windows message box.

@@ -359,7 +359,10 @@ async function renderImgBatch(body, setStatus) {
       const failed = (res?.results || []).find((r) => !r.ok);
       if (!res?.ok) setStatus(t("commonError", { err: res?.error || "?" }), "error");
       else if (failed) setStatus(t("mkIbProcessedSome", { n: res.ok_count, total: res.total, err: trBackend(failed.error) }), "error");
-      else setStatus(t("mkIbProcessed", { n: res.ok_count }), "ok");
+      else {
+        const renamed = res.results.filter((r) => r.renamed).length;
+        setStatus(renamed ? t("mkIbProcessedRenamed", { n: res.ok_count, r: renamed }) : t("mkIbProcessed", { n: res.ok_count }), "ok");
+      }
     } catch (e) { setStatus(String(e), "error"); }
   });
 }

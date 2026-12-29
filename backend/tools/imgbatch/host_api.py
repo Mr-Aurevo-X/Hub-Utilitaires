@@ -97,6 +97,7 @@ class ImgBatchHostApi(SuiteApiMixin):
                         continue
                     try:
                         img = Image.open(src, formats=_IMG_FORMATS)
+                        img.load()  # reads the pixels now, so the original is not left open
                         # Convert palette/transparency modes for JPEG compatibility
                         if img.mode in ("P", "RGBA", "LA") and fmt == "jpg":
                             img = img.convert("RGBA")
@@ -133,9 +134,6 @@ class ImgBatchHostApi(SuiteApiMixin):
                             ext = src.suffix.lower()
                             save_fmt = "PNG"
 
-                        out_name = src.stem + ext
-                        out_file = out / out_name
-
                         save_kwargs: dict = {}
                         if save_fmt == "JPEG":
                             save_kwargs["quality"] = quality
@@ -145,9 +143,7 @@ class ImgBatchHostApi(SuiteApiMixin):
                         elif save_fmt == "PNG":
                             save_kwargs["optimize"] = True
 
-                        if strip_exif:
-                            img.save(out_file, format=save_fmt, **save_kwargs)
-                        else:
+                        if not strip_exif:
                             exif_bytes = None
                             try:
                                 exif_bytes = img.info.get("exif")
@@ -155,9 +151,12 @@ class ImgBatchHostApi(SuiteApiMixin):
                                 pass
                             if exif_bytes and save_fmt in ("JPEG", "WEBP"):
                                 save_kwargs["exif"] = exif_bytes
-                            img.save(out_file, format=save_fmt, **save_kwargs)
 
-                        results.append({"path": str(src), "out": str(out_file), "ok": True, "error": ""})
+                        out_file = _save_new(img, out, src.stem, ext, save_fmt, save_kwargs)
+                        results.append({
+                            "path": str(src), "out": str(out_file), "ok": True, "error": "",
+                            "renamed": out_file.name != src.stem + ext,
+                        })
                     except Exception as e:
                         results.append({"path": str(src), "out": "", "ok": False, "error": str(e)})
 
@@ -175,6 +174,28 @@ class ImgBatchHostApi(SuiteApiMixin):
             return {"ok": True}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
+
+
+def _save_new(img: Any, folder: Path, stem: str, ext: str, fmt: str, options: dict) -> Path:
+    """Save under a name that is still free: "photo.jpg", then "photo (2).jpg"...
+
+    The output folder may be the one of the originals: an existing file is never overwritten.
+    """
+    n = 1
+    while True:
+        target = folder / (f"{stem}{ext}" if n == 1 else f"{stem} ({n}){ext}")
+        try:
+            stream = open(target, "x+b")  # refuses an existing file
+            break
+        except FileExistsError:
+            n += 1
+    try:
+        with stream:
+            img.save(stream, format=fmt, **options)
+    except Exception:
+        target.unlink(missing_ok=True)  # the incomplete file created above
+        raise
+    return target
 
 
 def _ext_to_pillow_fmt(ext: str) -> str:

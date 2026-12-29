@@ -50,6 +50,44 @@ class ImageFormats(unittest.TestCase):
             res = imgbatch.ImgBatchHostApi().process_batch(files, str(Path(d) / "out"), {"format": "keep"})
             self.assertEqual([r["ok"] for r in res["results"]], [True] * 6, res)
 
+    def test_an_existing_file_is_never_overwritten(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            jpg, png = folder / "photo.jpg", folder / "photo.png"
+            Image.new("RGB", (40, 40), "red").save(jpg)
+            Image.new("RGB", (40, 40), "blue").save(png)
+            before = {p: p.read_bytes() for p in (jpg, png)}
+            run = imgbatch.ImgBatchHostApi().process_batch
+            # Same folder and format, then a conversion that lands on the name of another original.
+            same = run([str(jpg), str(png)], d, {"format": "keep", "max_width": 10})["results"]
+            other = run([str(png)], d, {"format": "jpg"})["results"]
+            self.assertEqual({p: p.read_bytes() for p in before}, before)
+            self.assertEqual([Path(r["out"]).name for r in same + other],
+                             ["photo (2).jpg", "photo (2).png", "photo (3).jpg"])
+            self.assertTrue(all(r["ok"] and r["renamed"] for r in same + other))
+            with Image.open(same[0]["out"]) as img:
+                self.assertEqual(img.size, (10, 10))
+
+    def test_two_images_of_the_same_name_both_come_out(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            files = []
+            for sub in ("a", "b"):
+                (Path(d) / sub).mkdir()
+                files.append(str(Path(d) / sub / "photo.png"))
+                Image.new("RGB", (8, 8), "red").save(files[-1])
+            res = imgbatch.ImgBatchHostApi().process_batch(files, str(Path(d) / "out"), {"format": "webp"})
+            self.assertEqual([r["renamed"] for r in res["results"]], [False, True], res)
+            self.assertEqual(len(list((Path(d) / "out").iterdir())), 2)
+
+    def test_a_failed_save_leaves_no_file(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d) / "photo.png"
+            Image.new("RGB", (8, 8), "red").save(src)
+            with unittest.mock.patch.object(Image.Image, "save", side_effect=OSError("disk full")):
+                res = imgbatch.ImgBatchHostApi().process_batch([str(src)], str(Path(d) / "out"), {"format": "png"})
+            self.assertFalse(res["results"][0]["ok"])
+            self.assertEqual(list((Path(d) / "out").iterdir()), [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,6 @@
 # Privacy — PC Command | Utilities
 
-This page describes exactly what PC Command | Utilities (repository `Mr-Aurevo-X/Hub-Utilitaires`)
+This page describes exactly what PC Command | Utilities (repository `MrAurevo/Hub-Utilitaires`)
 sends over the network, what it stores on your PC, and how to remove it.
 
 ## Summary
@@ -17,7 +17,7 @@ sends over the network, what it stores on your PC, and how to remove it.
 
 | When | Host | What is sent | How to turn it off |
 |------|------|--------------|--------------------|
-| Each time the app starts | `api.github.com` | A request for the latest release of `Mr-Aurevo-X/Hub-Utilitaires`, with a User-Agent that names the app and its version. Nothing is downloaded: if a newer version exists, a banner offers to open the release page in your browser. | About → untick the update check, or set `"checkGithubUpdates": false` in `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json`. |
+| Each time the app starts | `api.github.com` | A request for the latest release of `MrAurevo/Hub-Utilitaires`, with a User-Agent that names the app and its version. Nothing is downloaded: if a newer version exists, a banner offers to open the release page in your browser. | About → untick the update check, or set `"checkGithubUpdates": false` in `%LOCALAPPDATA%\Mr-Aurevo-X\user-settings.json`. |
 
 ### Made only when you start them
 
@@ -101,5 +101,5 @@ marked block that is removed when you stop it), the desktop wallpaper, moved or 
 
 ## Contact
 
-Questions: open an issue on <https://github.com/Mr-Aurevo-X/Hub-Utilitaires/issues>. Security
+Questions: open an issue on <https://github.com/MrAurevo/Hub-Utilitaires/issues>. Security
 problems: see [SECURITY.md](SECURITY.md).

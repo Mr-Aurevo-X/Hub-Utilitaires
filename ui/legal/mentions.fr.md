@@ -4,7 +4,7 @@ Produit : PC Command | Utilities (dépôt Hub-Utilitaires)
 Copyright (C) 2026 Mr-Aurevo
 
 Licence : GNU General Public License v3 ou ultérieure (GPL-3.0-or-later).
-Code source : https://github.com/Mr-Aurevo-X/Hub-Utilitaires
+Code source : https://github.com/MrAurevo/Hub-Utilitaires
 Les versions sont hébergées par GitHub (GitHub, Inc.).
 
 Fourni tel quel, sans garantie. Pas de mise à jour automatique ni d'engagement sur de futures versions.

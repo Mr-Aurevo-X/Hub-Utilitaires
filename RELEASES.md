@@ -2,7 +2,7 @@
 
 PC Command | Utilities ships through the GitHub Releases of this repository:
 
-**https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases**
+**https://github.com/MrAurevo/Hub-Utilitaires/releases**
 
 Each release carries:
 

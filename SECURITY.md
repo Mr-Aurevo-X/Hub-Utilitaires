@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release on <https://github.com/Mr-Aurevo-X/Hub-Utilitaires/releases/latest>
+Only the latest release on <https://github.com/MrAurevo/Hub-Utilitaires/releases/latest>
 receives security fixes. Please check that a problem still exists there before reporting it.
 
 ## Reporting a vulnerability
@@ -10,7 +10,7 @@ receives security fixes. Please check that a problem still exists there before r
 Please report security problems **privately**, never in a public issue, pull request or Discord
 message:
 
-1. Open <https://github.com/Mr-Aurevo-X/Hub-Utilitaires/security/advisories/new>
+1. Open <https://github.com/MrAurevo/Hub-Utilitaires/security/advisories/new>
    (repository → **Security** tab → **Report a vulnerability**).
 2. Describe the problem, the app version, your Windows version and the steps to reproduce.
    A proof of concept helps, but please do not include other people's data.

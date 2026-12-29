@@ -1,5 +1,5 @@
 Privacy — PC Command | Utilities
-Full version: PRIVACY.md in the repository https://github.com/Mr-Aurevo-X/Hub-Utilitaires
+Full version: PRIVACY.md in the repository https://github.com/MrAurevo/Hub-Utilitaires
 
 Summary
 - Mr-Aurevo runs no server for this app and receives no data from it.
@@ -7,7 +7,7 @@ Summary
 - Any connection to the internet reveals at least your public IP address to the server contacted.
 
 Network
-- api.github.com, at each start: asks for the latest release of Mr-Aurevo-X/Hub-Utilitaires. Nothing is downloaded. Turn it off in About.
+- api.github.com, at each start: asks for the latest release of MrAurevo/Hub-Utilitaires. Nothing is downloaded. Turn it off in About.
 - Trad-X, only if you entered your own API key and start a translation: the text you translate, the languages, your key and your IP address go to the service you chose (api-free.deepl.com, api.deepl.com or translation.googleapis.com). That service's terms apply to what it receives. Without a key, Trad-X is off and sends nothing.
 - No other tool uses the network.
 - Opened in your browser only when you click: github.com (release page), discord.com (contact). Crypto addresses are only copied to the clipboard.

@@ -1,10 +1,10 @@
 Conditions d'utilisation — PC Command | Utilities
-Éditeur : Mr-Aurevo · Dépôt : https://github.com/Mr-Aurevo-X/Hub-Utilitaires
+Éditeur : Mr-Aurevo · Dépôt : https://github.com/MrAurevo/Hub-Utilitaires
 (Traduction : seule la licence GPL en anglais fait foi.)
 
 1. Licence
 PC Command | Utilities est un logiciel libre sous licence publique générale GNU, version 3 ou (à ton choix) toute version ultérieure (GPL-3.0-or-later). Tu peux l'utiliser pour tout usage, l'étudier, le modifier et le redistribuer, modifié ou non, selon cette licence. Ces conditions ne limitent pas ces droits.
-Code source : https://github.com/Mr-Aurevo-X/Hub-Utilitaires
+Code source : https://github.com/MrAurevo/Hub-Utilitaires
 Les versions publiées avant la 2.1.0 restent sous leur licence d'origine (PolyForm Noncommercial 1.0.0).
 Les noms « Mr-Aurevo » et « PC Command » et les icônes relèvent de TRADEMARK.md.
 

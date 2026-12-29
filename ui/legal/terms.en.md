@@ -1,9 +1,9 @@
 Terms of use — PC Command | Utilities
-Publisher: Mr-Aurevo · Repository: https://github.com/Mr-Aurevo-X/Hub-Utilitaires
+Publisher: Mr-Aurevo · Repository: https://github.com/MrAurevo/Hub-Utilitaires
 
 1. License
 PC Command | Utilities is free software under the GNU General Public License, version 3 or (at your option) any later version (GPL-3.0-or-later). You may use it for any purpose, study and change it, and share it, changed or not, under that license. These terms do not limit those rights.
-Source code: https://github.com/Mr-Aurevo-X/Hub-Utilitaires
+Source code: https://github.com/MrAurevo/Hub-Utilitaires
 Releases published before version 2.1.0 remain under their original license (PolyForm Noncommercial 1.0.0).
 The names "Mr-Aurevo" and "PC Command" and the icons are covered by TRADEMARK.md.
 

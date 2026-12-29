@@ -9,7 +9,7 @@
   "source": "dist/Launch-Hub-Utilitaires",
   "icon": "brand-icon.ico",
   "privileges": "admin",
-  "url": "https://github.com/Mr-Aurevo-X/Hub-Utilitaires",
+  "url": "https://github.com/MrAurevo/Hub-Utilitaires",
   "licenseFile": "LICENSE",
   "extraFiles": [
     "LICENSE",

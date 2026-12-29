@@ -21,7 +21,7 @@ One admin window for everyday Windows utilities: text and JSON tools, clipboard 
   - **ClipBoard**: clipboard history and reusable snippets.
   - **PassGen**: passwords, passphrases, PINs and hex keys, with a strength estimate. Generated on your PC.
   - **HotkeyList**: Windows keyboard shortcuts.
-  - **FocusBlock**: blocks distracting sites through the Windows `hosts` file, and unblocks them.
+  - **FocusBlock**: blocks distracting sites through the Windows `hosts` file, and unblocks them. A separate work / break countdown runs on screen; it does not turn blocking on or off.
   - **LinkKit**: shortcuts, junctions and symbolic links; finds and removes broken shortcuts.
   - **Trad-X**: text translation with your own DeepL or Google Cloud Translation API key; off without a key (see [Privacy](#privacy)).
   - **PdfKit**: merge, split and compress PDF files.

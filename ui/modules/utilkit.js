@@ -9,6 +9,7 @@
  */
 import { mountModuleShell, waitNs, esc, apiNs } from "./_in_hub.js";
 import { t, trBackend, locale } from "../i18n.js";
+import { createFocusTimer, formatTime } from "./focus_timer.js";
 
 const SEGMENTS = [
   { id: "textlab",   label: "TextLab" },
@@ -553,11 +554,81 @@ async function renderHotkeyList(body, setStatus) {
   await load();
 }
 
+/* Kept out of the page: the countdown goes on while another tool is shown. */
+const focusTimer = createFocusTimer();
+let _fbTick = null;
+const FB_RING = 2 * Math.PI * 52;
+
+function _stopFocusTick() {
+  clearInterval(_fbTick);
+  _fbTick = null;
+}
+
+function mountFocusTimer(body) {
+  const $ = (id) => body.querySelector(id);
+  const labels = { idle: t("ukFbTimerIdle"), running: t("ukFbTimerRunning"), paused: t("ukFbTimerPaused"), done: t("ukFbTimerDone") };
+
+  function paint() {
+    const s = focusTimer.state();
+    const isBreak = s.mode === "break";
+    $("#fbTime").textContent = formatTime(s.secondsLeft);
+    $("#fbRing").style.strokeDashoffset = String(FB_RING * (1 - s.ratio));
+    $("#fbRing").style.stroke = isBreak ? "var(--ok,#3dd68c)" : "var(--accent)";
+    $("#fbTimerState").textContent = labels[s.phase];
+    $("#fbStart").textContent = s.phase === "running" ? t("ukFbTimerPause") : t("ukFbTimerStart");
+    for (const [id, on] of [["#fbTabWork", !isBreak], ["#fbTabBreak", isBreak]]) {
+      $(id).classList.toggle("is-active", on);
+      $(id).setAttribute("aria-pressed", String(on));
+    }
+    if (s.phase !== "running") _stopFocusTick();
+    else if (!_fbTick) _fbTick = setInterval(paint, 250);
+  }
+
+  function showMinutes() {
+    const { minutes } = focusTimer.state();
+    $("#fbWork").value = minutes.work;
+    $("#fbBreak").value = minutes.break;
+    paint();
+  }
+
+  const on = (id, event, fn) => $(id).addEventListener(event, fn);
+  on("#fbTabWork", "click", () => { focusTimer.setMode("work"); paint(); });
+  on("#fbTabBreak", "click", () => { focusTimer.setMode("break"); paint(); });
+  on("#fbStart", "click", () => { focusTimer.startPause(); paint(); });
+  on("#fbReset", "click", () => { focusTimer.reset(); paint(); });
+  on("#fbWork", "change", (e) => { focusTimer.setMinutes("work", e.target.value); showMinutes(); });
+  on("#fbBreak", "change", (e) => { focusTimer.setMinutes("break", e.target.value); showMinutes(); });
+
+  _stopFocusTick();
+  showMinutes();
+  return showMinutes;
+}
+
 async function renderFocusBlock(body, setStatus) {
   body.innerHTML = `
     <div class="card-grid" style="margin-bottom:10px;" id="fbCards">
       <div class="card hub-skel" style="height:80px;"></div>
       <div class="card hub-skel" style="height:80px;"></div>
+    </div>
+    <div class="panel" style="margin-bottom:8px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
+      <div style="position:relative;width:120px;height:120px;flex:none;">
+        <svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true" style="transform:rotate(-90deg);">
+          <circle cx="60" cy="60" r="52" fill="none" stroke-width="7" style="stroke:var(--border);"/>
+          <circle id="fbRing" cx="60" cy="60" r="52" fill="none" stroke-width="7" stroke-dasharray="${FB_RING}"/>
+        </svg>
+        <div id="fbTime" role="timer" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:600;font-variant-numeric:tabular-nums;"></div>
+      </div>
+      <div style="display:grid;gap:10px;justify-items:start;">
+        <div style="display:flex;gap:4px;">
+          <button type="button" class="hub-seg-btn" id="fbTabWork">${esc(t("ukFbTimerWork"))}</button>
+          <button type="button" class="hub-seg-btn" id="fbTabBreak">${esc(t("ukFbTimerBreak"))}</button>
+        </div>
+        <span id="fbTimerState" class="meta" role="status"></span>
+        <div class="toolbar-row">
+          <button type="button" class="btn accent" id="fbStart"></button>
+          <button type="button" class="btn" id="fbReset">${esc(t("ukFbTimerReset"))}</button>
+        </div>
+      </div>
     </div>
     <div class="panel" style="margin-bottom:8px;">
       <div style="font-size:0.88rem;font-weight:600;margin-bottom:8px;">${esc(t("ukFbConfig"))}</div>
@@ -573,6 +644,8 @@ async function renderFocusBlock(body, setStatus) {
       <button class="btn accent" id="fbEnable">▶ ${esc(t("ukFbEnable"))}</button>
       <button class="btn danger" id="fbDisable">■ ${esc(t("ukFbDisable"))}</button>
     </div>`;
+
+  const showMinutes = mountFocusTimer(body);
 
   async function loadStatus() {
     const api = apiNs("utilkit.focusblock");
@@ -592,8 +665,8 @@ async function renderFocusBlock(body, setStatus) {
         </div>`;
       if (cfg?.ok && cfg.config) {
         const c = cfg.config;
-        body.querySelector("#fbWork").value = c.workMin ?? 25;
-        body.querySelector("#fbBreak").value = c.breakMin ?? 5;
+        focusTimer.loadSaved(c.workMin, c.breakMin);
+        showMinutes();
         body.querySelector("#fbDomains").value = (c.domains || []).join("\n");
       }
     } catch (_) {}
@@ -1550,6 +1623,7 @@ export async function mount(root) {
     fill: false,
     onSegment: async (id, b) => {
       _stopClipBoardPoll();
+      _stopFocusTick();
       b.innerHTML = "";
       setStatus("");
       if (id === "textlab")   await renderTextLab(b, setStatus);

@@ -1,5 +1,15 @@
 # Changelog — PC Command | Utilities
 
+## 2.1.8
+
+- **ZipTools no longer loses the archive you already have.** Before, the old archive was deleted first: without 7-Zip, or
+  if the creation failed, it was lost. The new archive is now built under a temporary name and replaces the old one only
+  once it is complete. This version cannot bring back an archive already lost.
+- ZipTools: a new archive no longer includes itself. When the app has to add ".zip" to the name you typed, it no longer
+  replaces an archive you did not pick.
+
+Windows builds are not code-signed; SmartScreen may warn. Each asset is listed with its SHA-256 in `SHA256SUMS.txt`.
+
 ## 2.1.7
 
 - **ImgBatch no longer overwrites your images.** When a file with the same name already exists, the new image gets another

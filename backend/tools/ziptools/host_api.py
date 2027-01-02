@@ -16,7 +16,9 @@ from tools._suite_api import ConfirmGateMixin, SuiteApiMixin, reject_system_path
 from tools._pwsh import ps_escape  # noqa: E402
 from suite_launch import resolve_suite_language  # noqa: E402
 
+import contextlib
 import os
+import secrets
 import shutil
 import re
 import sys
@@ -260,6 +262,31 @@ def _archive_suffix(path: Path) -> str:
     return path.suffix.lower()
 
 
+def _write_zip(target: Path, folder: Path, replaced: Path) -> None:
+    """The folder as a .zip, like shutil.make_archive, without `target` nor the archive it replaces."""
+    with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        # By identity, not by name: a junction of the folder can lead back to the archive.
+        skip = {(s.st_dev, s.st_ino) for s in (p.stat() for p in (target, replaced) if p.is_file())}
+        for dirpath, dirnames, filenames in os.walk(folder):
+            rel = os.path.relpath(dirpath, folder)
+            for name in sorted(dirnames):
+                zf.write(os.path.join(dirpath, name), os.path.normpath(os.path.join(rel, name)))
+            for name in filenames:
+                path = os.path.join(dirpath, name)
+                if os.path.isfile(path):
+                    info = os.stat(path)
+                    if (info.st_dev, info.st_ino) not in skip:
+                        zf.write(path, os.path.normpath(os.path.join(rel, name)))
+
+
+def _relative_to(path: Path, folder: Path) -> str | None:
+    """`path` from `folder` when it is inside it, else None."""
+    try:
+        return str(path.resolve().relative_to(folder.resolve()))
+    except (OSError, ValueError):
+        return None
+
+
 class ZipToolsHostApi(ConfirmGateMixin, SuiteApiMixin):
     _APP_NAME = "ZipTools"
     _ACTIONS = ("create_archive", "extract_archive")
@@ -371,25 +398,47 @@ class ZipToolsHostApi(ConfirmGateMixin, SuiteApiMixin):
                 )
                 return {"ok": False, "error": msg}
             if ext not in CREATE_EXTS:
-                ap = ap.with_suffix(".zip")
+                # The extension is added, never swapped: "backup.v2" must not replace "backup.zip".
+                ap = ap.with_name(ap.name + ".zip")
                 ext = ".zip"
-            with unelevated.as_user():
-                ap.parent.mkdir(parents=True, exist_ok=True)
                 if ap.exists():
-                    ap.unlink()
-                if ext == ".zip":
-                    archive = shutil.make_archive(str(ap.with_suffix("")), "zip", root_dir=str(fp))
-
-            if ext == ".zip":
-                return {"ok": True, "archivePath": archive, "format": "zip", "bytes": Path(archive).stat().st_size}
-
-            if find_7z() is None:
+                    msg = (
+                        f"{ap.name} existe déjà. Choisissez ce fichier pour le remplacer, ou un autre nom."
+                        if resolve_suite_language() == "fr"
+                        else f"{ap.name} already exists. Pick that file to replace it, or choose another name."
+                    )
+                    return {"ok": False, "error": msg}
+            if ext == ".7z" and find_7z() is None:
                 return {"ok": False, "error": _seven_zip_missing_msg(), "needs7z": True}
-            # 7z a -t7z archive.7z .\folder\*
-            rc, out, err = _run_7z(["a", "-t7z", "-y", str(ap), str(fp / "*")])
-            if rc != 0 or not ap.is_file():
-                return {"ok": False, "error": err or out or f"7z exit {rc}"}
-            return {"ok": True, "archivePath": str(ap), "format": "7z", "bytes": ap.stat().st_size}
+
+            # Built next to the archive under a temporary name: the one already there is only
+            # replaced once the new one is complete.
+            tmp = ap.parent / f".pcc-{secrets.token_hex(8)}.tmp"
+            try:
+                with unelevated.as_user():
+                    ap.parent.mkdir(parents=True, exist_ok=True)
+                    if ext == ".zip":
+                        _write_zip(tmp, fp, ap)
+                if ext == ".7z":
+                    # 7z a -t7z tmp .\folder\*, leaving out the archive itself if it is in there.
+                    own = [f"-x!{rel}" for rel in (_relative_to(p, fp) for p in (ap, tmp)) if rel]
+                    rc, out, err = _run_7z(["a", "-t7z", "-y", *own, str(tmp), str(fp / "*")])
+                    if rc != 0 or not tmp.is_file():
+                        return {"ok": False, "error": err or out or f"7z exit {rc}"}
+                try:
+                    with unelevated.as_user():
+                        os.replace(tmp, ap)
+                except PermissionError:  # the raw message would name the temporary file
+                    msg = (
+                        f"Impossible de remplacer {ap.name} : fichier ouvert ou protégé. L'ancienne archive est intacte."
+                        if resolve_suite_language() == "fr"
+                        else f"Cannot replace {ap.name}: the file is open or protected. The old archive is unchanged."
+                    )
+                    return {"ok": False, "error": msg}
+            finally:
+                with unelevated.as_user(), contextlib.suppress(OSError):
+                    tmp.unlink(missing_ok=True)
+            return {"ok": True, "archivePath": str(ap), "format": ext[1:], "bytes": ap.stat().st_size}
         except Exception as exc:
             return {"ok": False, "error": str(exc)}
 
